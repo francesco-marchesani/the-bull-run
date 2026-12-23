@@ -1,9 +1,52 @@
-import { SoundEngine } from './audio.js?v=15';
-import { Broker } from './broker.js?v=15';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=15';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=15';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=15';
-import { ParticleSystem } from './particles.js?v=15';
+import { SoundEngine } from './audio.js?v=16';
+import { Broker } from './broker.js?v=16';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=16';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=16';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=16';
+import { ParticleSystem } from './particles.js?v=16';
+
+const TUTORIAL_PAGES = [
+  {
+    items: [
+      { icon: '⬆️', title: 'Jump & Double Jump', text: 'Press SPACE / W / ↑ (or Tap / Swipe Up) to leap over gaps and Red Resistance Walls. Tap again in mid-air for a Double Jump flip!' },
+      { icon: '⬇️', title: 'Slide & Fast-Fall', text: 'Hold S / ↓ (or Swipe Down) to baseball-slide cleanly under red Margin Call beams. Press in mid-air to drop fast onto a candle!' },
+      { icon: '⚡', title: 'Air Dash (Buy the Dip)', text: 'Press SHIFT / D / → (or Swipe Right) for a horizontal burst! Great for wide gaps, grabbing high Stock badges, and smashing Bear Drones.' },
+      { icon: '❤️', title: '3 Lives & Pause', text: 'You start every run with 3 Investor Lives at the top. Press P / Esc to pause anytime, or M to mute audio.' },
+    ],
+  },
+  {
+    items: [
+      { icon: '📈', title: 'Live Moving Candles', text: 'Candles marked ▲ LIVE ▲ / ▼ LIVE ▼ rise (GREEN) and fall (RED) in real time — ride them smoothly and time your jump!' },
+      { icon: '🚀', title: 'Short-Squeeze Bounce', text: 'Land on golden ▲ SQUEEZE ▲ pads to launch sky-high into bonus arcs of Dividends and Stock Certificates!' },
+      { icon: '🧱', title: 'Dodge Walls & Lasers', text: 'Red Walls (JUMP ↑) must be jumped over and Margin Calls (SLIDE ↓) must be slid under — normal Dash will NOT break them!' },
+      { icon: '🤖', title: 'Flying Bear Drones', text: 'Watch for winged red SHORT drones flying left — jump over them, slide under, or Air Dash right through them for bonus cash!' },
+    ],
+  },
+  {
+    items: [
+      { icon: '🐂', title: 'Bull Rush & Stop-Loss', text: 'Bull Rush makes you unstoppable and smashes every obstacle! Stop-Loss Shield absorbs 1 hit or rescues you from a fall without losing a life.' },
+      { icon: '🧲', title: 'QE Magnet & Diamond Hands', text: 'QE Magnet pulls nearby Dividends & Alpha Gems straight to you. Diamond Hands doubles your score multiplier and speeds up Dash!' },
+      { icon: '☕', title: 'Espresso Shot', text: 'Slows market speed into hyper-focus slow motion — a lifesaver during Flash Crashes and Bear Markets!' },
+      { icon: '🔥', title: 'TO THE MOON Fever & Close Calls', text: 'Collect Dividends and pull off CLOSE CALL! near-misses to charge the Fever bar to 100% for an invincible 2x overdrive!' },
+    ],
+  },
+  {
+    items: [
+      { icon: '★', title: '30 Historical Stock Badges', text: 'Each of the 10 Historical Eras hides 3 iconic stocks from that era (like GE, IBM, AMZN, GME, NVDA). Track them in the HUD and Era cards!' },
+      { icon: '🏰', title: 'The Wall Street Castle', text: 'Historical Eras are 100% deterministic! Reach the golden flagpole at 100% to hoist the BULL flag, ring the Closing Bell, and conquer the era!' },
+      { icon: '⭐', title: '3-Star Mastery', text: 'Earn 1★ for clearing an era, 2★ with 2 lives left, and 3★ for a flawless run with all 3 lives intact!' },
+      { icon: '📅', title: 'Daily Market Challenge', text: 'Play the Daily Run for a fresh global seed every day (YYYY-MM-DD) and bank a bonus into your Vault!' },
+    ],
+  },
+  {
+    items: [
+      { icon: '🏦', title: 'Hedge Fund Vault', text: 'Every dollar you earn in any mode is banked into your persistent Vault! Spend it in the 🏦 SHOP to upgrade Magnet, Bull Rush, Dash, Yield & Fever.' },
+      { icon: '👔', title: '10-Investor Career Ladder', text: 'Start as the Intern and unlock 9 legendary Wall Street icons — including Cathie, Mellody, Charlie, Nancy, Ray, and the ultimate $20M Warren!' },
+      { icon: '🏅', title: '12 Achievements', text: 'Check the 🏅 BADGES tab for challenges ranging from Easy early wins to Legendary milestones with massive Vault payouts!' },
+      { icon: '📸', title: 'Shareable P&L Card', text: 'After any run, click SHARE P&L CARD to download a sleek Wall Street Brokerage Statement PNG of your score!' },
+    ],
+  },
+];
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
 const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';
@@ -146,6 +189,10 @@ class CandleRunGame {
     this.elBtnMute = document.getElementById('btn-mute');
     this.elBtnPause = document.getElementById('btn-pause');
     this.elTouchControls = document.getElementById('touch-controls');
+    this.elTutorial = document.getElementById('screen-tutorial');
+    this.elTutBody = document.getElementById('tut-body');
+    this.tutStep = 0;
+    this._wasPausedByTut = false;
 
     // Game State & Fixed-Timestep Engine
     this.state = 'menu'; // 'menu' | 'playing' | 'paused' | 'celebrating' | 'gameover' | 'victory'
@@ -660,6 +707,19 @@ class CandleRunGame {
     document.getElementById('btn-share-victory').addEventListener('click', (e) => this._sharePnLCard(e.currentTarget));
     document.getElementById('btn-share-gameover').addEventListener('click', (e) => this._sharePnLCard(e.currentTarget));
 
+    // Optional Interactive Tutorial controls
+    document.getElementById('btn-tutorial').addEventListener('click', () => this.openTutorial(0));
+    document.getElementById('btn-help').addEventListener('click', () => this.openTutorial(0));
+    document.getElementById('btn-tut-close').addEventListener('click', () => this.closeTutorial());
+    document.getElementById('btn-tut-prev').addEventListener('click', () => this._setTutorialStep(this.tutStep - 1));
+    document.getElementById('btn-tut-next').addEventListener('click', () => this._setTutorialStep(this.tutStep + 1));
+    document.getElementById('tut-tabs').querySelectorAll('.tut-tab').forEach((btn) => {
+      btn.addEventListener('click', () => this._setTutorialStep(Number(btn.dataset.step)));
+    });
+    this.elTutorial.addEventListener('click', (e) => {
+      if (e.target === this.elTutorial) this.closeTutorial();
+    });
+
     document.getElementById('btn-start').addEventListener('click', () => this.startGame());
     document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
     document.getElementById('btn-restart-pause').addEventListener('click', () => this.startGame());
@@ -704,6 +764,10 @@ class CandleRunGame {
       }
 
       if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (this.elTutorial && !this.elTutorial.classList.contains('hidden')) {
+          this.closeTutorial();
+          return;
+        }
         if (this.state === 'playing' || this.state === 'paused') {
           this.togglePause();
         }
@@ -835,6 +899,44 @@ class CandleRunGame {
   _formatMoney(val) {
     const safe = Number.isFinite(Number(val)) ? Math.max(0, Math.floor(Number(val))) : 0;
     return '$' + safe.toLocaleString('en-US');
+  }
+
+  openTutorial(step = 0) {
+    if (this.state === 'playing') {
+      this._wasPausedByTut = true;
+      this.state = 'paused';
+      this.sound.stopMusic();
+    } else {
+      this._wasPausedByTut = false;
+    }
+    this._setTutorialStep(step);
+    this.elTutorial.classList.remove('hidden');
+  }
+
+  closeTutorial() {
+    this.elTutorial.classList.add('hidden');
+    if (this._wasPausedByTut && this.state === 'paused') {
+      this._wasPausedByTut = false;
+      this.state = 'playing';
+      this.lastFrameTime = performance.now();
+      this.sound.startMusic(MARKET_PHASES[this.phaseIndex].id);
+    }
+  }
+
+  _setTutorialStep(step) {
+    const total = TUTORIAL_PAGES.length;
+    this.tutStep = ((step % total) + total) % total;
+    const page = TUTORIAL_PAGES[this.tutStep];
+
+    document.getElementById('tut-tabs').querySelectorAll('.tut-tab').forEach((b) => {
+      b.classList.toggle('active', Number(b.dataset.step) === this.tutStep);
+    });
+
+    this.elTutBody.innerHTML = `<div class="tut-grid">${page.items
+      .map(
+        (it) => `<div class="tut-item"><div class="tut-icon">${it.icon}</div><div><h4>${it.title}</h4><p>${it.text}</p></div></div>`
+      )
+      .join('')}</div>`;
   }
 
   returnToMenu() {

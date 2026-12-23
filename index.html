@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#070b12" />
   <title>THE BULL RUN — Wall Street Endless Sprint</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=15" />
+  <link rel="stylesheet" href="style.css?v=16" />
 </head>
 <body>
   <div id="app">
@@ -18,6 +18,7 @@
         <div id="ticker-track" class="ticker-track"></div>
       </div>
       <div class="ticker-controls">
+        <button id="btn-help" class="icon-btn" title="How to Play / Tutorial" aria-label="How to Play">❓</button>
         <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
         <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
       </div>
@@ -120,7 +121,10 @@
         <div class="terminal-modal start-modal">
           <div class="start-header-bar">
             <div class="modal-tag">NYSE · TERMINAL v4.0 · 100 YEARS OF WALL STREET</div>
-            <div id="vault-pill" class="vault-pill">🏦 VAULT: $0</div>
+            <div class="start-header-right">
+              <button id="btn-tutorial" class="tutorial-pill-btn" type="button">❓ HOW TO PLAY</button>
+              <div id="vault-pill" class="vault-pill">🏦 VAULT: $0</div>
+            </div>
           </div>
           <h1 class="game-title">
             <span class="title-green">THE BULL</span> <span class="title-white">RUN</span>
@@ -214,6 +218,30 @@
               <button id="btn-start" class="btn-primary">PLAY 1929: WALL STREET CRASH ▶</button>
             </div>
             <div id="start-high-score" class="start-best">ENDLESS ALL-TIME HIGH: $0</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Optional Interactive Tutorial Modal -->
+      <section id="screen-tutorial" class="overlay hidden" aria-label="How to Play Tutorial">
+        <div class="terminal-modal tutorial-modal">
+          <div class="modal-tag">📖 OPTIONAL TRADING FLOOR GUIDE</div>
+          <h2 class="modal-heading">HOW TO PLAY</h2>
+
+          <div class="tut-tabs" id="tut-tabs">
+            <button type="button" class="tut-tab active" data-step="0">🎮 Controls</button>
+            <button type="button" class="tut-tab" data-step="1">📊 Obstacles</button>
+            <button type="button" class="tut-tab" data-step="2">⚡ Power-Ups</button>
+            <button type="button" class="tut-tab" data-step="3">★ Collectibles</button>
+            <button type="button" class="tut-tab" data-step="4">🏦 Vault &amp; Roster</button>
+          </div>
+
+          <div id="tut-body" class="tut-body"></div>
+
+          <div class="tut-footer">
+            <button id="btn-tut-prev" class="btn-secondary" type="button">← PREV</button>
+            <button id="btn-tut-close" class="btn-primary" type="button">GOT IT — LET'S TRADE! ▶</button>
+            <button id="btn-tut-next" class="btn-secondary" type="button">NEXT →</button>
           </div>
         </div>
       </section>
@@ -316,6 +344,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=15"></script>
+  <script type="module" src="js/game.js?v=16"></script>
 </body>
 </html>

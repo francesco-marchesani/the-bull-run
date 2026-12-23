@@ -633,6 +633,119 @@ html, body {
   margin-bottom: 0;
 }
 
+.start-header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tutorial-pill-btn {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--cyan);
+  background: rgba(0, 212, 255, 0.12);
+  border: 1px solid rgba(0, 212, 255, 0.45);
+  padding: 4px 10px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background 0.15s, transform 0.12s;
+}
+
+.tutorial-pill-btn:hover {
+  background: rgba(0, 212, 255, 0.24);
+  transform: translateY(-1px);
+}
+
+/* Optional Interactive Tutorial Modal */
+.tutorial-modal {
+  max-width: 640px;
+}
+
+.tut-tabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.tut-tab {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 8px 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.tut-tab.active {
+  background: rgba(0, 230, 118, 0.16);
+  border-color: var(--bull);
+  color: #fff;
+}
+
+.tut-body {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  text-align: left;
+  min-height: 175px;
+}
+
+.tut-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+
+.tut-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(100, 140, 190, 0.18);
+  border-radius: 8px;
+  padding: 9px 10px;
+}
+
+.tut-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+  line-height: 1.1;
+}
+
+.tut-item h4 {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fff;
+  margin-bottom: 2px;
+}
+
+.tut-item p {
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.tut-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .tut-tabs { grid-template-columns: repeat(3, 1fr); }
+  .tut-grid { grid-template-columns: 1fr; }
+}
+
 .vault-pill {
   font-family: var(--font-mono);
   font-size: 11px;
