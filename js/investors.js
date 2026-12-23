@@ -1,66 +1,97 @@
-// Playable Wall Street Legend Investors — Distinct Recognizable Likenesses in Cel-Shading
+// 10 Playable Wall Street Investors — 1 Starter (Intern) + 9 Progressive Unlockables (up to $10M Warren!)
 
 export const INVESTORS = [
   {
-    id: 'buffett',
-    name: 'Warren',
-    title: 'The Oracle',
-    perkLabel: '+20% Dividend Payouts',
-    accent: '#00e676',
+    id: 'intern',
+    name: 'Intern',
+    title: 'Coffee Runner',
+    perkLabel: '+5% Hustle Earnings',
+    accent: '#38bdf8',
+    cost: 0,
     palette: {
-      hair: '#f1f5f9',
-      hairShadow: '#cbd5e1',
-      skin: '#f7cfb0',
-      skinShadow: '#dfa47e',
-      jacket: '#243b61',
-      jacketShadow: '#15233b',
+      hair: '#4a3222',
+      hairShadow: '#2b1b11',
+      skin: '#f6cca8',
+      skinShadow: '#d89f78',
+      jacket: '#e2e8f0',       // rumpled white dress shirt (no suit jacket yet!)
+      jacketShadow: '#cbd5e1',
       shirt: '#ffffff',
-      tie: '#e63946',
-      pants: '#1a2842',
-      shoe: '#0c1018',
-      glasses: '#d4a359', // classic gold-rimmed aviator/round glasses!
-      prop: '#d90429',    // Cherry Coke can!
+      tie: '#0ea5e9',          // crooked sky-blue intern tie
+      pants: '#334155',
+      shoe: '#0f172a',
+      glasses: '#38bdf8',
+      prop: '#92400e',         // steaming takeout coffee cup!
     },
-    hairStyle: 'buffett', // high forehead + wispy white side tufts!
-    hasGlasses: true,
-    glassesStyle: 'round_gold',
+    hairStyle: 'burry',
+    hasGlasses: false,
+    glassesStyle: null,
     hasTie: true,
     hasStubble: false,
     casual: false,
   },
   {
-    id: 'dalio',
-    name: 'Ray',
-    title: 'All Weather',
-    perkLabel: 'Starts with Stop-Loss Shield',
-    accent: '#00d4ff',
+    id: 'retail',
+    name: 'Retail',
+    title: 'Reddit Ape',
+    perkLabel: '+10% Dividends & Close Calls',
+    accent: '#22c55e',
+    cost: 25000,
     palette: {
-      hair: '#cbd5e1',
-      hairShadow: '#7e8fa6',
-      skin: '#f2c39d',
-      skinShadow: '#cf966c',
-      jacket: '#1f2937',
-      jacketShadow: '#111827',
-      shirt: '#93c5fd', // signature open-collar light blue shirt
-      tie: '#60a5fa',
-      pants: '#161e2b',
-      shoe: '#0b0f18',
-      glasses: '#cbd5e1',
-      prop: '#f59e0b', // Principles book!
+      hair: '#3b2416',
+      hairShadow: '#24140b',
+      skin: '#f4c59f',
+      skinShadow: '#d29a72',
+      jacket: '#16a34a',       // bright green hoodie!
+      jacketShadow: '#15803d',
+      shirt: '#22c55e',
+      tie: '#16a34a',
+      pants: '#1e293b',
+      shoe: '#f8fafc',         // white sneakers
+      glasses: '#22c55e',
+      prop: '#00e676',         // trading app smartphone!
     },
-    hairStyle: 'dalio', // full swept-back silver-grey hair with side part
+    hairStyle: 'cap',          // backwards red/green cap!
     hasGlasses: false,
     glassesStyle: null,
     hasTie: false,
     hasStubble: false,
-    casual: false,
+    casual: true,
+  },
+  {
+    id: 'quant',
+    name: 'Quant',
+    title: 'Algo Wizard',
+    perkLabel: '+15% Dash & +10% Fever',
+    accent: '#06b6d4',
+    cost: 75000,
+    palette: {
+      hair: '#1e293b',
+      hairShadow: '#0f172a',
+      skin: '#f7d1b2',
+      skinShadow: '#d9a682',
+      jacket: '#18181b',       // sleek black tech turtleneck
+      jacketShadow: '#09090b',
+      shirt: '#27272a',
+      tie: '#06b6d4',
+      pants: '#27272a',
+      shoe: '#09090b',
+      glasses: '#0f172a',      // thick black nerd-chic frames
+      prop: '#06b6d4',         // glowing algo laptop!
+    },
+    hairStyle: 'burry',
+    hasGlasses: true,
+    glassesStyle: 'red_rect',
+    hasTie: false,
+    hasStubble: false,
+    casual: true,
   },
   {
     id: 'wood',
     name: 'Cathie',
     title: 'Disruptor',
-    perkLabel: 'Fast Dash & +25% Bull Rush',
+    perkLabel: '+25% Dash & Bull Rush',
     accent: '#b388ff',
+    cost: 200000,
     palette: {
       hair: '#9c4a2d',
       hairShadow: '#632915',
@@ -72,10 +103,10 @@ export const INVESTORS = [
       tie: '#e879f9',
       pants: '#211938',
       shoe: '#100c1c',
-      glasses: '#ff2e55', // iconic red-rimmed glasses!
-      prop: '#00d4ff',    // ARK innovation tablet!
+      glasses: '#ff2e55',      // iconic red-rimmed glasses!
+      prop: '#00d4ff',         // ARK innovation tablet!
     },
-    hairStyle: 'wood', // shoulder-length flowing auburn waves + bangs
+    hairStyle: 'wood',
     hasGlasses: true,
     glassesStyle: 'red_rect',
     hasTie: false,
@@ -86,64 +117,37 @@ export const INVESTORS = [
     id: 'burry',
     name: 'Michael',
     title: 'Big Short',
-    perkLabel: '+35% Wall Smash & Bear Bonus',
+    perkLabel: '+35% Smash & +20% Bear',
     accent: '#ff3d5a',
+    cost: 500000,
     palette: {
       hair: '#5c3a21',
       hairShadow: '#361f10',
       skin: '#f2c5a2',
       skinShadow: '#d09a75',
-      jacket: '#4b5563', // casual grey tee/hoodie (no suit!)
+      jacket: '#4b5563',       // casual grey tee
       jacketShadow: '#323944',
       shirt: '#6b7280',
       tie: '#4b5563',
-      pants: '#283140', // dark jeans
+      pants: '#283140',
       shoe: '#141821',
       glasses: '#4b5563',
-      prop: '#00e676', // CDS terminal smartphone!
+      prop: '#00e676',         // CDS terminal phone!
     },
-    hairStyle: 'burry', // messy tousled brown mop + light stubble!
+    hairStyle: 'burry',
     hasGlasses: false,
     glassesStyle: null,
     hasTie: false,
     hasStubble: true,
     casual: true,
-    cost: 0,
-  },
-  {
-    id: 'powell',
-    name: 'Jerome',
-    title: 'The Printer',
-    perkLabel: '+25% Fever & Starts w/ Magnet',
-    accent: '#ffd54f',
-    palette: {
-      hair: '#e2e8f0',
-      hairShadow: '#94a3b8',
-      skin: '#f4c7a4',
-      skinShadow: '#d49d76',
-      jacket: '#1b263b',
-      jacketShadow: '#0f172a',
-      shirt: '#ffffff',
-      tie: '#9333ea', // signature purple Fed tie!
-      pants: '#162033',
-      shoe: '#0a0e17',
-      glasses: '#94a3b8',
-      prop: '#00e676', // Fed Money Printer!
-    },
-    hairStyle: 'dalio',
-    hasGlasses: true,
-    glassesStyle: 'round_gold',
-    hasTie: true,
-    hasStubble: false,
-    casual: false,
-    cost: 25000,
   },
   {
     id: 'wolf',
     name: 'Jordan',
     title: 'The Wolf',
-    perkLabel: 'Starts 2.0x Combo & +25% Gains',
+    perkLabel: 'Starts 2.0x Combo & +20% Gains',
     accent: '#ff9100',
+    cost: 1100000,
     palette: {
       hair: '#784824',
       hairShadow: '#4a2b12',
@@ -152,11 +156,11 @@ export const INVESTORS = [
       jacket: '#1e3a5f',
       jacketShadow: '#12243d',
       shirt: '#f8fafc',
-      tie: '#ff9100', // bold gold-orange power tie
+      tie: '#ff9100',          // power tie
       pants: '#152a45',
       shoe: '#0a0e17',
       glasses: '#ffd54f',
-      prop: '#ffd54f', // Golden Megaphone!
+      prop: '#ffd54f',         // Golden megaphone!
     },
     hairStyle: 'dalio',
     hasGlasses: false,
@@ -164,7 +168,118 @@ export const INVESTORS = [
     hasTie: true,
     hasStubble: false,
     casual: false,
-    cost: 50000,
+  },
+  {
+    id: 'charlie',
+    name: 'Charlie',
+    title: 'The Partner',
+    perkLabel: '+25% Mission Bonus & +25% Yield',
+    accent: '#a78bfa',
+    cost: 2200000,
+    palette: {
+      hair: '#e2e8f0',
+      hairShadow: '#94a3b8',
+      skin: '#f5cbb0',
+      skinShadow: '#d69f7d',
+      jacket: '#374151',       // classic charcoal suit
+      jacketShadow: '#1f2937',
+      shirt: '#f8fafc',
+      tie: '#3b82f6',          // navy-blue silk tie
+      pants: '#1f2937',
+      shoe: '#0b0f18',
+      glasses: '#78350f',      // iconic thick tortoiseshell frames!
+      prop: '#6366f1',         // Mental Models hardcover book!
+    },
+    hairStyle: 'buffett',
+    hasGlasses: true,
+    glassesStyle: 'thick_tortoise',
+    hasTie: true,
+    hasStubble: false,
+    casual: false,
+  },
+  {
+    id: 'dalio',
+    name: 'Ray',
+    title: 'All Weather',
+    perkLabel: 'Free Stop-Loss Shield & +15% Gains',
+    accent: '#00d4ff',
+    cost: 4000000,
+    palette: {
+      hair: '#cbd5e1',
+      hairShadow: '#7e8fa6',
+      skin: '#f2c39d',
+      skinShadow: '#cf966c',
+      jacket: '#1f2937',
+      jacketShadow: '#111827',
+      shirt: '#93c5fd',
+      tie: '#60a5fa',
+      pants: '#161e2b',
+      shoe: '#0b0f18',
+      glasses: '#cbd5e1',
+      prop: '#f59e0b',         // Principles book!
+    },
+    hairStyle: 'dalio',
+    hasGlasses: false,
+    glassesStyle: null,
+    hasTie: false,
+    hasStubble: false,
+    casual: false,
+  },
+  {
+    id: 'powell',
+    name: 'Jerome',
+    title: 'The Printer',
+    perkLabel: '+30% Fever & Starts w/ QE Magnet',
+    accent: '#ffd54f',
+    cost: 6500000,
+    palette: {
+      hair: '#e2e8f0',
+      hairShadow: '#94a3b8',
+      skin: '#f4c7a4',
+      skinShadow: '#d49d76',
+      jacket: '#1b263b',
+      jacketShadow: '#0f172a',
+      shirt: '#ffffff',
+      tie: '#9333ea',          // signature purple Fed tie!
+      pants: '#162033',
+      shoe: '#0a0e17',
+      glasses: '#94a3b8',
+      prop: '#00e676',         // Fed Money Printer!
+    },
+    hairStyle: 'dalio',
+    hasGlasses: true,
+    glassesStyle: 'round_gold',
+    hasTie: true,
+    hasStubble: false,
+    casual: false,
+  },
+  {
+    id: 'buffett',
+    name: 'Warren',
+    title: 'The Oracle',
+    perkLabel: '+40% Yield, +30% Gains & Shield!',
+    accent: '#00e676',
+    cost: 10000000, // 4–5 hours of play — Ultimate Legend!
+    palette: {
+      hair: '#f1f5f9',
+      hairShadow: '#cbd5e1',
+      skin: '#f7cfb0',
+      skinShadow: '#dfa47e',
+      jacket: '#243b61',
+      jacketShadow: '#15233b',
+      shirt: '#ffffff',
+      tie: '#e63946',
+      pants: '#1a2842',
+      shoe: '#0c1018',
+      glasses: '#d4a359',
+      prop: '#d90429',         // Cherry Coke can!
+    },
+    hairStyle: 'buffett',
+    hasGlasses: true,
+    glassesStyle: 'round_gold',
+    hasTie: true,
+    hasStubble: false,
+    casual: false,
   },
 ];
 
@@ -174,10 +289,6 @@ export function getInvestorById(id) {
 
 const INK = '#090e1a';
 
-/**
- * Draws a fluid, expressive Cel-Shaded Wall Street Legend with distinct silhouette & animation.
- * Anchor (0, 0) is bottom-center (feet).
- */
 export function drawInvestorCelShaded(ctx, investor, opts = {}) {
   const {
     runCycle = 0,
@@ -202,7 +313,6 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
     return;
   }
 
-  // Fluid pose math (running stride, airborne heroic pose, dash lunge, victory cheer!)
   let strideBack, strideFront, kneeBack, kneeFront;
   if (celebrating) {
     strideBack = -0.25;
@@ -229,7 +339,6 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
     kneeFront = Math.max(0.08, -c * 0.88);
   }
 
-  // Ground shadow scales with height
   if (grounded) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
     ctx.beginPath();
@@ -237,10 +346,8 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
     ctx.fill();
   }
 
-  // Back articulated leg
   _drawArticulatedLeg(ctx, -3, -23, strideBack, kneeBack, pal.jacketShadow, pal.shoe);
 
-  // Back arm
   const backArmAngle = celebrating
     ? -2.55 + Math.sin(time * 14) * 0.18
     : dashing
@@ -248,10 +355,9 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
     : -strideFront * 0.95;
   _drawArticulatedArm(ctx, -4, -44, backArmAngle, pal.jacketShadow, pal.skinShadow, false, pal.prop, investor.id);
 
-  // Front articulated leg
   _drawArticulatedLeg(ctx, 3, -23, strideFront, kneeFront, pal.pants, pal.shoe);
 
-  // Torso (Cel-Shaded Suit Jacket / Casual Tee)
+  // Torso
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(-11.5, -47, 23, 27, 6);
@@ -268,7 +374,6 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
   ctx.strokeStyle = INK;
   ctx.stroke();
 
-  // Collar / Lapel / Necklace details per investor
   if (!investor.casual) {
     ctx.fillStyle = pal.shirt;
     ctx.beginPath();
@@ -281,15 +386,18 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
     ctx.strokeStyle = INK;
     ctx.stroke();
 
-    // Cathie's subtle pearl/violet pendant accent
     if (investor.id === 'wood') {
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
       ctx.arc(1.5, -41, 2.1, 0, Math.PI * 2);
       ctx.fill();
+    } else if (investor.id === 'intern') {
+      // Intern ID lanyard badge!
+      ctx.fillStyle = '#38bdf8';
+      ctx.fillRect(-2, -34, 6, 7);
+      ctx.strokeRect(-2, -34, 6, 7);
     }
   } else {
-    // Michael's casual crew-neck collar line
     ctx.strokeStyle = pal.jacketShadow;
     ctx.lineWidth = 2;
     ctx.beginPath();
@@ -297,7 +405,6 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
     ctx.stroke();
   }
 
-  // Warren's fluttering Red Silk Tie
   if (investor.hasTie) {
     const wave = Math.sin(time * 22) * 4.5;
     ctx.fillStyle = pal.tie;
@@ -314,7 +421,6 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
   }
   ctx.restore();
 
-  // Front arm with signature prop (Cherry Coke / Principles Book / ARK Tablet / CDS Phone)
   const frontArmAngle = celebrating
     ? -2.75 - Math.sin(time * 14) * 0.18
     : dashing
@@ -322,7 +428,6 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
     : strideFront * 0.78 + 0.28;
   _drawArticulatedArm(ctx, 4, -43, frontArmAngle, pal.jacket, pal.skin, true, pal.prop, investor.id);
 
-  // Expressive Cel-Shaded Head with recognizable likeness!
   const headBob = grounded ? Math.sin(runCycle * 2) * 0.8 : 0;
   _drawCelHead(ctx, investor, pal, 2, -58 + headBob, { time, vy, celebrating, scale: 1 });
 
@@ -425,16 +530,22 @@ function _drawArticulatedArm(ctx, ox, oy, angle, sleeveColor, skinColor, showPro
   if (showProp) {
     ctx.fillStyle = propColor;
     ctx.lineWidth = 1.6;
-    if (invId === 'buffett') {
-      // Cherry Coke can with silver top rim!
+    if (invId === 'intern') {
+      // Takeout coffee cup with white lid
+      ctx.beginPath();
+      ctx.roundRect(0.5, 10, 7, 10, 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 9.5, 8, 2.5);
+    } else if (invId === 'buffett') {
       ctx.beginPath();
       ctx.roundRect(1, 10, 6.5, 9.5, 2);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#e2e8f0';
       ctx.fillRect(1.5, 10, 5.5, 2);
-    } else if (invId === 'dalio') {
-      // Principles book with gold spine
+    } else if (invId === 'dalio' || invId === 'charlie') {
       ctx.beginPath();
       ctx.roundRect(0.5, 9.5, 8, 11, 1.5);
       ctx.fill();
@@ -442,7 +553,6 @@ function _drawArticulatedArm(ctx, ox, oy, angle, sleeveColor, skinColor, showPro
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(2.5, 12, 4, 2);
     } else {
-      // Glowing tablet (Cathie) or trading phone (Michael)
       ctx.beginPath();
       ctx.roundRect(1, 9.5, 7.5, 10.5, 2);
       ctx.fill();
@@ -463,7 +573,6 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
   const wind = Math.sin(time * 22) * 2.2;
   const hairBounce = Math.max(-3.2, Math.min(3.2, vy * 0.005));
 
-  // --- Back Hair Layer (Cathie's flowing shoulder-length auburn waves) ---
   if (investor.hairStyle === 'wood') {
     ctx.fillStyle = pal.hairShadow;
     ctx.strokeStyle = INK;
@@ -477,9 +586,8 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.stroke();
   }
 
-  // --- Head Shape (slightly fuller/warmer for Warren, sharper jaw for Ray/Michael) ---
   ctx.beginPath();
-  if (investor.id === 'buffett') {
+  if (investor.id === 'buffett' || investor.id === 'charlie') {
     ctx.ellipse(0, 0.5, 11.2, 10.8, 0, 0, Math.PI * 2);
   } else {
     ctx.arc(0, 0, 10.6, 0, Math.PI * 2);
@@ -487,7 +595,6 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
   ctx.fillStyle = pal.skin;
   ctx.fill();
 
-  // 2-tone cel shadow + Michael's subtle stubble
   ctx.save();
   ctx.clip();
   ctx.fillStyle = pal.skinShadow;
@@ -506,7 +613,7 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
   ctx.strokeStyle = INK;
   ctx.stroke();
 
-  // --- Eyes ---
+  // Eyes
   const panicked = vy > 480;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
@@ -526,9 +633,8 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
   ctx.arc(6.1, -1.9, 0.55, 0, Math.PI * 2);
   ctx.fill();
 
-  // --- Signature Glasses ---
+  // Glasses
   if (investor.glassesStyle === 'round_gold') {
-    // Warren's classic large gold-rimmed spectacles
     ctx.strokeStyle = pal.glasses;
     ctx.lineWidth = 2.1;
     ctx.beginPath();
@@ -538,8 +644,18 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.moveTo(0.4, -1.5);
     ctx.lineTo(-2.5, -1.8);
     ctx.stroke();
+  } else if (investor.glassesStyle === 'thick_tortoise') {
+    // Charlie Munger's iconic thick dark-tortoise glasses!
+    ctx.strokeStyle = pal.glasses;
+    ctx.lineWidth = 3.0;
+    ctx.beginPath();
+    ctx.roundRect(0.8, -5.0, 8.6, 7.0, 2.5);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0.8, -2.0);
+    ctx.lineTo(-2.5, -2.0);
+    ctx.stroke();
   } else if (investor.glassesStyle === 'red_rect') {
-    // Cathie's iconic bright red rectangular/cat-eye frames!
     ctx.strokeStyle = pal.glasses;
     ctx.lineWidth = 2.3;
     ctx.beginPath();
@@ -551,16 +667,14 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.stroke();
   }
 
-  // --- Eyebrow ---
+  // Eyebrow
   ctx.strokeStyle = pal.hairShadow;
   ctx.lineWidth = 1.9;
   ctx.beginPath();
   if (investor.id === 'buffett') {
-    // Friendly raised grandfatherly brow
     ctx.moveTo(1.8, -6.4);
     ctx.quadraticCurveTo(5.0, -7.8, 8.2, -6.0);
   } else if (investor.id === 'burry') {
-    // Intense furrowed contrarian brow
     ctx.moveTo(1.6, -5.6);
     ctx.lineTo(8.2, -4.2);
   } else {
@@ -569,7 +683,7 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
   }
   ctx.stroke();
 
-  // --- Mouth ---
+  // Mouth
   ctx.fillStyle = '#6b1d28';
   ctx.strokeStyle = INK;
   ctx.lineWidth = 1.5;
@@ -579,14 +693,12 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.fill();
     ctx.stroke();
   } else if (celebrating || investor.id === 'buffett') {
-    // Warm big smile for Warren & on victory
     ctx.beginPath();
     ctx.arc(4.8, 3.6, 3.3, 0.05, Math.PI - 0.05);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-  } else if (investor.id === 'burry') {
-    // Focused determined flat line
+  } else if (investor.id === 'burry' || investor.id === 'charlie') {
     ctx.beginPath();
     ctx.moveTo(2.5, 4.8);
     ctx.lineTo(7.2, 4.4);
@@ -597,13 +709,23 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.stroke();
   }
 
-  // --- Distinct Recognizable Hair Styles! ---
+  // Hair / Headgear Styles
   ctx.fillStyle = pal.hair;
   ctx.strokeStyle = INK;
   ctx.lineWidth = 2.1;
 
-  if (investor.hairStyle === 'buffett') {
-    // Warren: Iconic high forehead + wispy white fluffy side/back tufts!
+  if (investor.hairStyle === 'cap') {
+    // Retail Trader: Backwards red/green cap!
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.arc(-0.5, -4, 10.5, Math.PI, Math.PI * 2);
+    ctx.lineTo(10, -4);
+    ctx.lineTo(-17, -4); // backwards brim!
+    ctx.lineTo(-15, -7.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (investor.hairStyle === 'buffett') {
     ctx.beginPath();
     ctx.moveTo(2, -10.5);
     ctx.quadraticCurveTo(-3, -15 + hairBounce * 0.4, -9, -12 + wind * 0.4);
@@ -615,13 +737,11 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Little wispy comb-over tuft on top
     ctx.beginPath();
     ctx.moveTo(2, -10.5);
     ctx.quadraticCurveTo(6, -13 + hairBounce * 0.5, 8.5, -9.5);
     ctx.stroke();
   } else if (investor.hairStyle === 'dalio') {
-    // Ray: Full silver-grey swept-back mane with sleek volume
     ctx.beginPath();
     ctx.moveTo(9.2, -5.5);
     ctx.quadraticCurveTo(11, -13, 3, -14.5 + hairBounce * 0.4);
@@ -632,7 +752,6 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Swept-back silver lines
     ctx.strokeStyle = pal.hairShadow;
     ctx.lineWidth = 1.4;
     ctx.beginPath();
@@ -640,7 +759,6 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.quadraticCurveTo(-3, -12, -10, -8);
     ctx.stroke();
   } else if (investor.hairStyle === 'wood') {
-    // Cathie: Flowing auburn top waves + side-swept bangs + gold earring!
     ctx.beginPath();
     ctx.moveTo(10, -4.5);
     ctx.quadraticCurveTo(11, -13, 2, -14.5 + hairBounce * 0.4);
@@ -651,13 +769,11 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    // Gold earring glint
     ctx.fillStyle = '#ffd54f';
     ctx.beginPath();
     ctx.arc(-4.5, 4.5, 1.8, 0, Math.PI * 2);
     ctx.fill();
   } else {
-    // Michael: Wild messy tousled brown contrarian mop!
     ctx.beginPath();
     ctx.moveTo(9.5, -5);
     ctx.lineTo(11, -11 + hairBounce * 0.4);
@@ -689,7 +805,7 @@ export function renderInvestorPortrait(canvas, investor) {
     sliding: false,
     grounded: false,
     time: 0,
-    scale: 0.84,
+    scale: 0.82,
   });
   ctx.restore();
 }

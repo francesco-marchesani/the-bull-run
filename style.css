@@ -594,8 +594,18 @@ html, body {
   margin-bottom: 12px;
 }
 
-.investor-grid.six-cols {
-  grid-template-columns: repeat(6, 1fr);
+.investor-grid.five-cols {
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+.investor-grid.five-cols .investor-card {
+  padding: 5px 4px;
+  gap: 2px;
+}
+
+.investor-grid.five-cols .investor-perk {
+  font-size: 9px;
 }
 
 .investor-card.locked {
@@ -1168,7 +1178,7 @@ html, body {
 .touch-btn.accent { border-color: var(--cyan); background: rgba(0, 212, 255, 0.25); }
 
 @media (max-width: 760px) {
-  .investor-grid, .investor-grid.six-cols { grid-template-columns: repeat(3, 1fr); }
+  .investor-grid, .investor-grid.five-cols { grid-template-columns: repeat(2, 1fr); }
   .level-grid, .shop-grid { grid-template-columns: repeat(2, 1fr); }
   .mode-tabs.five-tabs { grid-template-columns: repeat(3, 1fr); }
   .game-title { font-size: 30px; }

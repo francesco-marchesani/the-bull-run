@@ -1,28 +1,28 @@
-import { SoundEngine } from './audio.js?v=6';
-import { Broker } from './broker.js?v=6';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=6';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=6';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=6';
-import { ParticleSystem } from './particles.js?v=6';
+import { SoundEngine } from './audio.js?v=7';
+import { Broker } from './broker.js?v=7';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=7';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=7';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=7';
+import { ParticleSystem } from './particles.js?v=7';
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
-const STORAGE_INVESTOR_KEY = 'candle_run_investor_v1';
+const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';
 const STORAGE_COMPLETED_KEY = 'candle_run_completed_levels_v1';
 const STORAGE_STARS_KEY = 'candle_run_stars_v1';
 const STORAGE_LB_ENDLESS_KEY = 'candle_run_lb_endless_v1';
 const STORAGE_LB_LEVELS_KEY = 'candle_run_lb_levels_v1';
 const STORAGE_VAULT_KEY = 'bull_run_vault_v1';
 const STORAGE_UPGRADES_KEY = 'bull_run_upgrades_v1';
-const STORAGE_UNLOCKED_KEY = 'bull_run_unlocked_v1';
+const STORAGE_UNLOCKED_KEY = 'bull_run_unlocked_v2';
 const STORAGE_DAILY_KEY = 'bull_run_daily_v1';
 const STORAGE_ONBOARD_KEY = 'bull_run_onboarded_v1';
 
 const SHOP_UPGRADES = [
-  { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+15% dividend & alpha value', baseCost: 4000, maxLvl: 5 },
-  { id: 'magnet', icon: '🧲', name: 'QE Magnet', desc: '+1.5s magnet & wider pull', baseCost: 3500, maxLvl: 5 },
-  { id: 'bull', icon: '🐂', name: 'Bull Rush', desc: '+1.2s unstoppable surge', baseCost: 4500, maxLvl: 5 },
-  { id: 'dash', icon: '⚡', name: 'Dip Dash', desc: 'Faster Dash recharge', baseCost: 4000, maxLvl: 5 },
-  { id: 'fever', icon: '🚀', name: 'Fever Surge', desc: '+15% faster Fever charge', baseCost: 5000, maxLvl: 5 },
+  { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+15% dividend & alpha value', baseCost: 15000, maxLvl: 5 },
+  { id: 'magnet', icon: '🧲', name: 'QE Magnet', desc: '+1.5s magnet & wider pull', baseCost: 12000, maxLvl: 5 },
+  { id: 'bull', icon: '🐂', name: 'Bull Rush', desc: '+1.2s unstoppable surge', baseCost: 16000, maxLvl: 5 },
+  { id: 'dash', icon: '⚡', name: 'Dip Dash', desc: 'Faster Dash recharge', baseCost: 14000, maxLvl: 5 },
+  { id: 'fever', icon: '🚀', name: 'Fever Surge', desc: '+15% faster Fever charge', baseCost: 18000, maxLvl: 5 },
 ];
 
 const MISSION_TEMPLATES = [
@@ -56,8 +56,8 @@ class CandleRunGame {
     this.market = new MarketWorld();
     this.particles = new ParticleSystem();
 
-    // Persistent selections & progression
-    this.selectedInvestorId = localStorage.getItem(STORAGE_INVESTOR_KEY) || 'buffett';
+    // Persistent selections & progression — starts as Intern!
+    this.selectedInvestorId = localStorage.getItem(STORAGE_INVESTOR_KEY) || 'intern';
     this.selectedMode = 'campaign'; // 'campaign' | 'daily' | 'endless'
     this.selectedTab = 'campaign';  // 'campaign' | 'daily' | 'endless' | 'shop' | 'leaderboard'
     this.selectedLevelId = 1;
@@ -67,13 +67,13 @@ class CandleRunGame {
     this.lbLevels = JSON.parse(localStorage.getItem(STORAGE_LB_LEVELS_KEY) || '{}');
     this.vault = Number(localStorage.getItem(STORAGE_VAULT_KEY) || 0);
     this.upgrades = JSON.parse(localStorage.getItem(STORAGE_UPGRADES_KEY) || '{"yield":0,"magnet":0,"bull":0,"dash":0,"fever":0}');
-    this.unlockedInvestors = new Set(JSON.parse(localStorage.getItem(STORAGE_UNLOCKED_KEY) || '["buffett","dalio","wood","burry"]'));
+    this.unlockedInvestors = new Set(JSON.parse(localStorage.getItem(STORAGE_UNLOCKED_KEY) || '["intern"]'));
     this.dailyRecord = JSON.parse(localStorage.getItem(STORAGE_DAILY_KEY) || '{}');
     this.hasOnboarded = localStorage.getItem(STORAGE_ONBOARD_KEY) === '1';
     this.onboardTimer = 0;
 
     if (!this.unlockedInvestors.has(this.selectedInvestorId)) {
-      this.selectedInvestorId = 'buffett';
+      this.selectedInvestorId = 'intern';
     }
     this.broker.setInvestor(getInvestorById(this.selectedInvestorId));
 
@@ -213,10 +213,21 @@ class CandleRunGame {
     track.innerHTML = items + items + items + items;
   }
 
+  _formatCompactMoney(val) {
+    if (val >= 1000000) return `$${(val / 1000000).toFixed(val % 1000000 === 0 ? 0 : 1)}M`;
+    if (val >= 1000) return `$${Math.round(val / 1000)}K`;
+    return `$${val}`;
+  }
+
   _buildInvestorSelector() {
     const grid = document.getElementById('investor-grid');
     if (!grid) return;
     grid.innerHTML = '';
+
+    const secLabel = document.getElementById('investor-section-label');
+    if (secLabel) {
+      secLabel.textContent = `1. WALL STREET CAREER ROSTER (${this.unlockedInvestors.size} / ${INVESTORS.length} UNLOCKED)`;
+    }
 
     for (const inv of INVESTORS) {
       const unlocked = !inv.cost || this.unlockedInvestors.has(inv.id);
@@ -227,8 +238,8 @@ class CandleRunGame {
       card.style.setProperty('--inv-accent', inv.accent);
 
       const portrait = document.createElement('canvas');
-      portrait.width = 54;
-      portrait.height = 60;
+      portrait.width = 48;
+      portrait.height = 54;
       portrait.className = 'investor-canvas';
       renderInvestorPortrait(portrait, inv);
 
@@ -238,7 +249,7 @@ class CandleRunGame {
         <div class="investor-name">${inv.name}</div>
         <div class="investor-title">${inv.title}</div>
         <div class="investor-perk">${inv.perkLabel}</div>
-        ${unlocked ? '' : `<div class="investor-unlock-tag">🔒 ${this._formatMoney(inv.cost)}</div>`}
+        ${unlocked ? '' : `<div class="investor-unlock-tag">🔒 ${this._formatCompactMoney(inv.cost)}</div>`}
       `;
 
       card.appendChild(portrait);
@@ -304,7 +315,7 @@ class CandleRunGame {
     for (const item of SHOP_UPGRADES) {
       const lvl = this.upgrades[item.id] || 0;
       const isMax = lvl >= item.maxLvl;
-      const cost = Math.round(item.baseCost * Math.pow(1.65, lvl));
+      const cost = Math.round(item.baseCost * Math.pow(2.2, lvl));
 
       const card = document.createElement('div');
       card.className = 'shop-card';
@@ -775,11 +786,11 @@ class CandleRunGame {
     this.shakeTimer = 0;
     this.hitstopTimer = 0;
 
-    // Passive starting power-ups: Ray Dalio = Stop-Loss Shield, Jerome Powell = QE Magnet!
+    // Passive starting power-ups: Ray Dalio & Warren = Stop-Loss Shield, Jerome Powell = QE Magnet!
     const magnetDur = 8.5 + (this.upgrades.magnet || 0) * 1.5;
     this.activePowerups = {
       bull: 0,
-      shield: investor.id === 'dalio' ? 999 : 0,
+      shield: investor.id === 'dalio' || investor.id === 'buffett' ? 999 : 0,
       magnet: investor.id === 'powell' ? magnetDur : 0,
       diamond: 0,
       coffee: 0,
@@ -895,19 +906,26 @@ class CandleRunGame {
     const diamondMult = this.activePowerups.diamond > 0 ? 2 : 1;
     const bullMult = this.activePowerups.bull > 0 ? 2 : 1;
     const feverMult = this.feverTimer > 0 ? 2 : 1;
-    const wolfMult = this.broker.investor.id === 'wolf' ? 1.25 : 1.0;
-    const burryBonus =
-      this.broker.investor.id === 'burry' && (phase.isDanger || (this.activeLevel && this.activeLevel.trendPattern.includes('crash')))
-        ? 1.2
-        : 1.0;
-    return this.combo * phaseMult * diamondMult * bullMult * feverMult * wolfMult * burryBonus;
+
+    const invId = this.broker.investor.id;
+    let invMult = 1.0;
+    if (invId === 'intern') invMult = 1.05;
+    else if (invId === 'wolf') invMult = 1.2;
+    else if (invId === 'dalio') invMult = 1.15;
+    else if (invId === 'buffett') invMult = 1.3;
+    else if (invId === 'burry' && (phase.isDanger || (this.activeLevel && this.activeLevel.trendPattern.includes('crash')))) {
+      invMult = 1.2;
+    }
+
+    return this.combo * phaseMult * diamondMult * bullMult * feverMult * invMult;
   }
 
   _addFever(amount) {
     if (this.feverTimer > 0) return;
     const feverUpgradeMult = 1 + (this.upgrades.fever || 0) * 0.15;
-    const powellMult = this.broker.investor.id === 'powell' ? 1.25 : 1.0;
-    this.fever = Math.min(100, this.fever + amount * feverUpgradeMult * powellMult);
+    const invId = this.broker.investor.id;
+    const invFeverMult = invId === 'powell' ? 1.3 : invId === 'quant' ? 1.1 : 1.0;
+    this.fever = Math.min(100, this.fever + amount * feverUpgradeMult * invFeverMult);
     if (this.fever >= 100) {
       this.fever = 100;
       this.feverTimer = 5.5;
@@ -926,13 +944,15 @@ class CandleRunGame {
     if (m.id !== type) return;
     this.missionProgress = absoluteVal !== null ? Math.max(this.missionProgress, absoluteVal) : this.missionProgress + amount;
     if (this.missionProgress >= m.goal) {
-      this.score += m.reward;
+      const charlieMult = this.broker.investor.id === 'charlie' ? 1.25 : 1.0;
+      const payout = Math.round(m.reward * charlieMult);
+      this.score += payout;
       this.sound.alphaGem();
       this.particles.dollarBurst(this.broker.x, this.broker.y - 45, 10, '#ffd54f');
       this.particles.addFloatingText(
         this.width * 0.5,
         this.height * 0.35,
-        `🎯 MISSION CLEAR! +$${m.reward.toLocaleString()}`,
+        `🎯 MISSION CLEAR! +$${payout.toLocaleString()}`,
         '#ffe082',
         1.25
       );
@@ -1169,8 +1189,18 @@ class CandleRunGame {
     const magnetRadius = 270 + (this.upgrades.magnet || 0) * 35;
     const bx = this.broker.x;
     const by = this.broker.y - (this.broker.sliding ? 15 : 30);
-    const buffettBonus = this.broker.investor.id === 'buffett' ? 1.2 : 1.0;
-    const yieldMult = 1 + (this.upgrades.yield || 0) * 0.15;
+    const invId = this.broker.investor.id;
+    const invYieldMult =
+      invId === 'buffett'
+        ? 1.4
+        : invId === 'charlie'
+        ? 1.25
+        : invId === 'powell'
+        ? 1.2
+        : invId === 'retail'
+        ? 1.1
+        : 1.0;
+    const yieldMult = (1 + (this.upgrades.yield || 0) * 0.15) * invYieldMult;
 
     for (let i = this.market.collectibles.length - 1; i >= 0; i--) {
       const c = this.market.collectibles[i];
@@ -1192,7 +1222,7 @@ class CandleRunGame {
         this._vibrate(8);
 
         if (c.type === 'alpha') {
-          const payout = Math.round(500 * this._getTotalMultiplier() * buffettBonus * yieldMult);
+          const payout = Math.round(500 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
           this._addFever(18);
           this._advanceMission('coins', 3);
@@ -1200,7 +1230,7 @@ class CandleRunGame {
           this.particles.burst(c.x, c.y, '#00d4ff', 14, 210, 4);
           this.particles.addFloatingText(c.x, c.y - 12, `+$${payout} α`, '#00d4ff', 1.15);
         } else {
-          const payout = Math.round(100 * this._getTotalMultiplier() * buffettBonus * yieldMult);
+          const payout = Math.round(100 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
           this._addFever(6);
           this._advanceMission('coins', 1);
@@ -1242,17 +1272,18 @@ class CandleRunGame {
     for (let i = this.market.obstacles.length - 1; i >= 0; i--) {
       const o = this.market.obstacles[i];
       const overlap =
-        hb.x < o.x + o.w - 4 &&
-        hb.x + hb.w > o.x + 4 &&
-        hb.y < o.y + o.h - 4 &&
-        hb.y + hb.h > o.y + 4;
+        hb.x < o.x + o.w - 6 &&
+        hb.x + hb.w > o.x + 6 &&
+        hb.y < o.y + o.h - 6 &&
+        hb.y + hb.h > o.y + 6;
 
       // Close-Call / Near-Miss reward when cleanly dodging an obstacle!
       if (!overlap && !o.nearMissed && o.x + o.w < hb.x && o.x + o.w > hb.x - 28) {
         const vertClose = Math.abs((hb.y + hb.h * 0.5) - (o.y + o.h * 0.5)) < 85;
         if (vertClose) {
           o.nearMissed = true;
-          const bonus = Math.round(250 * this._getTotalMultiplier());
+          const retailMult = this.broker.investor.id === 'retail' ? 1.1 : 1.0;
+          const bonus = Math.round(250 * this._getTotalMultiplier() * retailMult);
           this.score += bonus;
           this._addFever(12);
           this.sound.closeCall();

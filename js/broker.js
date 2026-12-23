@@ -1,6 +1,6 @@
 // Playable Wall Street Investor Protagonist (Cel-Shaded Art + Squash/Stretch Fluid Animations)
 
-import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=6';
+import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=7';
 
 export class Broker {
   constructor() {
@@ -126,7 +126,8 @@ export class Broker {
     if (this.dashCooldown > 0 || this.dashTimer > 0) return false;
     this.dashTimer = 0.28;
     const isCathie = this.investor.id === 'wood';
-    const baseCd = isCathie ? 1.85 : 2.4;
+    const isQuant = this.investor.id === 'quant';
+    const baseCd = isCathie ? 1.85 : isQuant ? 2.05 : 2.4;
     this.dashMaxCooldown = diamondHandsActive ? baseCd * 0.55 : baseCd;
     this.dashCooldown = this.dashMaxCooldown;
     this.vy = 0;
@@ -152,7 +153,8 @@ export class Broker {
     this.squashX += (1 - this.squashX) * Math.min(1, dt * 14);
     this.squashY += (1 - this.squashY) * Math.min(1, dt * 14);
 
-    const cdRate = (activePowerups.diamond > 0 ? 1.8 : 1.0) * (this.investor.id === 'wood' ? 1.25 : 1.0);
+    const invCdRate = this.investor.id === 'wood' ? 1.25 : this.investor.id === 'quant' ? 1.15 : 1.0;
+    const cdRate = (activePowerups.diamond > 0 ? 1.8 : 1.0) * invCdRate;
     if (this.dashCooldown > 0) {
       this.dashCooldown = Math.max(0, this.dashCooldown - dt * cdRate);
     }

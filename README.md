@@ -3,13 +3,17 @@
 A fast-paced, cel-shaded side-scrolling endless runner where you sprint across live Wall Street candlestick charts as legendary investors, smash Red Resistance Walls, dodge Margin Call lasers, trigger **TO THE MOON FEVER**, and conquer **100 years of financial history** (1929–2025) all the way to the Wall Street Castle.
 
 ## Features
-- **6 Playable Wall Street Legends (Cel-Shaded)** with unique perks:
-  - **Warren** (*The Oracle*): +20% Dividend Payouts
-  - **Ray** (*All Weather*): Starts every run with a Stop-Loss Shield
-  - **Cathie** (*Disruptor*): Faster Dash & +25% Bull Rush duration
-  - **Michael** (*Big Short*): +35% Wall Smash & Bear Market bonus
-  - **Jerome** (*The Printer*, unlockable): +25% Fever charge & starts with QE Magnet
-  - **Jordan** (*The Wolf*, unlockable): Starts at 2.0x Combo & +25% Portfolio gains
+- **10 Playable Wall Street Investors (1 Starter + 9 Progressive Unlockables in Cel-Shading)**:
+  1. **Intern** (*Coffee Runner* — Starter, `$0`): +5% Hustle Earnings
+  2. **Retail** (*Reddit Ape* — `$25K`): +10% Dividends & Close Calls
+  3. **Quant** (*Algo Wizard* — `$75K`): +15% Dash & +10% Fever
+  4. **Cathie** (*Disruptor* — `$200K`): +25% Dash & Bull Rush
+  5. **Michael** (*Big Short* — `$500K`): +35% Wall Smash & +20% Bear
+  6. **Jordan** (*The Wolf* — `$1.1M`): Starts 2.0x Combo & +20% Gains
+  7. **Charlie** (*The Partner* — `$2.2M`): +25% Mission Bonus & +25% Yield
+  8. **Ray** (*All Weather* — `$4.0M`): Free Stop-Loss Shield & +15% Gains
+  9. **Jerome** (*The Printer* — `$6.5M`): +30% Fever & Starts w/ QE Magnet
+  10. **Warren** (*The Oracle* — `$10M`, ~4–5 hrs of play): +40% Yield, +30% Gains & Free Stop-Loss Shield!
 - **10 Deterministic Historical Eras (1929–2025)** with authentic chart patterns, 3-Star ratings (`★ ★ ★`), and a triumphant **Wall Street Castle (`WALL ST`)** finale with flag-raising, fireworks, and Closing Bell fanfare.
 - **Daily Market Challenge**: Global deterministic seed (`YYYY-MM-DD`) so everyone runs the same chart each day.
 - **Endless Mode**: Dynamic shifting regimes (*Bull Market*, *High Volatility*, *Earnings Season*, *Flash Crash*, *Bear Market*).
