@@ -1,9 +1,9 @@
-import { SoundEngine } from './audio.js?v=11';
-import { Broker } from './broker.js?v=11';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=11';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=11';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=11';
-import { ParticleSystem } from './particles.js?v=11';
+import { SoundEngine } from './audio.js?v=12';
+import { Broker } from './broker.js?v=12';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=12';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=12';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=12';
+import { ParticleSystem } from './particles.js?v=12';
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
 const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';
@@ -73,7 +73,9 @@ class CandleRunGame {
     this.levelStars = JSON.parse(localStorage.getItem(STORAGE_STARS_KEY) || '{}');
     this.lbEndless = JSON.parse(localStorage.getItem(STORAGE_LB_ENDLESS_KEY) || '[]');
     this.lbLevels = JSON.parse(localStorage.getItem(STORAGE_LB_LEVELS_KEY) || '{}');
-    this.vault = Number(localStorage.getItem(STORAGE_VAULT_KEY) || 0);
+    const rawVault = Number(localStorage.getItem(STORAGE_VAULT_KEY));
+    this.vault = Number.isFinite(rawVault) && rawVault > 0 ? Math.floor(rawVault) : 0;
+    localStorage.setItem(STORAGE_VAULT_KEY, String(this.vault));
     this.upgrades = JSON.parse(localStorage.getItem(STORAGE_UPGRADES_KEY) || '{"yield":0,"magnet":0,"bull":0,"dash":0,"fever":0}');
     this.unlockedInvestors = new Set(JSON.parse(localStorage.getItem(STORAGE_UNLOCKED_KEY) || '["intern"]'));
     this.unlockedAch = new Set(JSON.parse(localStorage.getItem(STORAGE_ACH_KEY) || '[]'));
@@ -273,16 +275,13 @@ class CandleRunGame {
 
       card.addEventListener('click', () => {
         if (!this.unlockedInvestors.has(inv.id) && inv.cost > 0) {
-          if (this.vault >= inv.cost) {
-            this.vault -= inv.cost;
+          if (this._spendVault(inv.cost)) {
             this.unlockedInvestors.add(inv.id);
-            localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
             localStorage.setItem(STORAGE_UNLOCKED_KEY, JSON.stringify([...this.unlockedInvestors]));
             this.selectedInvestorId = inv.id;
             localStorage.setItem(STORAGE_INVESTOR_KEY, inv.id);
             this.broker.setInvestor(inv);
             this.sound.powerup();
-            this._syncVaultDisplay();
             this._buildInvestorSelector();
             this._renderShop();
             if (this.unlockedInvestors.size >= 5) this._unlockAchievement('fund_manager');
@@ -304,7 +303,26 @@ class CandleRunGame {
     }
   }
 
+  _spendVault(amount) {
+    const cost = Math.floor(Number(amount));
+    if (!Number.isFinite(cost) || cost <= 0) return false;
+    if (this.vault < cost) return false;
+    this.vault = Math.max(0, Math.floor(this.vault - cost));
+    localStorage.setItem(STORAGE_VAULT_KEY, String(this.vault));
+    this._syncVaultDisplay();
+    return true;
+  }
+
+  _creditVault(amount) {
+    const gain = Math.floor(Number(amount));
+    if (!Number.isFinite(gain) || gain <= 0) return;
+    this.vault = Math.max(0, Math.floor(this.vault + gain));
+    localStorage.setItem(STORAGE_VAULT_KEY, String(this.vault));
+    this._syncVaultDisplay();
+  }
+
   _syncVaultDisplay() {
+    this.vault = Math.max(0, Math.floor(Number(this.vault) || 0));
     const el = document.getElementById('vault-pill');
     if (el) el.textContent = `🏦 VAULT: ${this._formatMoney(this.vault)}`;
   }
@@ -350,13 +368,17 @@ class CandleRunGame {
       btn.disabled = isMax || this.vault < cost;
       btn.textContent = isMax ? 'MAXED ★' : this._formatCompactMoney(cost);
       btn.addEventListener('click', () => {
-        if (isMax || this.vault < cost) return;
-        this.vault -= cost;
-        this.upgrades[item.id] = lvl + 1;
-        localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
+        const curLvl = this.upgrades[item.id] || 0;
+        if (curLvl >= item.maxLvl) return;
+        const liveCost = Math.round(item.baseCost * Math.pow(2.3, curLvl));
+        if (!this._spendVault(liveCost)) {
+          this.sound.hurt();
+          this._renderShop();
+          return;
+        }
+        this.upgrades[item.id] = curLvl + 1;
         localStorage.setItem(STORAGE_UPGRADES_KEY, JSON.stringify(this.upgrades));
         this.sound.powerup();
-        this._syncVaultDisplay();
         this._renderShop();
         this._buildInvestorSelector();
       });
@@ -518,9 +540,7 @@ class CandleRunGame {
     this.unlockedAch.add(achId);
     localStorage.setItem(STORAGE_ACH_KEY, JSON.stringify([...this.unlockedAch]));
 
-    this.vault += def.reward;
-    localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
-    this._syncVaultDisplay();
+    this._creditVault(def.reward);
     this._renderAchievements();
     this.sound.alphaGem();
 
@@ -796,7 +816,8 @@ class CandleRunGame {
   }
 
   _formatMoney(val) {
-    return '$' + Math.floor(val).toLocaleString('en-US');
+    const safe = Number.isFinite(Number(val)) ? Math.max(0, Math.floor(Number(val))) : 0;
+    return '$' + safe.toLocaleString('en-US');
   }
 
   returnToMenu() {
@@ -1561,9 +1582,7 @@ class CandleRunGame {
     const lvl = this.activeLevel;
     // Deposit earnings into persistent Hedge Fund Vault!
     const vaultBonus = lvl.isDaily ? 5000 : 0;
-    this.vault += Math.floor(this.score) + vaultBonus;
-    localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
-    this._syncVaultDisplay();
+    this._creditVault(Math.floor(this.score) + vaultBonus);
 
     // 3-Star Rating (1★ = Cleared, 2★ = >=2 lives left, 3★ = Flawless 3 lives!)
     const earnedStars = this.lives >= 3 ? 3 : this.lives === 2 ? 2 : 1;
@@ -1620,11 +1639,9 @@ class CandleRunGame {
     this._triggerShake(14, 0.35);
     this.particles.burst(this.broker.x, this.broker.y - 25, '#ff3d5a', 26, 280, 5);
 
-    const finalScore = Math.floor(this.score);
+    const finalScore = Math.max(0, Math.floor(this.score));
     // Bank run earnings into Hedge Fund Vault!
-    this.vault += finalScore;
-    localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
-    this._syncVaultDisplay();
+    this._creditVault(finalScore);
 
     let isNewRecord = false;
     if (!this.activeLevel) {
