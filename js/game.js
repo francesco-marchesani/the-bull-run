@@ -1,10 +1,10 @@
-import { SoundEngine } from './audio.js?v=18';
-import { GiantBearBoss } from './boss.js?v=18';
-import { Broker } from './broker.js?v=18';
-import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=18';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=18';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=18';
-import { ParticleSystem } from './particles.js?v=18';
+import { SoundEngine } from './audio.js?v=19';
+import { GiantBearBoss } from './boss.js?v=19';
+import { Broker } from './broker.js?v=19';
+import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=19';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=19';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=19';
+import { ParticleSystem } from './particles.js?v=19';
 
 const TUTORIAL_PAGES = [
   {
@@ -218,8 +218,10 @@ class CandleRunGame {
     this._hudThrottle = 0;
 
     this.activeLevel = null; // null in Endless, level object in Campaign
+    this.leverage = 1;       // 1 = 1x Cash (3 lives), 2 = 2x Margin (2 lives, 1.6x$), 5 = 5x Degen (1 life, 2.5x$)
     this.maxLives = 3;
     this.lives = 3;
+    this.passedBestInRun = false;
     this.fever = 0;      // 0..100
     this.feverTimer = 0; // > 0 when TO THE MOON FEVER is active!
     this.hurtVignette = 0;
@@ -732,6 +734,16 @@ class CandleRunGame {
     document.getElementById('btn-share-victory').addEventListener('click', (e) => this._sharePnLCard(e.currentTarget));
     document.getElementById('btn-share-gameover').addEventListener('click', (e) => this._sharePnLCard(e.currentTarget));
 
+    // Leverage Risk/Reward Selector (1x Cash / 2x Margin / 5x Degen)
+    document.getElementById('leverage-bar').querySelectorAll('.lev-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.leverage = Number(btn.dataset.lev) || 1;
+        document.getElementById('leverage-bar').querySelectorAll('.lev-btn').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.lev) === this.leverage);
+        });
+      });
+    });
+
     // Optional Interactive Tutorial controls
     document.getElementById('btn-tutorial').addEventListener('click', () => this.openTutorial(0));
     document.getElementById('btn-help').addEventListener('click', () => this.openTutorial(0));
@@ -889,10 +901,19 @@ class CandleRunGame {
       }
     }, { passive: true });
 
-    this.canvas.addEventListener('touchend', () => {
+    this.canvas.addEventListener('touchend', (e) => {
       if (this.state !== 'playing') return;
       if (!swipeHandled) {
         this.broker.requestJump(this.sound, this.particles);
+        if (e.changedTouches && e.changedTouches.length) {
+          const rect = this.canvas.getBoundingClientRect();
+          this.particles.shockwave(
+            e.changedTouches[0].clientX - rect.left,
+            e.changedTouches[0].clientY - rect.top,
+            'rgba(0, 230, 118, 0.65)',
+            28
+          );
+        }
       }
       this.broker.endSlide();
     }, { passive: true });
@@ -1005,7 +1026,9 @@ class CandleRunGame {
         : null;
 
     this.score = 0;
+    this.maxLives = this.leverage === 5 ? 1 : this.leverage === 2 ? 2 : 3;
     this.lives = this.maxLives;
+    this.passedBestInRun = false;
     this.fever = 0;
     this.feverTimer = 0;
     this.hurtVignette = 0;
@@ -1200,7 +1223,8 @@ class CandleRunGame {
       invMult = 1.2;
     }
 
-    return this.combo * phaseMult * diamondMult * bullMult * coffeeMult * feverMult * invMult;
+    const levMult = this.leverage === 5 ? 2.5 : this.leverage === 2 ? 1.6 : 1.0;
+    return this.combo * phaseMult * diamondMult * bullMult * coffeeMult * feverMult * invMult * levMult;
   }
 
   _addFever(amount) {
@@ -1374,6 +1398,11 @@ class CandleRunGame {
     const stepMeters = (this.currentSpeed * dt) / 28;
     this.distance += stepMeters;
     this.score += stepMeters * 18 * this._getTotalMultiplier();
+    if (!this.activeLevel && this.bestScore > 1000 && !this.passedBestInRun && this.score > this.bestScore) {
+      this.passedBestInRun = true;
+      this.sound.alphaGem();
+      this.particles.addFloatingText(this.width * 0.5, this.height * 0.22, '★ NEW ALL-TIME HIGH! ★', '#ffd54f', 1.35);
+    }
     if (this.score >= 100000) this._unlockAchievement('six_figures');
     if (this.score >= 1000000) this._unlockAchievement('millionaire');
 
@@ -1642,6 +1671,27 @@ class CandleRunGame {
       }
 
       if (!overlap) continue;
+
+      // Super Mario-style STOMP BOUNCE on flying Bear Drones! Falling onto top crushes it & recharges Double Jump!
+      const isDroneStomp = o.type === 'drone' && this.broker.vy > 0 && this.broker.y <= o.y + o.h * 0.72;
+      if (isDroneStomp) {
+        o.smashed = true;
+        this.wallsSmashed++;
+        if (this.wallsSmashed >= 3) this._unlockAchievement('wall_breaker');
+        this.broker.vy = -650;
+        this.broker.jumpsUsed = 1; // Recharges Double Jump in mid-air!
+        this.broker.squashX = 0.8;
+        this.broker.squashY = 1.24;
+        const bonus = Math.round(800 * this._getTotalMultiplier() * burrySmashMult);
+        this.score += bonus;
+        this._addFever(14);
+        this.sound.doubleJump();
+        this._vibrate(20);
+        this.particles.shockwave(o.x + o.w * 0.5, o.y + o.h * 0.5, '#00e676', 54);
+        this.particles.burst(o.x + o.w * 0.5, o.y + o.h * 0.5, '#ff3d5a', 18, 280, 5);
+        this.particles.addFloatingText(o.x, o.y - 18, `🐻 SHORT COVERED! +$${bonus}`, '#00e676', 1.2);
+        continue;
+      }
 
       // Red Resistance Walls & Margin Call Beams MUST be dodged (Jump / Slide) — Dash cannot smash them!
       // Only Bull Rush or TO THE MOON Fever smashes walls/lasers; Dash still smashes flying Bear Drones & Spikes.
@@ -2139,7 +2189,8 @@ class CandleRunGame {
     }
 
     const phase = MARKET_PHASES[this.phaseIndex];
-    this.market.drawBackground(ctx, this.width, this.height, phase, this.time, this.activeLevel);
+    const liveAltitude = this.state === 'playing' || this.state === 'celebrating' ? this.broker.y : null;
+    this.market.drawBackground(ctx, this.width, this.height, phase, this.time, this.activeLevel, liveAltitude);
     this.market.drawWorld(ctx, this.time, this.width);
     this.boss.draw(ctx, this.time);
     this._drawGhost(ctx);

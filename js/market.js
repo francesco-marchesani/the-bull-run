@@ -112,13 +112,43 @@ export class MarketWorld {
   }
 
   _initSkyline() {
+    this.skylineFar = [];
     this.skyline = [];
+    this.stars = [];
+
+    // Subtle night stars above Wall Street
+    for (let i = 0; i < 42; i++) {
+      this.stars.push({
+        x: Math.random() * 1800,
+        y: 22 + Math.random() * 240,
+        r: 0.8 + Math.random() * 1.4,
+        twinkle: Math.random() * Math.PI * 2,
+      });
+    }
+
+    // Far Manhattan Spire Layer (One WTC / Empire State inspired silhouettes)
+    let fx = 0;
+    for (let i = 0; i < 24; i++) {
+      const w = 44 + Math.random() * 58;
+      const h = 140 + Math.random() * 195;
+      const spire = i % 4 === 0 ? 36 + Math.random() * 34 : 0;
+      this.skylineFar.push({ x: fx, w, h, spire });
+      fx += w + 18;
+    }
+
+    // Near Financial District Towers with lit office windows!
     let x = 0;
-    for (let i = 0; i < 36; i++) {
-      const w = 36 + Math.random() * 64;
-      const h = 70 + Math.random() * 190;
-      this.skyline.push({ x, w, h });
-      x += w + 8;
+    for (let i = 0; i < 32; i++) {
+      const w = 42 + Math.random() * 62;
+      const h = 80 + Math.random() * 175;
+      const winRows = Math.floor((h - 24) / 16);
+      const winCols = Math.max(2, Math.floor((w - 14) / 12));
+      const litMask = [];
+      for (let r = 0; r < winRows * winCols; r++) {
+        litMask.push(Math.random() < 0.36 ? (Math.random() < 0.7 ? '#fde68a' : '#7dd3fc') : null);
+      }
+      this.skyline.push({ x, w, h, winRows, winCols, litMask });
+      x += w + 10;
     }
   }
 
@@ -674,38 +704,94 @@ export class MarketWorld {
     return matches;
   }
 
-  drawBackground(ctx, w, h, phase, time, levelConfig = null) {
+  drawBackground(ctx, w, h, phase, time, levelConfig = null, brokerY = null) {
+    const axisW = w < 680 ? 48 : 64;
+
+    // Atmospheric Night Sky Gradient tailored subtly to market mood
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#070c16');
-    bg.addColorStop(0.65, '#0b1322');
-    bg.addColorStop(1, '#060a12');
+    bg.addColorStop(0, '#050914');
+    bg.addColorStop(0.58, '#0c1629');
+    bg.addColorStop(1, '#08101d');
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    ctx.fillStyle = levelConfig ? levelConfig.bgTint : phase.bgTint;
-    ctx.fillRect(0, 0, w, h);
+    // Subtle horizon glow reflecting current era / regime accent
+    const horizonColor = levelConfig ? levelConfig.bgTint : phase.bgTint;
+    ctx.fillStyle = horizonColor;
+    ctx.fillRect(0, h * 0.35, w, h * 0.65);
+
+    // Twinkling night sky stars
+    ctx.save();
+    for (let i = 0; i < this.stars.length; i++) {
+      const st = this.stars[i];
+      const sx = ((st.x - this.scrollOffset * 0.015) % w + w) % w;
+      if (st.y > h * 0.45) continue;
+      const a = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(time * 2.2 + st.twinkle));
+      ctx.fillStyle = `rgba(226, 240, 255, ${a.toFixed(2)})`;
+      ctx.fillRect(sx, st.y, st.r * 1.6, st.r * 1.6);
+    }
+    ctx.restore();
 
     // Subtle Historical Era Watermark in background during Campaign levels
     if (levelConfig) {
       ctx.save();
-      ctx.font = '900 120px "JetBrains Mono", monospace';
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.03)';
+      ctx.font = `900 ${w < 680 ? 78 : 124}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(levelConfig.year, w * 0.48, h * 0.42);
+      ctx.fillText(levelConfig.year, (w - axisW) * 0.5, h * 0.38);
       ctx.restore();
     }
 
-    // Parallax Wall Street Skyline silhouette
+    // Far Manhattan Spire Layer (deep atmospheric blue parallax)
     ctx.save();
-    const skySpan = 2200;
-    const skyShift = (this.scrollOffset * 0.08) % skySpan;
-    ctx.fillStyle = 'rgba(14, 24, 42, 0.72)';
+    const farSpan = 2100;
+    const farShift = (this.scrollOffset * 0.04) % farSpan;
+    ctx.fillStyle = 'rgba(13, 24, 46, 0.72)';
     for (let pass = 0; pass < 2; pass++) {
-      for (const b of this.skyline) {
+      for (let i = 0; i < this.skylineFar.length; i++) {
+        const b = this.skylineFar[i];
+        const bx = b.x - farShift + pass * farSpan;
+        if (bx + b.w < -20 || bx > w + 20) continue;
+        ctx.fillRect(bx, h - b.h - 20, b.w, b.h + 20);
+        if (b.spire > 0) {
+          ctx.fillRect(bx + b.w * 0.5 - 2, h - b.h - 20 - b.spire, 4, b.spire);
+          ctx.fillStyle = 'rgba(255, 61, 90, 0.65)';
+          ctx.fillRect(bx + b.w * 0.5 - 2, h - b.h - 24 - b.spire, 4, 4);
+          ctx.fillStyle = 'rgba(13, 24, 46, 0.72)';
+        }
+      }
+    }
+    ctx.restore();
+
+    // Near Wall Street Towers with Warm Lit Office Windows!
+    ctx.save();
+    const skySpan = 2250;
+    const skyShift = (this.scrollOffset * 0.09) % skySpan;
+    for (let pass = 0; pass < 2; pass++) {
+      for (let i = 0; i < this.skyline.length; i++) {
+        const b = this.skyline[i];
         const bx = b.x - skyShift + pass * skySpan;
         if (bx + b.w < -20 || bx > w + 20) continue;
-        ctx.fillRect(bx, h - b.h - 40, b.w, b.h + 40);
+        const by = h - b.h - 28;
+        ctx.fillStyle = 'rgba(16, 28, 50, 0.88)';
+        ctx.fillRect(bx, by, b.w, b.h + 28);
+        // Subtle cel roof rim
+        ctx.fillStyle = 'rgba(100, 145, 200, 0.16)';
+        ctx.fillRect(bx, by, b.w, 2);
+
+        // Glowing late-night Wall Street office windows!
+        let idx = 0;
+        for (let r = 0; r < b.winRows; r++) {
+          for (let c = 0; c < b.winCols; c++) {
+            const col = b.litMask[idx++];
+            if (!col) continue;
+            ctx.fillStyle = col;
+            ctx.globalAlpha = 0.22;
+            ctx.fillRect(bx + 7 + c * 11, by + 10 + r * 15, 5, 7);
+          }
+        }
+        ctx.globalAlpha = 1;
       }
     }
     ctx.restore();
@@ -713,23 +799,23 @@ export class MarketWorld {
     // Financial Terminal Grid
     const gridSize = 56;
     const offsetX = -(this.scrollOffset * 0.5) % gridSize;
-    ctx.strokeStyle = 'rgba(80, 120, 175, 0.09)';
+    ctx.strokeStyle = 'rgba(80, 120, 175, 0.08)';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = offsetX; x < w; x += gridSize) {
+    for (let x = offsetX; x < w - axisW; x += gridSize) {
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
     }
     for (let y = 0; y < h; y += gridSize) {
       ctx.moveTo(0, y);
-      ctx.lineTo(w, y);
+      ctx.lineTo(w - axisW, y);
     }
     ctx.stroke();
 
     // Smooth Moving Average (20-EMA cyan ribbon) — frustum culled!
     if (this.candles.length > 2) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.25)';
+      ctx.strokeStyle = 'rgba(0, 212, 255, 0.26)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       let started = false;
@@ -755,29 +841,52 @@ export class MarketWorld {
     for (let i = 0; i < this.candles.length; i++) {
       const c = this.candles[i];
       if (c.x + c.w < -20) continue;
-      if (c.x > w + 20) break;
-      const vh = c.volume * 62;
-      ctx.fillStyle = c.bullish ? 'rgba(0, 230, 118, 0.12)' : 'rgba(255, 61, 90, 0.12)';
+      if (c.x > w - axisW + 20) break;
+      const vh = c.volume * 60;
+      ctx.fillStyle = c.bullish ? 'rgba(0, 230, 118, 0.13)' : 'rgba(255, 61, 90, 0.13)';
       ctx.fillRect(c.x + 4, h - vh, Math.max(8, c.w - 8), vh);
     }
     ctx.restore();
 
-    // Right-side Live Price Axis
+    // Right-side Live Price Axis (Adaptive Width for Mobile!)
     ctx.save();
-    ctx.fillStyle = 'rgba(8, 13, 22, 0.72)';
-    ctx.fillRect(w - 64, 0, 64, h);
-    ctx.strokeStyle = 'rgba(100, 140, 190, 0.2)';
+    ctx.fillStyle = 'rgba(8, 13, 22, 0.78)';
+    ctx.fillRect(w - axisW, 0, axisW, h);
+    ctx.strokeStyle = 'rgba(100, 140, 190, 0.22)';
     ctx.beginPath();
-    ctx.moveTo(w - 64, 0);
-    ctx.lineTo(w - 64, h);
+    ctx.moveTo(w - axisW, 0);
+    ctx.lineTo(w - axisW, h);
     ctx.stroke();
 
-    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.font = `${w < 680 ? 9 : 10}px "JetBrains Mono", monospace`;
     ctx.fillStyle = '#6f85a6';
     ctx.textAlign = 'right';
     for (let y = 56; y < h - 30; y += gridSize) {
-      const price = (800 - (y / h) * 650 + Math.sin(time * 0.4) * 2).toFixed(2);
-      ctx.fillText(`$${price}`, w - 8, y + 3);
+      const price = (800 - (y / h) * 650).toFixed(0);
+      ctx.fillText(`$${price}`, w - 6, y + 3);
+    }
+
+    // TradingView-style LIVE PRICE TAG tracking the player's current altitude!
+    if (brokerY !== null && brokerY > 40 && brokerY < h - 30) {
+      const livePrice = (800 - (brokerY / h) * 650).toFixed(1);
+      // Faint dotted horizontal crosshair line
+      ctx.strokeStyle = 'rgba(0, 230, 118, 0.22)';
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, brokerY);
+      ctx.lineTo(w - axisW, brokerY);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Bright price pill on axis
+      ctx.fillStyle = '#00e676';
+      ctx.beginPath();
+      ctx.roundRect(w - axisW + 2, brokerY - 9, axisW - 4, 18, 4);
+      ctx.fill();
+      ctx.fillStyle = '#051a0e';
+      ctx.font = `900 ${w < 680 ? 8 : 9}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center';
+      ctx.fillText(`$${livePrice}`, w - axisW * 0.5, brokerY + 3);
     }
     ctx.restore();
 
@@ -789,11 +898,11 @@ export class MarketWorld {
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, liqY);
-    ctx.lineTo(w - 64, liqY);
+    ctx.lineTo(w - axisW, liqY);
     ctx.stroke();
-    ctx.fillStyle = 'rgba(255, 61, 90, 0.55)';
+    ctx.fillStyle = 'rgba(255, 61, 90, 0.58)';
     ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillText('▼ MARGIN LIQUIDATION FLOOR ▼', 18, liqY - 5);
+    ctx.fillText('▼ MARGIN LIQUIDATION FLOOR ▼', 16, liqY - 5);
     ctx.restore();
   }
 
@@ -837,6 +946,9 @@ export class MarketWorld {
       ctx.fillStyle = darkColor;
       ctx.fillRect(c.x + c.w * 0.68, c.topY, c.w * 0.34, c.bodyH);
       ctx.fillRect(c.x, c.topY + c.bodyH * 0.72, c.w, c.bodyH * 0.3);
+      // Crisp cel-shaded specular sheen strip on left edge
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+      ctx.fillRect(c.x + 5, c.topY + 8, 6, Math.max(12, c.bodyH - 22));
       ctx.fillStyle = rimColor;
       ctx.fillRect(c.x, c.topY, c.w, 5);
       ctx.restore();
@@ -932,18 +1044,27 @@ export class MarketWorld {
         ctx.textBaseline = 'middle';
         ctx.fillText('α', 0, 1);
       } else {
-        ctx.fillStyle = 'rgba(255, 193, 7, 0.22)';
+        // Stylized 3D-Spinning Golden Dividend Coin (Cel-Shaded!)
+        const spinScale = 0.55 + 0.45 * Math.abs(Math.cos(time * 4 + item.bobPhase));
+        ctx.fillStyle = 'rgba(255, 193, 7, 0.20)';
         ctx.beginPath();
         ctx.arc(0, 0, item.r + 4, 0, Math.PI * 2);
         ctx.fill();
 
+        ctx.scale(spinScale, 1);
         ctx.fillStyle = '#ffc107';
         ctx.strokeStyle = '#070c17';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.arc(0, 0, item.r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+
+        // Inner highlight crescent
+        ctx.fillStyle = '#fff59d';
+        ctx.beginPath();
+        ctx.arc(-2.5, -2.5, item.r * 0.35, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.fillStyle = '#3a2200';
         ctx.font = '900 12px "JetBrains Mono", monospace';
@@ -995,22 +1116,24 @@ export class MarketWorld {
 
       ctx.save();
       if (o.type === 'wall') {
-        ctx.fillStyle = '#ff2448';
+        // Cel-Shaded Red "SELL ORDER BOOK" Resistance Barrier!
+        ctx.fillStyle = '#240b15';
         ctx.strokeStyle = '#070c17';
-        ctx.lineWidth = 2.2;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
-        ctx.roundRect(o.x, o.y, o.w, o.h, 3);
+        ctx.roundRect(o.x, o.y, o.w, o.h, 4);
         ctx.fill();
         ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(255, 225, 230, 0.55)';
-        ctx.lineWidth = 2;
-        for (let sy = o.y + 8; sy < o.y + o.h - 4; sy += 12) {
-          ctx.beginPath();
-          ctx.moveTo(o.x + 3, sy);
-          ctx.lineTo(o.x + o.w - 3, sy - 5);
-          ctx.stroke();
+        // Stacked glowing red order-book resistance bars inside
+        for (let sy = o.y + 4; sy < o.y + o.h - 4; sy += 9) {
+          const barW = o.w - 6;
+          ctx.fillStyle = sy % 18 === 4 ? '#ff3d5a' : '#ff1744';
+          ctx.fillRect(o.x + 3, sy, barW, 5);
         }
+        // Top yellow hazard cap
+        ctx.fillStyle = '#ffd54f';
+        ctx.fillRect(o.x + 2, o.y + 1, o.w - 4, 3);
 
         ctx.fillStyle = '#ffd54f';
         ctx.font = '900 8px "JetBrains Mono", monospace';
@@ -1034,16 +1157,21 @@ export class MarketWorld {
         ctx.textBaseline = 'middle';
         ctx.fillText('SLIDE ↓', o.x + o.w * 0.5, o.y + 10);
       } else if (o.type === 'spike') {
-        ctx.fillStyle = '#ff3d5a';
+        // Cel-Shaded Steel & Crimson Bear Trap Jaws
+        ctx.fillStyle = '#334155';
         ctx.strokeStyle = '#070c17';
         ctx.lineWidth = 2;
+        ctx.fillRect(o.x, o.y + o.h - 5, o.w, 5);
+        ctx.strokeRect(o.x, o.y + o.h - 5, o.w, 5);
+
+        ctx.fillStyle = '#ff3d5a';
         const spikes = 3;
         const sw = o.w / spikes;
         for (let s = 0; s < spikes; s++) {
           ctx.beginPath();
-          ctx.moveTo(o.x + s * sw, o.y + o.h);
+          ctx.moveTo(o.x + s * sw + 1, o.y + o.h - 4);
           ctx.lineTo(o.x + s * sw + sw * 0.5, o.y);
-          ctx.lineTo(o.x + (s + 1) * sw, o.y + o.h);
+          ctx.lineTo(o.x + (s + 1) * sw - 1, o.y + o.h - 4);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();

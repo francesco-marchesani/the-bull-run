@@ -375,6 +375,14 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
   ctx.strokeStyle = INK;
   ctx.stroke();
 
+  // Warm cel-shaded cheek blush for friendly lively expression!
+  if (investor.id === 'buffett' || investor.id === 'wood' || investor.id === 'nancy' || investor.id === 'mellody') {
+    ctx.fillStyle = 'rgba(255, 105, 135, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(2.5, 2.2, 2.4, 1.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
   if (!investor.casual) {
     ctx.fillStyle = pal.shirt;
     ctx.beginPath();
@@ -549,20 +557,35 @@ function _drawArticulatedArm(ctx, ox, oy, angle, sleeveColor, skinColor, showPro
     ctx.fillStyle = propColor;
     ctx.lineWidth = 1.6;
     if (invId === 'intern') {
-      // Takeout coffee cup with white lid
+      // Takeout coffee cup with sleeve, white lid & tiny steam curl!
       ctx.beginPath();
       ctx.roundRect(0.5, 10, 7, 10, 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(1, 13.5, 6, 3.5);
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 9.5, 8, 2.5);
     } else if (invId === 'buffett') {
+      // Iconic red Cherry Coke can with silver lid & white stripe!
       ctx.beginPath();
-      ctx.roundRect(1, 10, 6.5, 9.5, 2);
+      ctx.roundRect(1, 10, 6.8, 9.8, 2);
       ctx.fill();
       ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(1.5, 13.8, 5.8, 2.2);
       ctx.fillStyle = '#e2e8f0';
-      ctx.fillRect(1.5, 10, 5.5, 2);
+      ctx.fillRect(1.5, 10, 5.8, 2);
+    } else if (invId === 'nancy') {
+      // Glowing green CALL OPTIONS sheet!
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(0.5, 9.5, 8.5, 11, 1.5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#00e676';
+      ctx.fillRect(2, 12, 5.5, 2.5);
+      ctx.fillRect(2, 16, 4, 2);
     } else if (invId === 'dalio' || invId === 'charlie') {
       ctx.beginPath();
       ctx.roundRect(0.5, 9.5, 8, 11, 1.5);
@@ -575,7 +598,7 @@ function _drawArticulatedArm(ctx, ox, oy, angle, sleeveColor, skinColor, showPro
       ctx.roundRect(1, 9.5, 7.5, 10.5, 2);
       ctx.fill();
       ctx.stroke();
-      ctx.fillStyle = 'rgba(255,255,255,0.7)';
+      ctx.fillStyle = 'rgba(255,255,255,0.75)';
       ctx.fillRect(2.5, 11.5, 2.5, 5.5);
     }
   }
@@ -636,6 +659,14 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
   ctx.lineWidth = 2.2;
   ctx.strokeStyle = INK;
   ctx.stroke();
+
+  // Warm cel-shaded cheek blush for friendly lively expression!
+  if (investor.id === 'buffett' || investor.id === 'wood' || investor.id === 'nancy' || investor.id === 'mellody') {
+    ctx.fillStyle = 'rgba(255, 105, 135, 0.28)';
+    ctx.beginPath();
+    ctx.ellipse(2.5, 2.2, 2.4, 1.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Eyes
   const panicked = vy > 480;
