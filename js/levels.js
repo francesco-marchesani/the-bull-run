@@ -84,7 +84,7 @@ export const CHAPTERS = [
     tagline: 'Silicon Neon & Glass Towers · Fast-Shattering Bubble Candles & Squeeze Pads',
     unlockStars: 18,
     unlockMedallions: 22,
-    mechanicsLabel: 'NEW: Fragile 0.22s BUBBLE Candles + ▲ SQUEEZE ▲ Pads',
+    mechanicsLabel: 'NEW: Fragile 0.10s BUBBLE Candles + ▲ SQUEEZE ▲ Pads',
     accent: '#00d4ff',
     musicStyle: 'techno_00s',
     bossId: 'subprime_bear',
@@ -301,7 +301,7 @@ export const HISTORICAL_LEVELS = [
   },
   {
     id: 14, chapterId: 3, stage: 2, year: '1998', name: 'LTCM Meltdown',
-    subtitle: 'NEW: Fragile BUBBLE candles shatter in 0.22s — jump fast!',
+    subtitle: 'NEW: Fragile BUBBLE candles shatter in 0.10s — hop off instantly!',
     distanceGoal: 870, baseSpeed: 336, gapChance: 0.21, obstacleChance: 0.28, heightStep: 46,
     trendPattern: 'sudden_crash', accent: '#00d4ff', difficulty: 'NORMAL',
     tickers: ['LTCM -$4.6B LOSS', 'SPX -19.3% (AUG)', 'CSCO +149%', 'MSFT +114%', 'GS IPO PREP'],

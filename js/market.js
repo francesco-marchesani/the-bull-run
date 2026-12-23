@@ -1,7 +1,7 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=31';
-import { drawStockMedallion } from './stocks.js?v=31';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=32';
+import { drawStockMedallion } from './stocks.js?v=32';
 
 /**
  * Computes a fair, fun Crash-Bandicoot-style Ghost Target Par Time for any level.
@@ -350,7 +350,7 @@ export class MarketWorld {
 
       const candle = {
         x: cursor + gap,
-        w: isBubble ? Math.max(142, w) : w,
+        w: isBubble ? Math.max(156, w) : w,
         topY: nextY,
         baseTopY: nextY,
         bodyH,
@@ -369,7 +369,7 @@ export class MarketWorld {
         bubble: isBubble,
         bubbleTriggered: false,
         bubbleTimer: 0,
-        bubbleMax: 0.22,
+        bubbleMax: 0.10,
         collapsed: false,
         fallVy: 0,
       };
@@ -397,7 +397,7 @@ export class MarketWorld {
           bubble: upperIsBubble,
           bubbleTriggered: false,
           bubbleTimer: 0,
-          bubbleMax: 0.22,
+          bubbleMax: 0.10,
           collapsed: false,
           fallVy: 0,
         };
@@ -609,7 +609,7 @@ export class MarketWorld {
 
       const candle = {
         x: cursor + gap,
-        w: isBubble ? Math.max(142, w) : w,
+        w: isBubble ? Math.max(156, w) : w,
         topY: nextY,
         baseTopY: nextY,
         bodyH,
@@ -627,7 +627,7 @@ export class MarketWorld {
         bubble: isBubble,
         bubbleTriggered: false,
         bubbleTimer: 0,
-        bubbleMax: 0.22,
+        bubbleMax: 0.10,
         collapsed: false,
         fallVy: 0,
       };
