@@ -9,7 +9,7 @@
   <title>THE BULL RUN — Wall Street Endless Sprint</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=21" />
+  <link rel="stylesheet" href="style.css?v=22" />
 </head>
 <body>
   <div id="app">
@@ -140,13 +140,14 @@
           <div class="section-label" id="investor-section-label">1. WALL STREET CAREER ROSTER (1 / 10 UNLOCKED)</div>
           <div id="investor-grid" class="investor-carousel"></div>
 
-          <!-- Step 2: Choose Mode, Daily Run, Shop, Achievements, or Leaderboard -->
-          <div class="section-label">2. MODE · DAILY · SHOP · ACHIEVEMENTS · RANKS</div>
-          <div class="mode-tabs six-tabs">
+          <!-- Step 2: Choose Mode, Daily, Endless, Shop, Gallery, Badges, or Ranks -->
+          <div class="section-label">2. MODE · DAILY · SHOP · GALLERY · BADGES · RANKS</div>
+          <div class="mode-tabs seven-tabs">
             <button id="tab-campaign" class="mode-tab active" type="button">📜 ERAS</button>
             <button id="tab-daily" class="mode-tab" type="button">📅 DAILY</button>
             <button id="tab-endless" class="mode-tab" type="button">♾️ ENDLESS</button>
             <button id="tab-shop" class="mode-tab" type="button">🏦 SHOP</button>
+            <button id="tab-gallery" class="mode-tab" type="button">★ GALLERY</button>
             <button id="tab-achievements" class="mode-tab" type="button">🏅 BADGES</button>
             <button id="tab-leaderboard" class="mode-tab" type="button">🏆 RANKS</button>
           </div>
@@ -176,6 +177,12 @@
           <!-- Upgrade Shop Panel -->
           <div id="panel-shop" class="mode-panel hidden">
             <div id="shop-grid" class="shop-grid"></div>
+          </div>
+
+          <!-- Historical Stock Medallions Gallery Panel -->
+          <div id="panel-gallery" class="mode-panel hidden">
+            <div id="gallery-summary" class="ach-summary">★ STOCK MEDALLION VAULT: 0 / 30 COLLECTED</div>
+            <div id="gallery-grid" class="gallery-grid"></div>
           </div>
 
           <!-- Achievements Panel -->
@@ -360,6 +367,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=21"></script>
+  <script type="module" src="js/game.js?v=22"></script>
 </body>
 </html>

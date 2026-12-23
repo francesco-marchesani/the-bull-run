@@ -1,5 +1,7 @@
 // Candlestick Terrain Generator, Market Regimes, Deterministic Historical Levels & Wall Street Castle
 
+import { drawStockMedallion } from './stocks.js?v=22';
+
 function createSeededRng(seed) {
   let a = seed >>> 0;
   return function () {
@@ -314,13 +316,13 @@ export class MarketWorld {
         }
       }
 
-      // Spawn one of the 3 iconic Historical Stock Badges at its milestone!
+      // Spawn one of the 3 iconic Historical Stock Medallions at its milestone!
       if (nextStockIdx < stockList.length && progress >= stockMilestones[nextStockIdx]) {
         const sym = stockList[nextStockIdx];
         this.collectibles.push({
           x: candle.x + candle.w * 0.5,
-          y: candle.topY - (spawnedObstacle ? 105 : 68),
-          r: 20,
+          y: candle.topY - (spawnedObstacle ? 108 : 74),
+          r: 27,
           type: 'stock',
           symbol: sym,
           stockIndex: nextStockIdx,
@@ -988,38 +990,8 @@ export class MarketWorld {
       ctx.translate(item.x, item.y + bob);
 
       if (item.type === 'stock') {
-        // Iconic Historical Stock Certificate Badge (Super Mario Star-Coin style!)
-        ctx.fillStyle = 'rgba(255, 213, 79, 0.25)';
-        ctx.beginPath();
-        ctx.arc(0, 0, 24, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Crisp Golden-Emerald Cel-Shaded Medallion
-        ctx.fillStyle = '#ffd54f';
-        ctx.strokeStyle = '#070c17';
-        ctx.lineWidth = 2.6;
-        ctx.beginPath();
-        ctx.roundRect(-24, -14, 48, 28, 7);
-        ctx.fill();
-        ctx.stroke();
-
-        // Inner green terminal plate
-        ctx.fillStyle = '#062114';
-        ctx.beginPath();
-        ctx.roundRect(-20, -10, 40, 20, 4);
-        ctx.fill();
-
-        // Ticker Symbol
-        ctx.fillStyle = '#00e676';
-        ctx.font = '900 10px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(item.symbol, 0, 0.5);
-
-        // Star crest on top
-        ctx.fillStyle = '#ffd54f';
-        ctx.font = '11px sans-serif';
-        ctx.fillText('★', 0, -18);
+        // Large Brand-Inspired Historical Stock Medallion (Cel-Shaded!)
+        drawStockMedallion(ctx, item.symbol, 26, time, false);
       } else if (item.type === 'alpha') {
         ctx.fillStyle = 'rgba(0, 212, 255, 0.22)';
         ctx.beginPath();

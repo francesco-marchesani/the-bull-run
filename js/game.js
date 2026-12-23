@@ -1,10 +1,11 @@
-import { SoundEngine } from './audio.js?v=21';
-import { GiantBearBoss } from './boss.js?v=21';
-import { Broker } from './broker.js?v=21';
-import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=21';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=21';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=21';
-import { ParticleSystem } from './particles.js?v=21';
+import { SoundEngine } from './audio.js?v=22';
+import { GiantBearBoss } from './boss.js?v=22';
+import { Broker } from './broker.js?v=22';
+import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=22';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=22';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=22';
+import { ParticleSystem } from './particles.js?v=22';
+import { renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=22';
 
 const TUTORIAL_PAGES = [
   {
@@ -262,6 +263,7 @@ class CandleRunGame {
     this._buildLevelSelector();
     this._renderShop();
     this._renderDailyCard();
+    this._renderGallery();
     this._renderAchievements();
     this._renderLeaderboard();
     this._syncVaultDisplay();
@@ -658,8 +660,46 @@ class CandleRunGame {
     }
   }
 
+  _renderGallery() {
+    const grid = document.getElementById('gallery-grid');
+    const summary = document.getElementById('gallery-summary');
+    if (!grid) return;
+
+    if (summary) {
+      summary.textContent = `★ STOCK MEDALLION VAULT: ${this.collectedStocks.size} / ${STOCK_LIST.length} COLLECTED`;
+    }
+
+    grid.innerHTML = '';
+    for (const st of STOCK_LIST) {
+      const key = `${st.eraId}:${st.sym}`;
+      const got = this.collectedStocks.has(key);
+      const card = document.createElement('div');
+      card.className = `gallery-card${got ? ' collected' : ''}`;
+
+      const canvas = document.createElement('canvas');
+      canvas.width = 64;
+      canvas.height = 64;
+      canvas.className = 'gallery-canvas';
+      renderStockMedallionCanvas(canvas, st.sym, got);
+
+      const meta = document.createElement('div');
+      meta.className = 'gallery-meta';
+      meta.innerHTML = `
+        <div class="gallery-top">
+          <span class="gallery-sym">${st.sym}</span>
+          <span class="gallery-year">${st.year}</span>
+        </div>
+        <div class="gallery-name">${st.name}</div>
+        <div class="gallery-fact">${got ? st.fact : `Find in ${st.year} Historical Era`}</div>
+      `;
+
+      card.append(canvas, meta);
+      grid.appendChild(card);
+    }
+  }
+
   _syncModeUI() {
-    const tabs = ['campaign', 'daily', 'endless', 'shop', 'achievements', 'leaderboard'];
+    const tabs = ['campaign', 'daily', 'endless', 'shop', 'gallery', 'achievements', 'leaderboard'];
     for (const t of tabs) {
       const tabEl = document.getElementById(`tab-${t}`);
       const panelEl = document.getElementById(`panel-${t}`);
@@ -718,6 +758,11 @@ class CandleRunGame {
     document.getElementById('tab-shop').addEventListener('click', () => {
       this.selectedTab = 'shop';
       this._renderShop();
+      this._syncModeUI();
+    });
+    document.getElementById('tab-gallery').addEventListener('click', () => {
+      this.selectedTab = 'gallery';
+      this._renderGallery();
       this._syncModeUI();
     });
     document.getElementById('tab-achievements').addEventListener('click', () => {
@@ -1000,6 +1045,7 @@ class CandleRunGame {
     this._buildLevelSelector();
     this._renderShop();
     this._renderDailyCard();
+    this._renderGallery();
     this._renderAchievements();
     this._renderLeaderboard();
     this._syncVaultDisplay();
@@ -1565,7 +1611,8 @@ class CandleRunGame {
         c.y += (dy / Math.max(1, dist)) * pull;
       }
 
-      if (dist < (this.broker.sliding ? 32 : 36)) {
+      const pickupRadius = c.type === 'stock' ? 46 : this.broker.sliding ? 32 : 36;
+      if (dist < pickupRadius) {
         this.market.collectibles.splice(i, 1);
         this.dividendsCollected++;
         this.combo = Math.min(5, +(this.combo + 0.25).toFixed(2));
