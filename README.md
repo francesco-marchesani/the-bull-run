@@ -1,37 +1,27 @@
-# 🐂 THE BULL RUN — Wall Street Endless Sprint
+# 🐂 BULL RUN: Wall Street Adventure
 
-A fast-paced, cel-shaded side-scrolling endless runner where you sprint across live Wall Street candlestick charts as legendary investors, smash Red Resistance Walls, dodge Margin Call lasers, trigger **TO THE MOON FEVER**, and conquer **100 years of financial history** (1929–2025) all the way to the Wall Street Castle.
+A cel-shaded side-scrolling Wall Street candlestick runner spanning **100 years of financial history** (1929–2026) across **5 Historical Chapters (30 Levels)**, **5 era-specific soundtracks**, **5 unique Chapter Bosses**, standalone **Crash-style Ghost Time Trials**, **11 world languages**, and **11 playable Wall Street legends** (including the secret unlockable **Ghost**).
 
 ## Features
-- **10 Playable Wall Street Investors (1 Starter + 9 Progressive Unlockables in Cel-Shading)**:
-  1. **Intern** (*Coffee Runner* — Starter, `$0`): +5% Hustle Earnings
-  2. **Retail** (*Reddit Ape* — `$60K`): +10% Dividends & Close Calls
-  3. **Jim** (*Medallion Quant* — `$220K`): +15% Dash & +10% Fever
-  4. **Cathie** (*Disruptor* — `$650K`): +25% Dash & Bull Rush
-  5. **Michael** (*Big Short* — `$1.6M`): +35% Wall Smash & +20% Bear
-  6. **Mellody** (*Boardroom Boss* — `$3.2M`): +25% Yield & +15% Gains
-  7. **Charlie** (*The Partner* — `$5.8M`): +30% Close Call & +25% Yield
-  8. **Nancy** (*Capitol Alpha* — `$9.5M`): +35% Yield & +25% Fever Timing
-  9. **Ray** (*All Weather* — `$14M`): Free Stop-Loss Shield & +20% Gains
-  10. **Warren** (*The Oracle* — `$20M`, ~20h full-completion economy): +40% Yield, +30% Gains & Free Stop-Loss Shield!
-- **12 Achievements (`🏅 BADGES`)**: From quick early wins (*First Trade*, *Wall Breaker*) to legendary milestones (*Century Master*, *Oracle of Omaha*) with Vault cash rewards and live toast popups.
-- **10 Deterministic Historical Eras (1929–2025)** with authentic chart patterns, 3-Star ratings (`★ ★ ★`), and a triumphant **Wall Street Castle (`WALL ST`)** finale with flag-raising, fireworks, and Closing Bell fanfare.
-- **Daily Market Challenge**: Global deterministic seed (`YYYY-MM-DD`) so everyone runs the same chart each day.
-- **Endless Mode**: Dynamic shifting regimes (*Bull Market*, *High Volatility*, *Earnings Season*, *Flash Crash*, *Bear Market*).
-- **Hedge Fund Vault & Upgrade Shop**: Bank your portfolio earnings to permanently upgrade QE Magnet, Bull Rush, Dash Cooldown, Dividend Yield, and Fever Surge — or unlock new legends.
-- **App Store Game Feel**: `TO THE MOON FEVER` gauge, `CLOSE CALL!` near-miss bonuses, live in-run missions, 3 cel-shaded investor face lives, mobile swipe gestures, haptic feedback, shareable Brokerage P&L PNG cards, and an original upbeat major-key Web Audio funk/arcade soundtrack.
+- **5 Historical Chapters · 30 Deterministic Levels (1929–2026)** with gradual mechanics introduction, era-themed skylines, live market ticker (keyless CoinGecko, Alpha Vantage & Frankfurter APIs + real historical crashes/rallies per era), and 5 unique Chapter Bear Bosses:
+  - **CH.1 — The Classic Floor (1929–1969)** · *🎷 1920s Jazz Swing* · Normal candles, Walls (`JUMP ↑`), Margin Calls (`SLIDE ↓`) · Boss: **Iron Bear 1929**
+  - **CH.2 — The Volatility Era (1973–1994)** · *🎹 80s Synthwave* · Live Moving Candles (`▲ LIVE ▼`) & Bear Traps · Boss: **Black Monday Algo**
+  - **CH.3 — Dot-Com & Bubbles (1995–2008)** · *⚡ 00s Techno* · Fragile 0.45s Bubble Candles & `▲ SQUEEZE ▲` Bounce Pads · Boss: **Subprime Leviathan**
+  - **CH.4 — Quant & Meme Mania (2010–2021)** · *🔥 10s Electro* · Flying Bear Drones (Stomp-Bounce!) & High/Low Split Paths · Boss: **Hedge Fund Overlord**
+  - **CH.5 — The AI Super-Cycle (2022–2026)** · *🌌 Quantum AI Synth* · Full mix at apex speed · Boss: **Singularity Apex Bear**
+- **Standalone `👻 GHOST` Time Trial Mode**: Pure skill races (no power-ups or medallions) against the dollar-eyed **Ghost** rival — beat all 30 Ghost trials to unlock the playable **Ghost** investor!
+- **11 Playable Investors**: Intern (`$0`), Retail (`$60K`), Jim (`$220K`), Cathie (`$650K`), Michael (`$1.6M`), Mellody (`$3.2M`), Charlie (`$5.8M`), Nancy (`$10M`), Ray (`$25M`), Warren (`$100M`), and secret **Ghost** (beat all 30 Ghost trials).
+- **45 Clickable Stock Medallions** with historical trivia & real market moves + **30 Achievements** (including the **100% Platinum Trophy**).
+- **Coin-Based 3-Star Mastery** (compatible with `1x CASH`, `2x MARGIN`, and `5x DEGEN` Leverage), **Daily Challenge (`+$10,000` bonus)**, balanced Upgrade Shop (max `+20%`), **11 World Languages**, and a **Dev Mode** toggle in Settings (`⚙️`).
 
 ## Controls
 - **Jump / Double Jump**: `Space` / `W` / `↑` (or Tap / Swipe Up)
 - **Slide / Fast-Fall**: `S` / `↓` (or Swipe Down)
-- **Buy-the-Dip Dash (Smash Walls)**: `Shift` / `D` / `→` / `E` (or Swipe Right)
+- **Air Dash (Buy the Dip)**: `Shift` / `D` / `→` / `E` (or Swipe Right)
 - **Pause / Mute**: `P` / `Esc` · `M`
 
 ## Run Locally
-Zero build step required — pure HTML5 Canvas + ES Modules + Web Audio API:
-
 ```bash
 python3 -m http.server 8765 --bind 127.0.0.1
 ```
-
-Then open [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser.
+Open [http://127.0.0.1:8765](http://127.0.0.1:8765) in your browser.

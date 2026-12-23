@@ -2966,8 +2966,8 @@ class CandleRunGame {
     ctx.strokeRect(12, 12, 616, 336);
 
     ctx.fillStyle = '#00e676';
-    ctx.font = '900 28px monospace';
-    ctx.fillText('BULL RUN: WALL STREET · P&L', 34, 62);
+    ctx.font = '900 24px monospace';
+    ctx.fillText('BULL RUN: WALL STREET ADVENTURE', 34, 62);
 
     const modeLabel = this.activeLevel
       ? `${this.activeLevel.year} · ${this.activeLevel.name.toUpperCase()}`
@@ -2996,7 +2996,7 @@ class CandleRunGame {
     );
     ctx.fillStyle = '#00d4ff';
     ctx.font = '700 13px monospace';
-    ctx.fillText('PLAY BULL RUN: WALL STREET — BEAT MY PORTFOLIO!', 34, 316);
+    ctx.fillText('PLAY BULL RUN: WALL STREET ADVENTURE!', 34, 316);
 
     // Draw investor face badge on right
     const badge = document.createElement('canvas');
