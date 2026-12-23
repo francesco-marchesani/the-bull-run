@@ -1,13 +1,13 @@
-import { SoundEngine } from './audio.js?v=33';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=33';
-import { Broker } from './broker.js?v=33';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=33';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=33';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=33';
-import { LiveTickerFeed } from './liveTicker.js?v=33';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=33';
-import { ParticleSystem } from './particles.js?v=33';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=33';
+import { SoundEngine } from './audio.js?v=34';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=34';
+import { Broker } from './broker.js?v=34';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=34';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=34';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=34';
+import { LiveTickerFeed } from './liveTicker.js?v=34';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=34';
+import { ParticleSystem } from './particles.js?v=34';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=34';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [

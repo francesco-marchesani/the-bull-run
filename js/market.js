@@ -1,18 +1,20 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=33';
-import { drawStockMedallion } from './stocks.js?v=33';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=34';
+import { drawStockMedallion } from './stocks.js?v=34';
 
 /**
- * Computes a fair, fun Crash-Bandicoot-style Ghost Target Par Time for any level.
- * Rewards smart Air-Dash usage (~6.5% faster than base cruise speed) without requiring perfection!
+ * Computes a fair, beatable Crash-Bandicoot-style Ghost Target Par Time for any level.
+ * Player max dash-chain average is ~1.047x cruise speed; setting Ghost to 1.022x means:
+ * - No dashing -> Ghost wins by ~1s
+ * - Smart Air-Dash usage -> You beat the Ghost in an exciting neck-and-neck race!
  */
 export function computeGhostParTime(levelConfig) {
-  if (!levelConfig) return 45;
+  if (!levelConfig) return 48;
   const approxPixels = levelConfig.distanceGoal * 28 + 115;
-  const cruiseSpeed = levelConfig.baseSpeed + 30;
-  const dashChallengeSpeed = cruiseSpeed * 1.065;
-  return +(approxPixels / Math.max(180, dashChallengeSpeed)).toFixed(2);
+  const cruiseSpeed = levelConfig.baseSpeed + 32;
+  const ghostSpeed = cruiseSpeed * 1.022;
+  return +(approxPixels / Math.max(180, ghostSpeed)).toFixed(2);
 }
 
 function createSeededRng(seed) {
