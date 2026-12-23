@@ -1,6 +1,6 @@
 // Playable Wall Street Investor Protagonist (Cel-Shaded Art + Squash/Stretch Fluid Animations)
 
-import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=13';
+import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=15';
 
 export class Broker {
   constructor() {
@@ -189,9 +189,6 @@ export class Broker {
     if (this.grounded) {
       this.runCycle += dt * (worldSpeed * 0.032);
       this.flipAngle = 0;
-      if (Math.random() < dt * (worldSpeed / 220)) {
-        particles.paperTrail(this.x - 16, this.y - 24);
-      }
     } else if (this.flipAngle > 0) {
       this.flipAngle += dt * 13.5;
       if (this.flipAngle >= Math.PI * 2) {

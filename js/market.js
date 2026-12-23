@@ -193,6 +193,11 @@ export class MarketWorld {
     const targetEndX = startX + levelConfig.distanceGoal * 28;
     let cursor = this._getRightmostX();
 
+    // Place the 3 iconic Historical Stock Collectibles (Super Mario Star-Coin style!) at ~24%, ~54%, ~82%
+    const stockList = levelConfig.collectibleStocks || [];
+    const stockMilestones = [0.24, 0.54, 0.82];
+    let nextStockIdx = 0;
+
     while (cursor < targetEndX - 180) {
       this.candleCount++;
       const progress = Math.max(0, Math.min(1, (cursor - startX) / Math.max(1, targetEndX - startX)));
@@ -277,6 +282,21 @@ export class MarketWorld {
             this._spawnCoinRow(candle.x + 26, candle.topY - 30, count, 28);
           }
         }
+      }
+
+      // Spawn one of the 3 iconic Historical Stock Badges at its milestone!
+      if (nextStockIdx < stockList.length && progress >= stockMilestones[nextStockIdx]) {
+        const sym = stockList[nextStockIdx];
+        this.collectibles.push({
+          x: candle.x + candle.w * 0.5,
+          y: candle.topY - (spawnedObstacle ? 105 : 68),
+          r: 20,
+          type: 'stock',
+          symbol: sym,
+          stockIndex: nextStockIdx,
+          bobPhase: nextStockIdx * 1.4,
+        });
+        nextStockIdx++;
       }
 
       this.lastSurfaceY = nextY;
@@ -855,7 +875,40 @@ export class MarketWorld {
       ctx.save();
       ctx.translate(item.x, item.y + bob);
 
-      if (item.type === 'alpha') {
+      if (item.type === 'stock') {
+        // Iconic Historical Stock Certificate Badge (Super Mario Star-Coin style!)
+        ctx.fillStyle = 'rgba(255, 213, 79, 0.25)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 24, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp Golden-Emerald Cel-Shaded Medallion
+        ctx.fillStyle = '#ffd54f';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(-24, -14, 48, 28, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner green terminal plate
+        ctx.fillStyle = '#062114';
+        ctx.beginPath();
+        ctx.roundRect(-20, -10, 40, 20, 4);
+        ctx.fill();
+
+        // Ticker Symbol
+        ctx.fillStyle = '#00e676';
+        ctx.font = '900 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(item.symbol, 0, 0.5);
+
+        // Star crest on top
+        ctx.fillStyle = '#ffd54f';
+        ctx.font = '11px sans-serif';
+        ctx.fillText('★', 0, -18);
+      } else if (item.type === 'alpha') {
         ctx.fillStyle = 'rgba(0, 212, 255, 0.22)';
         ctx.beginPath();
         ctx.arc(0, 0, 17, 0, Math.PI * 2);
@@ -962,7 +1015,7 @@ export class MarketWorld {
         ctx.fillStyle = '#ffd54f';
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('DASH ⚡', o.x + o.w * 0.5, o.y - 6);
+        ctx.fillText('JUMP ↑', o.x + o.w * 0.5, o.y - 6);
       } else if (o.type === 'laser') {
         ctx.fillStyle = '#240912';
         ctx.strokeStyle = '#ff3d5a';
@@ -996,23 +1049,78 @@ export class MarketWorld {
           ctx.stroke();
         }
       } else if (o.type === 'drone') {
-        ctx.fillStyle = '#1d1018';
-        ctx.strokeStyle = '#ff3d5a';
-        ctx.lineWidth = 2.2;
+        // Redesigned Cel-Shaded Flying Bear Drone (Rotor, Wings, Red Visor & Clear Motion Trail!)
+        const cx = o.x + o.w * 0.5;
+        const cy = o.y + o.h * 0.5;
+        const wingFlap = Math.sin(time * 24 + o.phase) * 5;
+        const rotorW = 14 + Math.sin(time * 40) * 6;
+
+        // Motion trail arrows behind drone (clear left-moving telegraph!)
+        ctx.strokeStyle = 'rgba(255, 61, 90, 0.55)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(o.x, o.y, o.w, o.h, 6);
+        ctx.moveTo(o.x + o.w + 4, cy - 4);
+        ctx.lineTo(o.x + o.w + 18, cy - 4);
+        ctx.moveTo(o.x + o.w + 4, cy + 4);
+        ctx.lineTo(o.x + o.w + 14, cy + 4);
+        ctx.stroke();
+
+        // Spinning top rotor blade
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, o.y);
+        ctx.lineTo(cx, o.y - 6);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffd54f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(cx - rotorW, o.y - 6);
+        ctx.lineTo(cx + rotorW, o.y - 6);
+        ctx.stroke();
+
+        // Flapping crimson side wing
+        ctx.fillStyle = '#ff3d5a';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(cx + 2, cy);
+        ctx.lineTo(cx + 19, cy - 9 + wingFlap);
+        ctx.lineTo(cx + 15, cy + 3);
+        ctx.closePath();
         ctx.fill();
         ctx.stroke();
 
+        // Armored Bear Drone Body
+        ctx.fillStyle = '#241320';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(o.x, o.y, o.w, o.h, 8);
+        ctx.fill();
+        ctx.stroke();
+
+        // Little robotic bear ears
         ctx.fillStyle = '#ff3d5a';
         ctx.beginPath();
-        ctx.arc(o.x + 8, o.y + o.h * 0.5, 4, 0, Math.PI * 2);
+        ctx.arc(o.x + 6, o.y + 1, 4, 0, Math.PI * 2);
+        ctx.arc(o.x + o.w - 6, o.y + 1, 4, 0, Math.PI * 2);
         ctx.fill();
+        ctx.stroke();
 
-        ctx.fillStyle = '#ffb3c0';
-        ctx.font = '800 8px "JetBrains Mono", monospace';
+        // Angry glowing red visor eye facing left
+        ctx.fillStyle = '#ff1744';
+        ctx.beginPath();
+        ctx.roundRect(o.x + 3, o.y + 6, 12, 7, 3);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(o.x + 5, o.y + 8, 3, 2);
+
+        // Clear label
+        ctx.fillStyle = '#ffd6dd';
+        ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('BEAR', o.x + o.w * 0.62, o.y + o.h * 0.5 + 3);
+        ctx.fillText('SHORT', cx, o.y + o.h + 9);
       }
       ctx.restore();
     }

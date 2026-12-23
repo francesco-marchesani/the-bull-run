@@ -15,6 +15,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#ff5252',
     bgTint: 'rgba(255, 61, 90, 0.06)',
     tickers: ['DJIA -12.8%', 'USX -18%', 'GE -15%', 'RCA -22%', 'GM -14%'],
+    collectibleStocks: ['GE', 'USX', 'RCA'],
     difficulty: 'EASY',
   },
   {
@@ -31,6 +32,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#00e676',
     bgTint: 'rgba(0, 230, 118, 0.045)',
     tickers: ['DJIA +44%', 'IBM +38%', 'GM +31%', 'KO +22%', 'GE +29%'],
+    collectibleStocks: ['IBM', 'GM', 'KO'],
     difficulty: 'EASY',
   },
   {
@@ -47,6 +49,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#ffb300',
     bgTint: 'rgba(255, 179, 0, 0.05)',
     tickers: ['OIL +300%', 'CPI +11%', 'GOLD +72%', 'SPX -17%', 'XOM +18%'],
+    collectibleStocks: ['XOM', 'CVX', 'GOLD'],
     difficulty: 'NORMAL',
   },
   {
@@ -63,6 +66,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#ff3d5a',
     bgTint: 'rgba(255, 61, 90, 0.075)',
     tickers: ['DJIA -22.6%', 'SPX -20.5%', 'VIX 150', 'IBM -19%', 'FED CUT'],
+    collectibleStocks: ['AAPL', 'WMT', 'DIS'],
     difficulty: 'NORMAL',
   },
   {
@@ -79,6 +83,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#00e676',
     bgTint: 'rgba(0, 230, 118, 0.055)',
     tickers: ['NDX +41%', 'MSFT +88%', 'CSCO +94%', 'INTC +76%', 'SPX +34%'],
+    collectibleStocks: ['MSFT', 'INTC', 'CSCO'],
     difficulty: 'NORMAL',
   },
   {
@@ -95,6 +100,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#00d4ff',
     bgTint: 'rgba(0, 212, 255, 0.055)',
     tickers: ['NDX -78%', 'AMZN -65%', 'YHOO -82%', 'PETS -99%', 'CSCO -71%'],
+    collectibleStocks: ['AMZN', 'YHOO', 'EBAY'],
     difficulty: 'HARD',
   },
   {
@@ -111,6 +117,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#ff3d5a',
     bgTint: 'rgba(255, 61, 90, 0.08)',
     tickers: ['LEH $0.00', 'AIG -92%', 'SPX -38%', 'CDS +400%', 'TARP $700B'],
+    collectibleStocks: ['JPM', 'GS', 'NFLX'],
     difficulty: 'HARD',
   },
   {
@@ -127,6 +134,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#00e676',
     bgTint: 'rgba(0, 212, 255, 0.05)',
     tickers: ['SPX -34%', 'FED QE ∞', 'ZM +396%', 'TSLA +743%', 'BTC +302%'],
+    collectibleStocks: ['ZM', 'TSLA', 'MRNA'],
     difficulty: 'HARD',
   },
   {
@@ -143,6 +151,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#b388ff',
     bgTint: 'rgba(179, 136, 255, 0.065)',
     tickers: ['GME +1600%', 'AMC +1180%', 'HALT!', 'DOGE +900%', 'SHORT 140%'],
+    collectibleStocks: ['GME', 'AMC', 'DOGE'],
     difficulty: 'EXPERT',
   },
   {
@@ -159,6 +168,7 @@ export const HISTORICAL_LEVELS = [
     accent: '#00d4ff',
     bgTint: 'rgba(0, 230, 118, 0.06)',
     tickers: ['NVDA +240%', 'AI BOOM', 'SPY 620', 'TSM +95%', 'COMPUTE ∞'],
+    collectibleStocks: ['NVDA', 'TSM', 'PLTR'],
     difficulty: 'EXPERT',
   },
 ];

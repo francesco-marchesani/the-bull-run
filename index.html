@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#070b12" />
   <title>THE BULL RUN — Wall Street Endless Sprint</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=13" />
+  <link rel="stylesheet" href="style.css?v=15" />
 </head>
 <body>
   <div id="app">
@@ -61,6 +61,7 @@
             <div class="level-progress-bg">
               <div id="level-progress-fill" class="level-progress-fill"></div>
             </div>
+            <div id="hud-level-stocks" class="level-stocks-row"></div>
           </div>
 
           <!-- Achievement Unlocked Toast -->
@@ -142,6 +143,7 @@
 
           <!-- Campaign Level Picker -->
           <div id="panel-campaign" class="mode-panel">
+            <div id="stocks-summary" class="stocks-summary">★ HISTORICAL STOCK COLLECTION: 0 / 30</div>
             <div id="level-grid" class="level-grid"></div>
           </div>
 
@@ -201,9 +203,9 @@
 
           <!-- Compact Controls Strip -->
           <div class="controls-strip">
-            <span><b class="key-badge">SPACE / W / ↑</b> Jump &amp; Double Jump</span>
-            <span><b class="key-badge">S / ↓</b> Slide</span>
-            <span><b class="key-badge">SHIFT / D</b> Dash</span>
+            <span><b class="key-badge">SPACE / W / ↑</b> Jump Resistance Walls</span>
+            <span><b class="key-badge">S / ↓</b> Slide under Margin Calls</span>
+            <span><b class="key-badge">SHIFT / D</b> Air Dash</span>
             <span><b class="key-badge">P / M</b> Pause / Mute</span>
           </div>
 
@@ -314,6 +316,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=13"></script>
+  <script type="module" src="js/game.js?v=15"></script>
 </body>
 </html>

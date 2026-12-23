@@ -1,9 +1,9 @@
-import { SoundEngine } from './audio.js?v=13';
-import { Broker } from './broker.js?v=13';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=13';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=13';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=13';
-import { ParticleSystem } from './particles.js?v=13';
+import { SoundEngine } from './audio.js?v=15';
+import { Broker } from './broker.js?v=15';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=15';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=15';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=15';
+import { ParticleSystem } from './particles.js?v=15';
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
 const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';
@@ -17,6 +17,7 @@ const STORAGE_UNLOCKED_KEY = 'bull_run_unlocked_v2';
 const STORAGE_DAILY_KEY = 'bull_run_daily_v1';
 const STORAGE_ONBOARD_KEY = 'bull_run_onboarded_v1';
 const STORAGE_ACH_KEY = 'bull_run_achievements_v1';
+const STORAGE_STOCKS_KEY = 'bull_run_stocks_v1';
 
 const SHOP_UPGRADES = [
   { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+15% dividend & alpha value', baseCost: 150000, maxLvl: 5 },
@@ -79,6 +80,8 @@ class CandleRunGame {
     this.upgrades = JSON.parse(localStorage.getItem(STORAGE_UPGRADES_KEY) || '{"yield":0,"magnet":0,"bull":0,"dash":0,"fever":0}');
     this.unlockedInvestors = new Set(JSON.parse(localStorage.getItem(STORAGE_UNLOCKED_KEY) || '["intern"]'));
     this.unlockedAch = new Set(JSON.parse(localStorage.getItem(STORAGE_ACH_KEY) || '[]'));
+    this.collectedStocks = new Set(JSON.parse(localStorage.getItem(STORAGE_STOCKS_KEY) || '[]'));
+    this.runStocks = new Set();
     this.dailyRecord = JSON.parse(localStorage.getItem(STORAGE_DAILY_KEY) || '{}');
     this.hasOnboarded = localStorage.getItem(STORAGE_ONBOARD_KEY) === '1';
     this.onboardTimer = 0;
@@ -116,6 +119,7 @@ class CandleRunGame {
     this.elLevelProgressTitle = document.getElementById('level-progress-title');
     this.elLevelProgressPct = document.getElementById('level-progress-pct');
     this.elLevelProgressFill = document.getElementById('level-progress-fill');
+    this.elHudLevelStocks = document.getElementById('hud-level-stocks');
     this.elLivesCard = document.getElementById('lives-card');
     this.elLivesHearts = document.getElementById('hud-lives');
 
@@ -167,6 +171,7 @@ class CandleRunGame {
     this.distance = 0;
     this.dividendsCollected = 0;
     this.wallsSmashed = 0;
+    this.runStocks.clear();
     this.combo = 1;
     this.comboTimer = 0;
 
@@ -393,10 +398,21 @@ class CandleRunGame {
     if (!grid) return;
     grid.innerHTML = '';
 
+    const sumEl = document.getElementById('stocks-summary');
+    if (sumEl) {
+      sumEl.textContent = `★ HISTORICAL STOCK COLLECTION: ${this.collectedStocks.size} / 30`;
+    }
+
     for (const lvl of HISTORICAL_LEVELS) {
       const cleared = this.completedLevels.has(lvl.id);
       const stars = this.levelStars[lvl.id] || (cleared ? 1 : 0);
       const starStr = stars > 0 ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : lvl.difficulty;
+      const stockBadges = (lvl.collectibleStocks || [])
+        .map((sym) => {
+          const got = this.collectedStocks.has(`${lvl.id}:${sym}`);
+          return `<span class="mini-stock${got ? ' got' : ''}">${got ? '★' : ''}${sym}</span>`;
+        })
+        .join('');
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `level-card${lvl.id === this.selectedLevelId ? ' selected' : ''}${cleared ? ' cleared' : ''}`;
@@ -408,6 +424,7 @@ class CandleRunGame {
         </div>
         <div class="level-name">${lvl.id}. ${lvl.name}</div>
         <div class="level-dist">${lvl.distanceGoal}m</div>
+        <div class="level-stocks-mini">${stockBadges}</div>
       `;
       btn.addEventListener('click', () => {
         this.selectedLevelId = lvl.id;
@@ -864,6 +881,7 @@ class CandleRunGame {
     this.distance = 0;
     this.dividendsCollected = 0;
     this.wallsSmashed = 0;
+    this.runStocks.clear();
     this.combo = 1;
     this.comboTimer = 0;
 
@@ -929,7 +947,23 @@ class CandleRunGame {
     }
 
     this._updateLivesHud();
+    this._updateLevelStocksHud();
     this._updateHud();
+  }
+
+  _updateLevelStocksHud() {
+    if (!this.elHudLevelStocks) return;
+    if (!this.activeLevel || !this.activeLevel.collectibleStocks) {
+      this.elHudLevelStocks.innerHTML = '';
+      return;
+    }
+    this.elHudLevelStocks.innerHTML = this.activeLevel.collectibleStocks
+      .map((sym) => {
+        const key = `${this.activeLevel.id}:${sym}`;
+        const got = this.runStocks.has(sym) || this.collectedStocks.has(key);
+        return `<span class="stock-slot${got ? ' got' : ''}">${got ? '★ ' : ''}${sym}</span>`;
+      })
+      .join('');
   }
 
   _updateLivesHud() {
@@ -1115,9 +1149,6 @@ class CandleRunGame {
     if (this.feverTimer > 0) {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
       this.fever = (this.feverTimer / 5.5) * 100;
-      if (Math.random() < 0.35) {
-        this.particles.dollarBurst(this.broker.x - 10, this.broker.y - 30, 1, '#ffd54f');
-      }
     }
 
     if (this.bannerTimer > 0) {
@@ -1335,7 +1366,22 @@ class CandleRunGame {
         this.comboTimer = 4.0;
         this._vibrate(8);
 
-        if (c.type === 'alpha') {
+        if (c.type === 'stock') {
+          const payout = Math.round(2500 * this._getTotalMultiplier() * yieldMult);
+          this.score += payout;
+          this._addFever(25);
+          this.sound.alphaGem();
+          this._vibrate([20, 25, 30]);
+          this.runStocks.add(c.symbol);
+          if (this.activeLevel && !this.activeLevel.isDaily) {
+            this.collectedStocks.add(`${this.activeLevel.id}:${c.symbol}`);
+            localStorage.setItem(STORAGE_STOCKS_KEY, JSON.stringify([...this.collectedStocks]));
+          }
+          this._updateLevelStocksHud();
+          this.particles.shockwave(c.x, c.y, '#ffd54f', 56);
+          this.particles.burst(c.x, c.y, '#ffd54f', 16, 230, 4.5);
+          this.particles.addFloatingText(c.x, c.y - 16, `★ ${c.symbol} +$${payout.toLocaleString()} ★`, '#ffe082', 1.25);
+        } else if (c.type === 'alpha') {
           const payout = Math.round(500 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
           this._addFever(18);
@@ -1379,7 +1425,7 @@ class CandleRunGame {
 
   _resolveObstacles() {
     const hb = this.broker.getHitbox();
-    const smashing = this.broker.isDashing() || this.activePowerups.bull > 0 || this.feverTimer > 0;
+    const superInvuln = this.activePowerups.bull > 0 || this.feverTimer > 0;
     const burrySmashMult = this.broker.investor.id === 'burry' ? 1.35 : 1.0;
 
     for (let i = this.market.obstacles.length - 1; i >= 0; i--) {
@@ -1409,7 +1455,10 @@ class CandleRunGame {
 
       if (!overlap) continue;
 
-      if (smashing) {
+      // Red Resistance Walls & Margin Call Beams MUST be dodged (Jump / Slide) — Dash cannot smash them!
+      // Only Bull Rush or TO THE MOON Fever smashes walls/lasers; Dash still smashes flying Bear Drones & Spikes.
+      const canSmash = superInvuln || (this.broker.isDashing() && o.type !== 'wall' && o.type !== 'laser');
+      if (canSmash) {
         o.smashed = true;
         this.wallsSmashed++;
         if (this.wallsSmashed >= 3) this._unlockAchievement('wall_breaker');
@@ -1421,7 +1470,7 @@ class CandleRunGame {
         this.hitstopTimer = 0.032;
         this.particles.burst(o.x + o.w * 0.5, o.y + o.h * 0.5, '#ff3d5a', 20, 310, 5.5);
         this.particles.dollarBurst(o.x + o.w * 0.5, o.y, 7, '#00e676');
-        const label = o.type === 'wall' ? `RESISTANCE BROKEN! +$${bonus}` : `SMASHED! +$${bonus}`;
+        const label = o.type === 'drone' ? `SHORT CRUSHED! +$${bonus}` : `SMASHED! +$${bonus}`;
         this.particles.addFloatingText(o.x, o.y - 16, label, '#00e676', 1.15);
         continue;
       }
@@ -1792,22 +1841,6 @@ class CandleRunGame {
 
     this.particles.draw(ctx);
 
-    // Anime Speed Lines during Dash, Bull Rush, or TO THE MOON FEVER!
-    if (this.state === 'playing' && (this.broker.isDashing() || this.feverTimer > 0 || this.activePowerups.bull > 0)) {
-      ctx.save();
-      ctx.strokeStyle = this.feverTimer > 0 ? 'rgba(255, 213, 79, 0.28)' : 'rgba(0, 212, 255, 0.22)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 8; i++) {
-        const ly = ((i * 97 + this.time * 420) % this.height);
-        const lx = ((i * 211 - this.time * 1400) % this.width + this.width) % this.width;
-        ctx.beginPath();
-        ctx.moveTo(lx, ly);
-        ctx.lineTo(lx - 75, ly);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
     // Soft red damage flash vignette
     if (this.hurtVignette > 0) {
       ctx.save();
@@ -1820,10 +1853,10 @@ class CandleRunGame {
     if (this.state === 'playing' && this.onboardTimer > 0) {
       const msg =
         this.onboardTimer > 6.3
-          ? 'SPACE / TAP → JUMP & DOUBLE JUMP'
+          ? 'SPACE / TAP → JUMP OVER WALLS'
           : this.onboardTimer > 3.2
           ? 'S / SWIPE ↓ → SLIDE UNDER MARGIN CALLS'
-          : 'SHIFT / SWIPE → → DASH THROUGH RED WALLS';
+          : 'SHIFT / SWIPE → → AIR DASH ACROSS GAPS';
       ctx.save();
       ctx.font = '800 13px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
