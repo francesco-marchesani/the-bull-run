@@ -2078,6 +2078,149 @@ html, body {
   color: #fff;
 }
 
+.chapter-banner-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.comic-replay-btn {
+  width: 28px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 213, 79, 0.45);
+  background: rgba(255, 213, 79, 0.14);
+  color: #fef08a;
+  font-size: 13px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s, background 0.15s;
+}
+
+.comic-replay-btn:hover {
+  background: rgba(255, 213, 79, 0.28);
+  transform: translateY(-1px);
+}
+
+/* Mobile Controls 3-Way Selector & Store Disclaimer */
+.ctrl-mode-bar {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ctrl-btn {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 9px 6px;
+  border-radius: 7px;
+  border: 1.5px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-muted);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.15s;
+}
+
+.ctrl-btn.active {
+  border-color: var(--bull);
+  background: rgba(0, 230, 118, 0.16);
+  color: #fff;
+  box-shadow: 0 0 12px rgba(0, 230, 118, 0.2);
+}
+
+.settings-disclaimer {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px dashed rgba(140, 160, 188, 0.25);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+/* Cel-Shaded Comic-Book Chapter Intro Modal */
+.comic-modal {
+  max-width: 500px;
+  border: 3px solid #ffd54f;
+  background: linear-gradient(165deg, #162238 0%, #0b111e 100%);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85), 6px 6px 0 rgba(255, 213, 79, 0.28);
+  padding: 18px 20px;
+}
+
+.comic-issue-badge {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #0b111e;
+  background: #ffd54f;
+  padding: 3px 10px;
+  border-radius: 4px;
+  transform: rotate(-1.5deg);
+  margin-bottom: 6px;
+}
+
+.comic-title {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #ffffff;
+  text-shadow: 2px 2px 0 #070c17;
+  margin-bottom: 10px;
+}
+
+.comic-panel-wrap {
+  width: 100%;
+  border: 3px solid #070c17;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow: 0 0 0 2px rgba(255, 213, 79, 0.55);
+  margin-bottom: 12px;
+  background: #070c17;
+}
+
+#comic-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.comic-speech {
+  background: #fefce8;
+  color: #0f172a;
+  border: 2.5px solid #070c17;
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: left;
+  box-shadow: 4px 4px 0 #070c17;
+  margin-bottom: 10px;
+}
+
+.comic-mech-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--cyan);
+  background: rgba(0, 212, 255, 0.12);
+  border: 1px solid rgba(0, 212, 255, 0.35);
+  border-radius: 6px;
+  padding: 6px 10px;
+}
+
 /* Touch Controls (Android + iOS Safe-Area Optimized) */
 #touch-controls {
   position: absolute;
@@ -2087,6 +2230,14 @@ html, body {
   align-items: flex-end;
   z-index: 20;
   pointer-events: none;
+}
+
+#touch-controls.left-handed {
+  flex-direction: row-reverse;
+}
+
+#touch-controls.left-handed .touch-right-group {
+  flex-direction: row-reverse;
 }
 
 .touch-right-group { display: flex; gap: 10px; }

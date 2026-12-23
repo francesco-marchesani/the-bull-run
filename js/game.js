@@ -1,13 +1,13 @@
-import { SoundEngine } from './audio.js?v=35';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=35';
-import { Broker } from './broker.js?v=35';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=35';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=35';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=35';
-import { LiveTickerFeed } from './liveTicker.js?v=35';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=35';
-import { ParticleSystem } from './particles.js?v=35';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=35';
+import { SoundEngine } from './audio.js?v=36';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=36';
+import { Broker } from './broker.js?v=36';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=36';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=36';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=36';
+import { LiveTickerFeed } from './liveTicker.js?v=36';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=36';
+import { ParticleSystem } from './particles.js?v=36';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=36';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -55,6 +55,9 @@ const STORAGE_GHOST_WINS_KEY = 'bull_run_ghost_wins_v1';
 const STORAGE_LANG_KEY = 'bull_run_lang_v1';
 const STORAGE_DEV_KEY = 'bull_run_dev_v1';
 const STORAGE_INVULN_KEY = 'bull_run_invuln_v1';
+const STORAGE_CTRL_KEY = 'bull_run_controls_v1';
+const STORAGE_LOGIN_KEY = 'bull_run_login_days_v1';
+const STORAGE_COMIC_SEEN_KEY = 'bull_run_seen_comics_v1';
 
 // Balanced Store Upgrades: +4% per level -> MAX +20% at Level 5!
 const SHOP_UPGRADES = [
@@ -128,6 +131,15 @@ class CandleRunGame {
     this.t = createTranslator(this.lang);
     this.devMode = localStorage.getItem(STORAGE_DEV_KEY) === '1';
     this.invulnMode = localStorage.getItem(STORAGE_INVULN_KEY) === '1';
+    this.controlMode = localStorage.getItem(STORAGE_CTRL_KEY) || 'swipe'; // 'swipe' | 'right' | 'left'
+    this.seenComics = new Set(JSON.parse(localStorage.getItem(STORAGE_COMIC_SEEN_KEY) || '[]'));
+    this.elComicModal = document.getElementById('screen-comic');
+    this._comicOnDismiss = null;
+    this.ghostCountdownTimer = 0;
+    this.ghostCountdownStep = 0;
+    this.ghostGoFlash = 0;
+    this.ghostSplitShown = false;
+    this.lastEarnedStars = 0;
     this.selectedInvestorId = localStorage.getItem(STORAGE_INVESTOR_KEY) || 'intern';
     this.selectedMode = 'campaign'; // 'campaign' | 'ghost' | 'daily' | 'endless'
     this.selectedTab = 'campaign';  // 'campaign' | 'ghost' | 'endless' | 'daily' | 'shop' | 'vault' | 'leaderboard'
@@ -307,6 +319,9 @@ class CandleRunGame {
     this._syncStarPill();
     this._applyLanguage();
     this._bindEvents();
+    this._syncTouchControls();
+    this._checkDailyWelcomeBonus();
+    this._registerServiceWorker();
     this._resize();
     this._updateMuteIcon();
     this._syncBestDisplays();
@@ -1032,6 +1047,208 @@ class CandleRunGame {
       devBtn.textContent = this.devMode ? this.t('dev_on') : this.t('dev_off');
       devBtn.classList.toggle('dev-on', this.devMode);
     }
+    const ctrlBar = document.getElementById('ctrl-mode-bar');
+    if (ctrlBar) {
+      ctrlBar.querySelectorAll('.ctrl-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.ctrl === this.controlMode);
+      });
+    }
+  }
+
+  _registerServiceWorker() {
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && window.location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+  }
+
+  _checkDailyWelcomeBonus() {
+    const now = new Date();
+    const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    let rec = null;
+    try {
+      rec = JSON.parse(localStorage.getItem(STORAGE_LOGIN_KEY) || 'null');
+    } catch (_) {
+      rec = null;
+    }
+
+    if (!rec || !rec.lastDate) {
+      // Day 1: register first visit (bonus starts from Day 2+!)
+      localStorage.setItem(STORAGE_LOGIN_KEY, JSON.stringify({ lastDate: today, totalDays: 1 }));
+      return;
+    }
+    if (rec.lastDate === today) return;
+
+    // Day 2+: Award +$5,000 Daily Welcome Bonus!
+    const nextDay = Math.max(2, (Number(rec.totalDays) || 1) + 1);
+    localStorage.setItem(STORAGE_LOGIN_KEY, JSON.stringify({ lastDate: today, totalDays: nextDay }));
+    this._creditVault(5000);
+    this._syncVaultDisplay();
+
+    // Celebratory toast visible right in the terminal menu
+    const toast = document.createElement('div');
+    toast.className = 'ach-toast';
+    toast.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:80;border-color:#00e676;box-shadow:0 12px 34px rgba(0,230,118,0.3);';
+    toast.innerHTML = `<span class="ach-toast-icon">🎁</span><div><div class="ach-toast-kicker">DAY ${nextDay}</div><div class="ach-toast-title">${this.t('daily_welcome', { day: nextDay })}</div></div>`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 4800);
+  }
+
+  _syncTouchControls() {
+    if (!this.elTouchControls) return;
+    const showButtons = this.state === 'playing' && (this.controlMode === 'right' || this.controlMode === 'left');
+    this.elTouchControls.classList.toggle('hidden', !showButtons);
+    this.elTouchControls.classList.toggle('left-handed', this.controlMode === 'left');
+  }
+
+  _openChapterComic(chapterId, onDismiss = null) {
+    const ch = getChapterById(chapterId);
+    this._comicOnDismiss = onDismiss;
+    const badgeEl = document.getElementById('comic-issue-badge');
+    const titleEl = document.getElementById('comic-title');
+    const bodyEl = document.getElementById('comic-body');
+    const mechEl = document.getElementById('comic-mech');
+    const btnEl = document.getElementById('btn-comic-start');
+
+    if (badgeEl) badgeEl.textContent = `ISSUE #${ch.id} · ${ch.years}`;
+    if (titleEl) titleEl.textContent = this.t(`comic_ch${ch.id}_title`);
+    if (bodyEl) bodyEl.textContent = this.t(`comic_ch${ch.id}_body`);
+    if (mechEl) mechEl.textContent = ch.mechanicTag;
+    if (btnEl) btnEl.textContent = this.t('comic_start');
+
+    this._renderComicIllustration(ch);
+    if (this.elComicModal) this.elComicModal.classList.remove('hidden');
+  }
+
+  _closeChapterComic() {
+    if (this.elComicModal) this.elComicModal.classList.add('hidden');
+    const cb = this._comicOnDismiss;
+    this._comicOnDismiss = null;
+    if (typeof cb === 'function') cb();
+  }
+
+  _renderComicIllustration(ch) {
+    const c = document.getElementById('comic-canvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const w = c.width;
+    const h = c.height;
+
+    // 1. Era Sky Backdrop
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, ch.skyTop || '#0d1b2a');
+    g.addColorStop(1, ch.skyBottom || '#1b263b');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Comic halftone action rays
+    ctx.save();
+    ctx.translate(w * 0.5, h * 0.55);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
+    for (let i = 0; i < 14; i++) {
+      ctx.rotate((Math.PI * 2) / 14);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-10, -260);
+      ctx.lineTo(10, -260);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.restore();
+
+    // 2. Era Skyline Silhouette
+    ctx.fillStyle = 'rgba(7, 12, 23, 0.62)';
+    for (let x = 0; x < w; x += 34) {
+      const bh = 38 + ((x * 29 + ch.id * 53) % 62);
+      ctx.fillRect(x, h - bh, 28, bh);
+    }
+
+    // 3. Dramatic Candlestick Chart Line across Panel
+    const pts = ch.id === 1
+      ? [0.35, 0.28, 0.30, 0.65, 0.82, 0.72, 0.55]
+      : ch.id === 2
+      ? [0.45, 0.36, 0.78, 0.58, 0.42, 0.32, 0.28]
+      : ch.id === 3
+      ? [0.68, 0.42, 0.22, 0.55, 0.78, 0.62, 0.48]
+      : ch.id === 4
+      ? [0.65, 0.52, 0.36, 0.72, 0.25, 0.18, 0.30]
+      : [0.58, 0.48, 0.34, 0.26, 0.20, 0.16, 0.12];
+
+    for (let i = 0; i < pts.length; i++) {
+      const cx = 62 + i * 52;
+      const cy = pts[i] * (h - 46) + 18;
+      const prev = i > 0 ? pts[i - 1] : pts[0];
+      const bull = pts[i] <= prev;
+      ctx.strokeStyle = bull ? '#00e676' : '#ff3d5a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - 16);
+      ctx.lineTo(cx, cy + 22);
+      ctx.stroke();
+      ctx.fillStyle = bull ? '#00e676' : '#ff3d5a';
+      ctx.strokeStyle = '#070c17';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 10, cy - 6, 20, 18, 3);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // 4. Left: Selected Investor Portrait (Action Hero)
+    const inv = getInvestorById(this.selectedInvestorId);
+    ctx.save();
+    ctx.translate(68, h - 18);
+    drawInvestorCelShaded(ctx, inv, {
+      grounded: true,
+      sliding: false,
+      runCycle: 1.1,
+      vy: 0,
+      time: 0.4,
+      dashing: true,
+      scale: 1.05,
+    });
+    ctx.restore();
+
+    // 5. Right: Era Chapter Boss Badge & Glowing Eyes
+    const boss = BOSS_PRESETS[ch.bossId] || BOSS_PRESETS.iron_bear;
+    ctx.save();
+    ctx.translate(w - 76, h * 0.54);
+    ctx.fillStyle = boss.body;
+    ctx.strokeStyle = '#070c17';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(-22, -26, 10, 0, Math.PI * 2);
+    ctx.arc(22, -26, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.roundRect(-34, -28, 68, 60, 16);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = boss.visor;
+    ctx.beginPath();
+    ctx.roundRect(-24, -12, 24, 10, 4);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = boss.accent;
+    ctx.font = '900 9px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(boss.name, 0, 46);
+    ctx.restore();
+
+    // 6. Comic Sound Effect Burst ("BOOM!" / "CRASH!" / "MOON!")
+    const sfxWords = ['CRASH!', 'MARGIN!', 'BUBBLE!', 'SQUEEZE!', 'QUANTUM!'];
+    ctx.save();
+    ctx.translate(w * 0.5, 30);
+    ctx.rotate(-0.07);
+    ctx.fillStyle = '#ffd54f';
+    ctx.strokeStyle = '#070c17';
+    ctx.lineWidth = 4;
+    ctx.font = '900 20px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    const word = sfxWords[(ch.id - 1) % sfxWords.length];
+    ctx.strokeText(word, 0, 0);
+    ctx.fillText(word, 0, 0);
+    ctx.restore();
   }
 
   _applyLanguage() {
@@ -1062,6 +1279,11 @@ class CandleRunGame {
     setTxt('lb-levels-heading', 'lb_levels');
     setTxt('settings-heading', 'settings_title');
     setTxt('settings-lang-label', 'settings_lang');
+    setTxt('settings-controls-label', 'settings_controls');
+    setTxt('btn-ctrl-swipe', 'ctrl_swipe');
+    setTxt('btn-ctrl-right', 'ctrl_right');
+    setTxt('btn-ctrl-left', 'ctrl_left');
+    setTxt('settings-disclaimer', 'store_disclaimer');
     setTxt('settings-audio-label', 'settings_audio');
     setTxt('settings-audio-sub', 'settings_audio_sub');
     setTxt('settings-invuln-label', 'settings_invuln');
@@ -1306,6 +1528,42 @@ class CandleRunGame {
       this.sound.powerup();
     });
 
+    // Mobile Controls Mode Selector (Tap/Swipe default, Right-Hand Buttons, Left-Hand Mirrored Buttons)
+    const ctrlBar = document.getElementById('ctrl-mode-bar');
+    if (ctrlBar) {
+      ctrlBar.querySelectorAll('.ctrl-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          this.controlMode = btn.dataset.ctrl || 'swipe';
+          localStorage.setItem(STORAGE_CTRL_KEY, this.controlMode);
+          this._renderSettingsModal();
+          this._syncTouchControls();
+          this.sound.coin(2);
+        });
+      });
+    }
+
+    // Chapter Comic Story Replay Button & Modal Dismiss
+    const comicReplayBtn = document.getElementById('btn-chapter-comic');
+    if (comicReplayBtn) {
+      comicReplayBtn.addEventListener('click', () => {
+        this._openChapterComic(this.selectedChapterId, null);
+      });
+    }
+    const comicStartBtn = document.getElementById('btn-comic-start');
+    if (comicStartBtn) {
+      comicStartBtn.addEventListener('click', () => this._closeChapterComic());
+    }
+    if (this.elComicModal) {
+      this.elComicModal.addEventListener('click', (e) => {
+        if (e.target === this.elComicModal) this._closeChapterComic();
+      });
+    }
+
+    // iOS Safari First-Touch AudioContext Unlock
+    const unlockOnce = () => this.sound.unlock();
+    window.addEventListener('touchstart', unlockOnce, { once: true, passive: true });
+    window.addEventListener('pointerdown', unlockOnce, { once: true, passive: true });
+
     // Stock Medallion Detail Modal Close
     const closeMed = () => {
       if (this.elMedallionModal) this.elMedallionModal.classList.add('hidden');
@@ -1393,7 +1651,18 @@ class CandleRunGame {
         return;
       }
 
+      if (e.code === 'Space' || e.code === 'Enter') {
+        if (this.elComicModal && !this.elComicModal.classList.contains('hidden')) {
+          this._closeChapterComic();
+          return;
+        }
+      }
+
       if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (this.elComicModal && !this.elComicModal.classList.contains('hidden')) {
+          this._closeChapterComic();
+          return;
+        }
         if (this.elSettings && !this.elSettings.classList.contains('hidden')) {
           this.elSettings.classList.add('hidden');
           return;
@@ -1439,11 +1708,8 @@ class CandleRunGame {
       }
     });
 
-    // Touch controls
-    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
-    if (isTouch) {
-      this.elTouchControls.classList.remove('hidden');
-    }
+    // Touch controls visibility is managed by _syncTouchControls() ('swipe' default hides buttons!)
+    this._syncTouchControls();
 
     const bindTouch = (id, onDown, onUp = null) => {
       const btn = document.getElementById(id);
@@ -1627,9 +1893,10 @@ class CandleRunGame {
     this.elGameOver.classList.add('hidden');
     this.elVictory.classList.add('hidden');
     this.elStart.classList.remove('hidden');
+    this._syncTouchControls();
   }
 
-  startGame() {
+  startGame(skipComic = false) {
     if (this.selectedMode === 'campaign' || this.selectedMode === 'ghost') {
       const ch = getChapterById(this.selectedChapterId);
       if (!this._isChapterUnlocked(ch)) {
@@ -1637,6 +1904,20 @@ class CandleRunGame {
         return;
       }
     }
+
+    // Auto-show Comic-Book Era Intro once per Chapter (starting from Chapter 1!)
+    if (!skipComic && this.selectedMode === 'campaign') {
+      const lvl = HISTORICAL_LEVELS.find((l) => l.id === this.selectedLevelId) || HISTORICAL_LEVELS[0];
+      const ch = getLevelChapter(lvl);
+      if (ch && !this.seenComics.has(ch.id)) {
+        this.seenComics.add(ch.id);
+        localStorage.setItem(STORAGE_COMIC_SEEN_KEY, JSON.stringify([...this.seenComics]));
+        this._openChapterComic(ch.id, () => this.startGame(true));
+        return;
+      }
+    }
+
+    this.sound.unlock();
     this.sound.init();
     this.state = 'playing';
 
@@ -1704,6 +1985,11 @@ class CandleRunGame {
     this.ghostRecordTimer = 0;
     this.currentGhostSamples = [];
     this.ghostParTime = this.activeLevel ? computeGhostParTime(this.activeLevel) : 45;
+    this.ghostCountdownTimer = this.ghostModeActive ? 2.1 : 0;
+    this.ghostCountdownStep = this.ghostModeActive ? 4 : 0;
+    this.ghostGoFlash = 0;
+    this.ghostSplitShown = false;
+    this.lastEarnedStars = 0;
     this.activeGhost =
       this.activeLevel && this.ghostModeActive && !this.activeLevel.isDaily
         ? this.savedGhosts[this.activeLevel.id] || null
@@ -1764,6 +2050,7 @@ class CandleRunGame {
     this._updateLivesHud();
     this._updateLevelStocksHud();
     this._updateHud();
+    this._syncTouchControls();
   }
 
   _updateLevelStocksHud() {
@@ -1810,11 +2097,13 @@ class CandleRunGame {
       this.state = 'paused';
       this.elPause.classList.remove('hidden');
       this.sound.stopMusic();
+      this._syncTouchControls();
     } else if (this.state === 'paused') {
       this.state = 'playing';
       this.elPause.classList.add('hidden');
       this.lastFrameTime = performance.now();
       this.sound.startMusic(MARKET_PHASES[this.phaseIndex].id, this.currentEraMusic);
+      this._syncTouchControls();
     }
   }
 
@@ -1936,6 +2225,31 @@ class CandleRunGame {
 
   _update(dt) {
     this.time += dt;
+
+    // Ghost Mode Crash-Style 3 · 2 · 1 · GO! Launch Countdown
+    if (this.ghostCountdownTimer > 0) {
+      this.ghostCountdownTimer = Math.max(0, this.ghostCountdownTimer - dt);
+      const step = Math.ceil(this.ghostCountdownTimer / 0.7);
+      if (step !== this.ghostCountdownStep && step >= 1 && step <= 3) {
+        this.ghostCountdownStep = step;
+        this.sound.countdownBeep(false);
+      }
+      if (this.ghostCountdownTimer <= 0) {
+        this.ghostCountdownStep = 0;
+        this.ghostGoFlash = 0.65;
+        this.sound.countdownBeep(true);
+        this.particles.shockwave(this.broker.x, this.broker.y - 26, '#00e676', 60);
+      }
+      this.particles.update(dt, 0);
+      return;
+    }
+
+    if (this.ghostGoFlash > 0) {
+      this.ghostGoFlash = Math.max(0, this.ghostGoFlash - dt);
+    }
+
+    // Dynamic Fever / High-Combo Soundtrack Energy Layer!
+    this.sound.setFever(this.combo >= 3 || this.feverTimer > 0);
 
     if (this.hitstopTimer > 0) {
       this.hitstopTimer -= dt;
@@ -2101,6 +2415,22 @@ class CandleRunGame {
         Math.min(this.height * 0.68, (under ? under.topY : this.height * 0.56) - 48)
       );
       this.ghostVisualY += (targetFloatY - this.ghostVisualY) * Math.min(1, dt * 3.0);
+
+      // 50% Mid-Level Ghost Split Checkpoint Flash!
+      if (!this.ghostSplitShown && progress >= 0.5) {
+        this.ghostSplitShown = true;
+        const targetTime =
+          this.activeGhost && this.activeGhost.time < this.ghostParTime
+            ? this.activeGhost.time
+            : this.ghostParTime;
+        const diff = +(this.runTimer - targetTime * 0.5).toFixed(2);
+        const ahead = diff <= 0;
+        const splitText = ahead
+          ? this.t('ghost_split_ahead', { s: Math.abs(diff).toFixed(2) })
+          : this.t('ghost_split_behind', { s: Math.abs(diff).toFixed(2) });
+        this.sound.splitChime(ahead);
+        this.particles.addFloatingText(this.width * 0.5, this.height * 0.25, splitText, ahead ? '#00e676' : '#ff3d5a', 1.3);
+      }
     }
 
     // Activate Chapter Finale Boss (ONLY in Campaign/Daily, NEVER in Ghost Time Trial!)
@@ -2112,7 +2442,7 @@ class CandleRunGame {
         this.sound.phaseChange(true);
       }
     }
-    this.boss.update(dt, this.width, this.height, this.broker, this.currentSpeed, this.sound, this.particles);
+    this.boss.update(dt, this.width, this.height, this.broker, this.currentSpeed, this.sound, this.particles, this.market);
 
     const prevY = this.broker.update(dt, this.currentSpeed, this.sound, this.particles, this.activePowerups);
     this._resolveCandleLanding(prevY);
@@ -2432,6 +2762,25 @@ class CandleRunGame {
         hb.y + hb.h > p.y + 4;
       if (!overlap) continue;
 
+      // Ch.4 HEDGE FUND OVERLORD Stompable SHORT Rocket -> Super Mario Stomp Bounce (+$1,000)!
+      if (p.stompable && this.broker.vy > 0 && this.broker.y <= p.y + p.h * 0.78) {
+        p.smashed = true;
+        this.wallsSmashed++;
+        this.broker.vy = -660;
+        this.broker.jumpsUsed = 1;
+        this.broker.squashX = 0.8;
+        this.broker.squashY = 1.25;
+        const bonus = Math.round(1000 * this._getTotalMultiplier());
+        this.score += bonus;
+        this._addFever(16);
+        this.sound.doubleJump();
+        this._vibrate(22);
+        this.particles.shockwave(p.x + p.w * 0.5, p.y + p.h * 0.5, '#00e676', 56);
+        this.particles.burst(p.x + p.w * 0.5, p.y + p.h * 0.5, '#e879f9', 18, 280, 5);
+        this.particles.addFloatingText(p.x, p.y - 20, `🚀 SHORT STOMPED! +$${bonus.toLocaleString()}`, '#00e676', 1.25);
+        continue;
+      }
+
       p.smashed = true;
       if (superInvuln) {
         this.score += Math.round(500 * this._getTotalMultiplier());
@@ -2523,6 +2872,7 @@ class CandleRunGame {
 
   _startCelebration() {
     this.state = 'celebrating';
+    this._syncTouchControls();
     this.broker.celebrating = true;
     this.fireworkTimer = 0;
     this.sound.stopMusic();
@@ -2601,6 +2951,7 @@ class CandleRunGame {
 
   _levelVictory() {
     this.state = 'victory';
+    this._syncTouchControls();
     this.sound.stopMusic();
     this.sound.powerup();
     this.particles.dollarBurst(this.broker.x, this.broker.y - 30, 18, '#00e676');
@@ -2701,6 +3052,7 @@ class CandleRunGame {
     const coinRatio = Math.min(1, this.dividendsCollected / totalLevelCoins);
     const coinPct = Math.round(coinRatio * 100);
     const earnedStars = coinRatio >= 0.72 ? 3 : coinRatio >= 0.45 ? 2 : 1;
+    this.lastEarnedStars = earnedStars;
 
     if (canSave) {
       if (lvl.isDaily) {
@@ -2765,6 +3117,7 @@ class CandleRunGame {
 
     this.elHud.classList.add('hidden');
     this.elVictory.classList.remove('hidden');
+    this._syncTouchControls();
   }
 
   _gameOver(reason) {
@@ -2814,6 +3167,7 @@ class CandleRunGame {
 
     this.elHud.classList.add('hidden');
     this.elGameOver.classList.remove('hidden');
+    this._syncTouchControls();
   }
 
   _updateHud() {
@@ -3028,6 +3382,47 @@ class CandleRunGame {
       ctx.restore();
     }
 
+    // Dynamic Peripheral Anime Speed-Lines during Fever, High Combo (>=3x) or Air Dash!
+    if (this.state === 'playing' && (this.feverTimer > 0 || this.combo >= 3 || this.broker.isDashing())) {
+      ctx.save();
+      const lineColor = this.feverTimer > 0 ? 'rgba(255, 213, 79, 0.34)' : 'rgba(0, 212, 255, 0.24)';
+      ctx.strokeStyle = lineColor;
+      ctx.lineWidth = 2.2;
+      for (let i = 0; i < 12; i++) {
+        const isTop = i < 6;
+        const idx = i % 6;
+        const speedOffset = ((this.time * 1350 + idx * 197) % (this.width + 260)) - 130;
+        const lx = this.width - speedOffset;
+        const ly = isTop ? 16 + idx * 14 : this.height - 16 - idx * 14;
+        const len = 55 + (idx % 3) * 35;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx - len, ly);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Ghost Mode Crash-Style 3 · 2 · 1 · GO! Launch Countdown Overlay
+    if (this.state === 'playing' && (this.ghostCountdownTimer > 0 || this.ghostGoFlash > 0)) {
+      const label = this.ghostCountdownTimer > 0 ? String(Math.min(3, Math.max(1, Math.ceil(this.ghostCountdownTimer / 0.7)))) : 'GO!';
+      const pulse = this.ghostCountdownTimer > 0
+        ? 1 + (this.ghostCountdownTimer % 0.7) * 0.45
+        : 1 + (0.65 - this.ghostGoFlash) * 0.6;
+      ctx.save();
+      ctx.translate(this.width * 0.5, this.height * 0.42);
+      ctx.scale(pulse, pulse);
+      ctx.font = '900 84px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.lineWidth = 10;
+      ctx.strokeStyle = '#070c17';
+      ctx.fillStyle = label === 'GO!' ? '#00e676' : '#ffd54f';
+      ctx.strokeText(label, 0, 0);
+      ctx.fillText(label, 0, 0);
+      ctx.restore();
+    }
+
     // Zero-text Interactive Onboarding Hints on very first run
     if (this.state === 'playing' && this.onboardTimer > 0) {
       const msg =
@@ -3073,60 +3468,83 @@ class CandleRunGame {
   }
   _sharePnLCard(btnEl) {
     const c = document.createElement('canvas');
-    c.width = 640;
-    c.height = 360;
+    c.width = 720;
+    c.height = 400;
     const ctx = c.getContext('2d');
 
-    // Deep Wall Street Terminal Card background
-    const g = ctx.createLinearGradient(0, 0, 640, 360);
-    g.addColorStop(0, '#0a1222');
+    // Deep Wall Street Terminal Brokerage Statement Card
+    const g = ctx.createLinearGradient(0, 0, 720, 400);
+    g.addColorStop(0, '#070d1a');
     g.addColorStop(1, '#12223d');
     ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 640, 360);
+    ctx.fillRect(0, 0, 720, 400);
 
-    ctx.strokeStyle = '#00e676';
+    // Subtle chart grid
+    ctx.strokeStyle = 'rgba(0, 230, 118, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 40; x < 720; x += 48) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 400); ctx.stroke();
+    }
+    for (let y = 40; y < 400; y += 48) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(720, y); ctx.stroke();
+    }
+
+    ctx.strokeStyle = this.ghostModeActive ? '#00d4ff' : '#00e676';
     ctx.lineWidth = 4;
-    ctx.strokeRect(12, 12, 616, 336);
+    ctx.strokeRect(14, 14, 692, 372);
 
     ctx.fillStyle = '#00e676';
     ctx.font = '900 24px monospace';
-    ctx.fillText('BULL RUN: WALL STREET ADVENTURE', 34, 62);
+    ctx.fillText('BULL RUN: WALL STREET ADVENTURE', 34, 58);
 
+    const levBadge = this.ghostModeActive ? '👻 GHOST TIME TRIAL' : `${this.leverage}x LEVERAGE`;
     const modeLabel = this.activeLevel
-      ? `${this.activeLevel.year} · ${this.activeLevel.name.toUpperCase()}`
-      : 'ENDLESS MARKET SPRINT';
+      ? `${this.activeLevel.year} · ${this.activeLevel.name.toUpperCase()}  |  ${levBadge}`
+      : `ENDLESS MARKET SPRINT  |  ${levBadge}`;
     ctx.fillStyle = '#94a3b8';
-    ctx.font = '700 15px monospace';
-    ctx.fillText(modeLabel, 34, 92);
+    ctx.font = '700 14px monospace';
+    ctx.fillText(modeLabel, 34, 86);
 
+    // Primary Big Metric (Time in Ghost Mode, Portfolio in Campaign/Endless)
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 54px monospace';
-    ctx.fillText(this._formatMoney(this.score), 34, 168);
+    ctx.fillText(this.ghostModeActive ? `⏱️ ${this._formatTime(this.runTimer)}` : this._formatMoney(this.score), 34, 162);
 
+    // Earned Stars & Medallions Row
+    const starStr = this.ghostModeActive
+      ? (this.runTimer <= this.ghostParTime ? '👻 GHOST BEATEN!' : `TARGET: ${this._formatTime(this.ghostParTime)}`)
+      : this.lastEarnedStars > 0
+      ? '★'.repeat(this.lastEarnedStars) + '☆'.repeat(3 - this.lastEarnedStars)
+      : '♾️ ENDLESS';
+    const medStr = this.runStocks.size > 0 ? `  ·  🏅 ${[...this.runStocks].join(', ')}` : '';
     ctx.fillStyle = '#ffd54f';
-    ctx.font = '700 18px monospace';
+    ctx.font = '900 20px monospace';
+    ctx.fillText(`${starStr}${medStr}`, 34, 204);
+
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '700 16px monospace';
     ctx.fillText(
       `INVESTOR: ${this.broker.investor.name.toUpperCase()} (${this.broker.investor.title})`,
       34,
-      214
+      244
     );
-    ctx.fillStyle = '#cbd5e1';
-    ctx.font = '700 15px monospace';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 14px monospace';
     ctx.fillText(
-      `DISTANCE: ${Math.floor(this.distance)}m   ·   DIVIDENDS: ${this.dividendsCollected}   ·   WALLS SMASHED: ${this.wallsSmashed}`,
+      `DISTANCE: ${Math.floor(this.distance)}m  ·  DIVIDENDS: ${this.dividendsCollected}  ·  SMASHED: ${this.wallsSmashed}`,
       34,
-      250
+      276
     );
     ctx.fillStyle = '#00d4ff';
     ctx.font = '700 13px monospace';
-    ctx.fillText('PLAY BULL RUN: WALL STREET ADVENTURE!', 34, 316);
+    ctx.fillText('TOTAL STARS: ★ ' + this._getTotalStars() + '/90   ·   MEDALLIONS: 🏅 ' + this._getCollectedSymbolSet().size + '/45', 34, 348);
 
     // Draw investor face badge on right
     const badge = document.createElement('canvas');
-    badge.width = 110;
-    badge.height = 110;
+    badge.width = 128;
+    badge.height = 128;
     renderInvestorFaceIcon(badge, this.broker.investor, true);
-    ctx.drawImage(badge, 490, 96);
+    ctx.drawImage(badge, 550, 96);
 
     const url = c.toDataURL('image/png');
     const a = document.createElement('a');

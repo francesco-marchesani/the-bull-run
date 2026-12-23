@@ -12,7 +12,7 @@
   <title>BULL RUN: Wall Street Adventure</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=28" />
+  <link rel="stylesheet" href="style.css?v=29" />
 </head>
 <body>
   <div id="app">
@@ -169,7 +169,10 @@
                 <div id="chapter-banner-title" class="chapter-banner-title">CH.1 · THE CLASSIC FLOOR (1929–1969)</div>
                 <div id="chapter-banner-mech" class="chapter-banner-mech">BASICS: Candles · JUMP ↑ Walls · SLIDE ↓ Margin Calls</div>
               </div>
-              <span id="chapter-music-tag" class="music-chip">🎷 1920s JAZZ</span>
+              <div class="chapter-banner-right">
+                <button id="btn-chapter-comic" class="comic-replay-btn" type="button" title="Chapter Story">📖</button>
+                <span id="chapter-music-tag" class="music-chip">🎷 1920s JAZZ</span>
+              </div>
             </div>
 
             <div id="chapter-lock-bar" class="chapter-lock-bar hidden"></div>
@@ -274,21 +277,30 @@
         </div>
       </section>
 
-      <!-- Settings Modal (11 World Languages + Audio + Dev Mode!) -->
+      <!-- Settings Modal (12 World Languages + Mobile Controls + Audio + Assist + Dev Mode + Disclaimer!) -->
       <section id="screen-settings" class="overlay hidden" aria-label="Settings">
         <div class="terminal-modal settings-modal">
           <div class="modal-tag">⚙️ TERMINAL PREFERENCES</div>
           <h2 class="modal-heading" id="settings-heading">SETTINGS</h2>
 
           <div class="settings-section">
-            <div class="section-label" id="settings-lang-label">LANGUAGE (11 WORLD LANGUAGES)</div>
+            <div class="section-label" id="settings-lang-label">LANGUAGE (12 WORLD LANGUAGES)</div>
             <div id="lang-grid" class="lang-grid"></div>
+          </div>
+
+          <div class="settings-section">
+            <div class="section-label" id="settings-controls-label">📱 MOBILE CONTROLS</div>
+            <div id="ctrl-mode-bar" class="ctrl-mode-bar">
+              <button type="button" class="ctrl-btn active" data-ctrl="swipe" id="btn-ctrl-swipe">👆 TAP / SWIPE</button>
+              <button type="button" class="ctrl-btn" data-ctrl="right" id="btn-ctrl-right">🎮 BUTTONS (R)</button>
+              <button type="button" class="ctrl-btn" data-ctrl="left" id="btn-ctrl-left">🎮 BUTTONS (L)</button>
+            </div>
           </div>
 
           <div class="settings-section settings-row-box">
             <div>
               <div class="section-label" id="settings-audio-label" style="margin-bottom:2px">AUDIO &amp; MUSIC</div>
-              <div class="settings-sub" id="settings-audio-sub">Era-specific soundtracks (Jazz, 80s Synth, Techno, Electro, Quantum)</div>
+              <div class="settings-sub" id="settings-audio-sub">Era-specific instrumental soundtracks (Jazz, 80s Synth, Strings, Marimba, Cinematic)</div>
             </div>
             <button id="btn-settings-audio" class="btn-secondary" type="button">🔊 SOUND: ON</button>
           </div>
@@ -304,13 +316,33 @@
           <div class="settings-section settings-row-box dev-box">
             <div>
               <div class="section-label" id="settings-dev-label" style="margin-bottom:2px;color:var(--amber)">DEVELOPER MODE</div>
-              <div class="settings-sub" id="settings-dev-desc">Instantly unlock all 5 Chapters (30 Levels) &amp; allow progression with Invulnerable ON</div>
+              <div class="settings-sub" id="settings-dev-desc">Instantly unlock all 5 Chapters (30 Levels), all 11 Investors &amp; allow progression with Invulnerable ON</div>
             </div>
             <button id="btn-dev-mode" class="btn-secondary" type="button">🔧 DEV MODE: OFF</button>
           </div>
 
-          <div class="modal-actions" style="margin-top:14px">
+          <div id="settings-disclaimer" class="settings-disclaimer">
+            Parody arcade game for entertainment only — not financial advice. Market data is delayed/simulated.
+          </div>
+
+          <div class="modal-actions" style="margin-top:12px">
             <button id="btn-settings-close" class="btn-primary" type="button">CLOSE</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Comic-Book Chapter Era Intro Screen (Auto-shows once per Chapter from Ch.1 + Replayable!) -->
+      <section id="screen-comic" class="overlay hidden" aria-label="Chapter Era Story">
+        <div class="terminal-modal comic-modal">
+          <div id="comic-issue-badge" class="comic-issue-badge">ISSUE #1 · 1929–1969</div>
+          <h2 id="comic-title" class="comic-title">THE ROARING FLOOR &amp; CRASH!</h2>
+          <div class="comic-panel-wrap">
+            <canvas id="comic-canvas" width="440" height="165"></canvas>
+          </div>
+          <div id="comic-body" class="comic-speech"></div>
+          <div id="comic-mech" class="comic-mech-pill"></div>
+          <div class="modal-actions" style="margin-top:12px">
+            <button id="btn-comic-start" class="btn-primary" type="button">TAP OR SPACE TO SPRINT ▶</button>
           </div>
         </div>
       </section>
@@ -452,6 +484,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=35"></script>
+  <script type="module" src="js/game.js?v=36"></script>
 </body>
 </html>

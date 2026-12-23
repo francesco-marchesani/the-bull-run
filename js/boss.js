@@ -16,6 +16,8 @@ export const BOSS_PRESETS = {
     flame: '#ffb74d',
     lowTag: 'CRASH',
     highTag: 'TICKER ↓',
+    signature: 'crate_drop',
+    sigWarn: '⚠️ FALLING CRASH CRATE!',
     telegraphTime: 0.78,
     cooldown: 2.25,
     speedMult: 1.24,
@@ -34,6 +36,8 @@ export const BOSS_PRESETS = {
     flame: '#ff6d00',
     lowTag: 'ALGO',
     highTag: 'MARGIN ↓',
+    signature: 'double_wave',
+    sigWarn: '⚠️ DOUBLE ALGO WAVE!',
     telegraphTime: 0.70,
     cooldown: 2.05,
     speedMult: 1.32,
@@ -52,6 +56,8 @@ export const BOSS_PRESETS = {
     flame: '#00b0ff',
     lowTag: 'CDO',
     highTag: 'BAILOUT ↓',
+    signature: 'bubble_curse',
+    sigWarn: '🧊 TOXIC CDO FREEZE!',
     telegraphTime: 0.65,
     cooldown: 1.90,
     speedMult: 1.38,
@@ -70,6 +76,8 @@ export const BOSS_PRESETS = {
     flame: '#e879f9',
     lowTag: 'SHORT',
     highTag: 'HALT ↓',
+    signature: 'stomp_rocket',
+    sigWarn: '🚀 STOMPABLE SHORT ROCKET!',
     telegraphTime: 0.60,
     cooldown: 1.75,
     speedMult: 1.44,
@@ -88,6 +96,8 @@ export const BOSS_PRESETS = {
     flame: '#00e676',
     lowTag: 'QUANT',
     highTag: 'AI SWIPE ↓',
+    signature: 'combo_volley',
+    sigWarn: '⚡ QUANTUM JUMP → SLIDE!',
     telegraphTime: 0.56,
     cooldown: 1.58,
     speedMult: 1.50,
@@ -116,8 +126,10 @@ export class GiantBearBoss {
     this.enterProgress = 0;
     this.attackCooldown = 1.6;
     this.telegraphTimer = 0;
-    this.telegraphType = null; // 'low_bomb' | 'high_beam'
+    this.telegraphType = null; // 'low_bomb' | 'high_beam' | signature
     this.projectiles = [];
+    this.pendingFollowups = [];
+    this.freezeBeam = null;
     this.roarFlash = 0;
     this.attackCount = 0;
   }
@@ -134,6 +146,8 @@ export class GiantBearBoss {
     this.telegraphTimer = 0;
     this.telegraphType = null;
     this.projectiles = [];
+    this.pendingFollowups = [];
+    this.freezeBeam = null;
     this.attackCount = 0;
     return true;
   }
@@ -250,7 +264,7 @@ export class GiantBearBoss {
     }
   }
 
-  update(dt, viewWidth, viewHeight, broker, worldSpeed, sound, particles) {
+  update(dt, viewWidth, viewHeight, broker, worldSpeed, sound, particles, market = null) {
     if (!this.active) return;
 
     const isNarrow = viewWidth < 680;
@@ -262,11 +276,25 @@ export class GiantBearBoss {
     this.y += (desiredY - this.y) * Math.min(1, dt * 2.6);
 
     if (this.roarFlash > 0) this.roarFlash = Math.max(0, this.roarFlash - dt * 2.5);
+    if (this.freezeBeam) {
+      this.freezeBeam.life -= dt;
+      if (this.freezeBeam.life <= 0) this.freezeBeam = null;
+    }
+
+    // Process staggered follow-up shots (e.g. Black Monday Double Wave & Singularity Jump->Slide Combo!)
+    for (let i = this.pendingFollowups.length - 1; i >= 0; i--) {
+      const f = this.pendingFollowups[i];
+      f.delay -= dt;
+      if (f.delay <= 0) {
+        this.pendingFollowups.splice(i, 1);
+        this._spawnSimpleShot(f.shotType, broker, worldSpeed, sound);
+      }
+    }
 
     if (this.telegraphTimer > 0) {
       this.telegraphTimer -= dt;
       if (this.telegraphTimer <= 0) {
-        this._fireAttack(broker, worldSpeed, sound);
+        this._fireAttack(broker, worldSpeed, sound, particles, market);
         this.telegraphType = null;
         this.attackCooldown = this.preset.cooldown;
       }
@@ -274,10 +302,11 @@ export class GiantBearBoss {
       this.attackCooldown -= dt;
       if (this.attackCooldown <= 0) {
         this.attackCount++;
-        // Deterministic alternating variety so players can read & rhythm-dodge!
-        this.telegraphType = this.attackCount % 2 === 1 ? 'low_bomb' : 'high_beam';
-        if (Math.random() < 0.25) {
-          this.telegraphType = this.telegraphType === 'low_bomb' ? 'high_beam' : 'low_bomb';
+        // Every 3rd attack unleashes the Chapter Boss's unique Signature Move!
+        if (this.attackCount % 3 === 0 && this.preset.signature) {
+          this.telegraphType = this.preset.signature;
+        } else {
+          this.telegraphType = this.attackCount % 2 === 1 ? 'low_bomb' : 'high_beam';
         }
         this.telegraphTimer = this.preset.telegraphTime;
         this.roarFlash = 1.0;
@@ -287,18 +316,28 @@ export class GiantBearBoss {
 
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
-      p.x -= p.vx * dt;
+      if (p.type === 'crate') {
+        p.x -= p.vx * dt;
+        p.vy += p.gravity * dt;
+        p.y += p.vy * dt;
+        if (p.y + p.h > p.floorY) {
+          p.y = p.floorY - p.h;
+          p.vy = -Math.abs(p.vy) * 0.42;
+        }
+      } else {
+        p.x -= p.vx * dt;
+      }
       p.rot += p.vrot * dt;
-      if (p.x + p.w < -90 || p.smashed) {
+      if (p.x + p.w < -110 || p.y > viewHeight + 90 || p.smashed) {
         this.projectiles[i] = this.projectiles[this.projectiles.length - 1];
         this.projectiles.pop();
       }
     }
   }
 
-  _fireAttack(broker, worldSpeed, sound) {
+  _spawnSimpleShot(shotType, broker, worldSpeed, sound) {
     const speed = Math.max(430, worldSpeed * this.preset.speedMult);
-    if (this.telegraphType === 'low_bomb') {
+    if (shotType === 'low_bomb') {
       this.projectiles.push({
         type: 'low_bomb',
         x: this.x - 45,
@@ -312,7 +351,7 @@ export class GiantBearBoss {
         accent: this.preset.accent,
         smashed: false,
       });
-    } else {
+    } else if (shotType === 'high_beam') {
       this.projectiles.push({
         type: 'high_beam',
         x: this.x - 52,
@@ -328,6 +367,107 @@ export class GiantBearBoss {
       });
     }
     sound.dash();
+  }
+
+  _fireAttack(broker, worldSpeed, sound, particles = null, market = null) {
+    const speed = Math.max(430, worldSpeed * this.preset.speedMult);
+    const t = this.telegraphType;
+
+    if (t === 'crate_drop') {
+      // Ch.1 IRON BEAR 1929: Heavy falling wooden CRASH crate from the ceiling!
+      const dropX = Math.min(this.x - 30, broker.x + 280);
+      this.projectiles.push({
+        type: 'crate',
+        x: dropX,
+        y: 26,
+        w: 38,
+        h: 34,
+        vx: worldSpeed * 0.78,
+        vy: 140,
+        gravity: 920,
+        floorY: broker.y + 4,
+        rot: 0,
+        vrot: -3.2,
+        tag: 'CRASH',
+        accent: '#f5b041',
+        smashed: false,
+      });
+      sound.hurt();
+      return;
+    }
+
+    if (t === 'double_wave') {
+      // Ch.2 BLACK MONDAY ALGO: Staggered twin CRT ALGO pulses!
+      this._spawnSimpleShot('low_bomb', broker, worldSpeed, sound);
+      this.pendingFollowups.push({ delay: 0.44, shotType: 'low_bomb' });
+      return;
+    }
+
+    if (t === 'bubble_curse') {
+      // Ch.3 SUBPRIME LEVIATHAN: Toxic CDO Freeze Beam converts a candle ahead into a 0.10s Bubble Candle!
+      let targetCandle = null;
+      if (market && market.candles) {
+        for (let i = 0; i < market.candles.length; i++) {
+          const c = market.candles[i];
+          if (!c.broken && !c.bubble && !c.bouncePad && c.x > broker.x + 170 && c.x < broker.x + 560) {
+            targetCandle = c;
+            break;
+          }
+        }
+      }
+      if (targetCandle) {
+        targetCandle.bubble = true;
+        targetCandle.bubbleTriggered = false;
+        targetCandle.bubbleMax = 0.10;
+        targetCandle.bubbleTimer = 0.10;
+        this.freezeBeam = {
+          x1: this.x - 42,
+          y1: this.y - 10,
+          x2: targetCandle.x + targetCandle.width * 0.5,
+          y2: targetCandle.topY,
+          life: 0.42,
+          maxLife: 0.42,
+        };
+        if (particles) {
+          particles.shockwave(targetCandle.x + targetCandle.width * 0.5, targetCandle.topY, '#00e5ff', 58);
+          particles.burst(targetCandle.x + targetCandle.width * 0.5, targetCandle.topY, '#00e5ff', 14, 210, 4);
+          particles.addFloatingText(targetCandle.x + 20, targetCandle.topY - 26, '🧊 CDO FREEZE!', '#00e5ff', 1.05);
+        }
+        sound.shieldSave();
+      } else {
+        this._spawnSimpleShot('low_bomb', broker, worldSpeed, sound);
+      }
+      return;
+    }
+
+    if (t === 'stomp_rocket') {
+      // Ch.4 HEDGE FUND OVERLORD: Stompable SHORT Rocket (Mario-style stomp bounce = +$1,000!)
+      this.projectiles.push({
+        type: 'stomp_rocket',
+        x: this.x - 50,
+        y: broker.y - 34,
+        w: 56,
+        h: 26,
+        vx: speed * 0.92,
+        rot: 0,
+        vrot: 0,
+        tag: 'STOMP ↓',
+        accent: '#d946ef',
+        stompable: true,
+        smashed: false,
+      });
+      sound.dash();
+      return;
+    }
+
+    if (t === 'combo_volley') {
+      // Ch.5 SINGULARITY APEX BEAR: Rapid Jump -> Slide Quantum Combo!
+      this._spawnSimpleShot('low_bomb', broker, worldSpeed, sound);
+      this.pendingFollowups.push({ delay: 0.64, shotType: 'high_beam' });
+      return;
+    }
+
+    this._spawnSimpleShot(t === 'low_bomb' ? 'low_bomb' : 'high_beam', broker, worldSpeed, sound);
   }
 
   draw(ctx, time, viewWidth = 1280) {
@@ -361,11 +501,78 @@ export class GiantBearBoss {
       return;
     }
 
-    // 1. Draw Boss Projectiles
+    // 1. Draw Toxic CDO Freeze Beam (Ch.3 Subprime Leviathan signature!)
+    if (this.freezeBeam) {
+      const fb = this.freezeBeam;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, fb.life / fb.maxLife);
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 10;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(fb.x1, fb.y1);
+      ctx.lineTo(fb.x2, fb.y2);
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 3.5;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 1b. Draw Boss Projectiles
     for (let i = 0; i < this.projectiles.length; i++) {
       const p = this.projectiles[i];
       ctx.save();
-      if (p.type === 'low_bomb') {
+      if (p.type === 'crate') {
+        // Heavy Art Deco wooden CRASH crate
+        ctx.translate(p.x + p.w * 0.5, p.y + p.h * 0.5);
+        ctx.rotate(p.rot * 0.25);
+        ctx.fillStyle = '#92400e';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-p.w * 0.4, -p.h * 0.4);
+        ctx.lineTo(p.w * 0.4, p.h * 0.4);
+        ctx.moveTo(p.w * 0.4, -p.h * 0.4);
+        ctx.lineTo(-p.w * 0.4, p.h * 0.4);
+        ctx.stroke();
+        ctx.fillStyle = '#fef3c7';
+        ctx.font = '900 8px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('CRASH', 0, 1);
+      } else if (p.type === 'stomp_rocket') {
+        // Stompable Neon SHORT Rocket with bright green STOMP arrow!
+        ctx.fillStyle = '#4c1d95';
+        ctx.strokeStyle = '#e879f9';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.roundRect(p.x, p.y, p.w, p.h, 10);
+        ctx.fill();
+        ctx.stroke();
+        // Rocket nose & thruster flame
+        ctx.fillStyle = '#ff9100';
+        ctx.beginPath();
+        ctx.moveTo(p.x + p.w, p.y + 5);
+        ctx.lineTo(p.x + p.w + 14 + Math.sin(time * 40) * 4, p.y + p.h * 0.5);
+        ctx.lineTo(p.x + p.w, p.y + p.h - 5);
+        ctx.closePath();
+        ctx.fill();
+        // Green stomp target pad on top
+        ctx.fillStyle = '#00e676';
+        ctx.fillRect(p.x + 8, p.y - 3, p.w - 16, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 8px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('STOMP ↓', p.x + p.w * 0.5, p.y + p.h * 0.5 + 1);
+      } else if (p.type === 'low_bomb') {
         ctx.translate(p.x + p.w * 0.5, p.y + p.h * 0.5);
         ctx.rotate(p.rot);
         ctx.fillStyle = '#ff2448';
@@ -414,17 +621,19 @@ export class GiantBearBoss {
 
     // Telegraph laser warning lane
     if (this.telegraphTimer > 0) {
-      const warnY = this.telegraphType === 'low_bomb' ? 32 : -8;
-      ctx.fillStyle = 'rgba(255, 61, 90, 0.20)';
+      const isSig = this.telegraphType === pset.signature;
+      const warnY = this.telegraphType === 'high_beam' ? -8 : 32;
+      ctx.fillStyle = isSig ? 'rgba(0, 229, 255, 0.22)' : 'rgba(255, 61, 90, 0.20)';
       ctx.fillRect(-520, warnY - 12, 480, 24);
-      ctx.fillStyle = '#ffd54f';
+      ctx.fillStyle = isSig ? '#00e5ff' : '#ffd54f';
       ctx.font = '900 12px "JetBrains Mono", monospace';
       ctx.textAlign = 'right';
-      ctx.fillText(
-        this.telegraphType === 'low_bomb' ? `⚠️ JUMP ${pset.lowTag}!` : `⚠️ SLIDE ${pset.highTag}!`,
-        -64,
-        warnY + 4
-      );
+      const warnText = isSig
+        ? pset.sigWarn || `⚠️ ${pset.name} SPECIAL!`
+        : this.telegraphType === 'low_bomb'
+        ? `⚠️ JUMP ${pset.lowTag}!`
+        : `⚠️ SLIDE ${pset.highTag}!`;
+      ctx.fillText(warnText, -64, warnY + 4);
     }
 
     // Era-Specific Special Silhouettes & Animated Accessories behind/around each Bear Boss!

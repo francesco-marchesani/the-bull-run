@@ -1,16 +1,20 @@
-// Procedural Web Audio API Multi-Era Soundtrack & SFX Engine for BULL RUN: Wall Street
-// 6 Distinct Themes: 1920s Jazz Swing, 80s Synthwave, 2000s Dot-Com Techno, 2010s Hyper-Electro, 2020s Quantum Synth, & Signature Funk Arcade!
+// Procedural Web Audio API Instrumental Multi-Era Soundtrack & SFX Engine for BULL RUN: Wall Street Adventure
+// Rich non-8-bit layered instrument synthesis:
+// - Ch.1 (1929–1969): Upright Bass, Stride Piano, Muted Jazz Trumpet & Brushed Ride
+// - Ch.2 (1973–1994): Analog Chorus Pads, DX7 Electric Piano, Slap Funk Bass & Gated Snare
+// - Ch.3 (1995–2008): Lush String Swells, Plucked Guitar-Synth Arp & Progressive House Groove
+// - Ch.4 (2010–2021): Warm Marimba/Kalimba Lead, Silky Future-Bass Chords & Smooth 808
+// - Ch.5 (2022–2026): Cinematic Brass & Cello Swells, Crystalline Grand Piano & Epic Pulse
+// - Endless / Ghost: Signature Wall Street Jazz-Funk Fusion (Rhodes + Horns + Funk Bass)
 
 const ERA_TRACKS = {
-  // CHAPTER 1 (1929–1969): Swinging 1920s–30s Wall Street Jazz / Ragtime in Bb Major!
+  // CHAPTER 1 (1929–1969): Swinging 1920s–30s Wall Street Jazz / Ragtime in Bb Major
   jazz_20s: {
     stepMs: 146,
-    swing: 0.24, // Authentic jazz swing bounce!
-    leadType: 'triangle',
-    leadFilter: 2200,
-    bassType: 'triangle',
-    bassFilter: 520,
-    chordType: 'sine',
+    swing: 0.24,
+    instrument: 'jazz_trumpet',
+    chordStyle: 'stride_piano',
+    bassStyle: 'upright',
     drumStyle: 'jazz',
     lead: [
       70, 0, 74, 77,  81, 0, 79, 77,  74, 0, 70, 72,  74, 0, 0,  0,
@@ -30,15 +34,13 @@ const ERA_TRACKS = {
     ],
   },
 
-  // CHAPTER 2 (1973–1994): 1980s Wall Street Synthwave / Analog Funk in D Minor / F!
+  // CHAPTER 2 (1973–1994): 1980s Wall Street Analog Synth-Funk & DX7 E-Piano in D Minor / F
   synth_80s: {
-    stepMs: 122,
+    stepMs: 124,
     swing: 0,
-    leadType: 'sawtooth',
-    leadFilter: 2400,
-    bassType: 'sawtooth',
-    bassFilter: 680,
-    chordType: 'triangle',
+    instrument: 'dx7_epiano',
+    chordStyle: 'analog_pad',
+    bassStyle: 'slap_funk',
     drumStyle: 'synth80s',
     lead: [
       74, 0, 77, 0,   81, 0, 79, 77,  76, 0, 72, 0,   74, 0, 0,  0,
@@ -47,10 +49,10 @@ const ERA_TRACKS = {
       81, 0, 84, 86,  84, 0, 81, 79,  74, 0, 0,  0,   72, 0, 74, 0,
     ],
     bass: [
-      38, 38, 50, 38, 38, 50, 38, 41, 36, 36, 48, 36, 36, 48, 36, 40,
-      38, 38, 50, 38, 38, 50, 41, 45, 43, 43, 55, 43, 36, 36, 48, 40,
-      46, 46, 58, 46, 46, 58, 46, 45, 48, 48, 60, 48, 43, 43, 55, 40,
-      41, 41, 53, 41, 43, 43, 55, 45, 38, 38, 50, 38, 38, 0,  36, 0,
+      38, 0, 50, 38,  0, 50, 38, 41,  36, 0, 48, 36,  0, 48, 36, 40,
+      38, 0, 50, 38,  0, 50, 41, 45,  43, 0, 55, 43,  36, 0, 48, 40,
+      46, 0, 58, 46,  0, 58, 46, 45,  48, 0, 60, 48,  43, 0, 55, 40,
+      41, 0, 53, 41,  43, 0, 55, 45,  38, 0, 50, 38,  38, 0, 36, 0,
     ],
     chords: [
       [62, 65, 69, 72], [60, 64, 67, 70], [62, 65, 69, 72], [67, 70, 74, 77],
@@ -58,15 +60,13 @@ const ERA_TRACKS = {
     ],
   },
 
-  // CHAPTER 3 (1995–2008): Dot-Com Cyber Techno / Trance Arpeggios in A Minor / C!
+  // CHAPTER 3 (1995–2008): Millennial Plucked Guitar-Synth & Lush Progressive Strings in A Minor / C
   techno_00s: {
-    stepMs: 112,
+    stepMs: 114,
     swing: 0,
-    leadType: 'sawtooth',
-    leadFilter: 3400,
-    bassType: 'sawtooth',
-    bassFilter: 820,
-    chordType: 'sine',
+    instrument: 'plucked_guitar',
+    chordStyle: 'lush_strings',
+    bassStyle: 'warm_house',
     drumStyle: 'techno',
     lead: [
       81, 76, 81, 84, 88, 84, 81, 76, 79, 74, 79, 83, 86, 83, 79, 74,
@@ -86,15 +86,13 @@ const ERA_TRACKS = {
     ],
   },
 
-  // CHAPTER 4 (2010–2021): Hyper-Arcade Electro / Viral Meme Bounce in G Minor!
+  // CHAPTER 4 (2010–2021): Warm Marimba / Kalimba Future-Pop & Smooth 808 in G Minor
   electro_10s: {
-    stepMs: 114,
+    stepMs: 116,
     swing: 0.05,
-    leadType: 'square',
-    leadFilter: 2600,
-    bassType: 'sine',
-    bassFilter: 500,
-    chordType: 'triangle',
+    instrument: 'marimba',
+    chordStyle: 'rhodes',
+    bassStyle: 'smooth_808',
     drumStyle: 'trap',
     lead: [
       79, 0, 82, 86,  0, 84, 82, 79,  82, 0, 79, 77,  74, 0, 0,  0,
@@ -114,16 +112,14 @@ const ERA_TRACKS = {
     ],
   },
 
-  // CHAPTER 5 (2022–2026): Futuristic Quantum AI Cyberpunk in E Minor / G!
+  // CHAPTER 5 (2022–2026): Cinematic Grand Piano, Orchestral Brass & Cello Pulse in E Minor / G
   quantum_20s: {
-    stepMs: 106,
+    stepMs: 110,
     swing: 0,
-    leadType: 'sawtooth',
-    leadFilter: 3800,
-    bassType: 'sawtooth',
-    bassFilter: 920,
-    chordType: 'triangle',
-    drumStyle: 'techno',
+    instrument: 'grand_piano',
+    chordStyle: 'cinematic_brass',
+    bassStyle: 'cello_pulse',
+    drumStyle: 'cinematic',
     lead: [
       76, 79, 83, 88, 86, 83, 79, 76, 74, 78, 81, 86, 83, 81, 78, 74,
       72, 76, 79, 84, 83, 79, 76, 72, 71, 74, 78, 83, 86, 83, 78, 74,
@@ -131,10 +127,10 @@ const ERA_TRACKS = {
       84, 0,  83, 79, 86, 0,  83, 79, 76, 0,  83, 0,  88, 0,  0,  0,
     ],
     bass: [
-      40, 40, 52, 40, 40, 52, 40, 43, 38, 38, 50, 38, 38, 50, 38, 42,
-      36, 36, 48, 36, 36, 48, 36, 38, 35, 35, 47, 35, 38, 38, 50, 42,
-      40, 40, 52, 40, 43, 43, 55, 43, 38, 38, 50, 38, 42, 42, 54, 42,
-      36, 36, 48, 36, 38, 38, 50, 38, 40, 40, 52, 40, 40, 0,  38, 0,
+      40, 0, 52, 40,  0, 52, 40, 43,  38, 0, 50, 38,  0, 50, 38, 42,
+      36, 0, 48, 36,  0, 48, 36, 38,  35, 0, 47, 35,  38, 0, 50, 42,
+      40, 0, 52, 40,  43, 0, 55, 43,  38, 0, 50, 38,  42, 0, 54, 42,
+      36, 0, 48, 36,  38, 0, 50, 38,  40, 0, 52, 40,  40, 0, 38, 0,
     ],
     chords: [
       [64, 67, 71, 76], [62, 66, 69, 74], [60, 64, 67, 72], [59, 62, 66, 71],
@@ -142,15 +138,13 @@ const ERA_TRACKS = {
     ],
   },
 
-  // ENDLESS & GHOST MODE: Signature Upbeat F-Major Modern Funk-Arcade Groove!
+  // ENDLESS & GHOST MODE: Signature Upbeat F-Major Wall Street Jazz-Funk Fusion (Rhodes + Warm Brass)!
   endless: {
     stepMs: 124,
-    swing: 0,
-    leadType: 'triangle',
-    leadFilter: 3200,
-    bassType: 'triangle',
-    bassFilter: 720,
-    chordType: 'sine',
+    swing: 0.04,
+    instrument: 'warm_brass',
+    chordStyle: 'rhodes',
+    bassStyle: 'slap_funk',
     drumStyle: 'funk',
     lead: [
       77, 0,  81, 0,   84, 0,  81, 79,   77, 0,  74, 0,   72, 0,  0,  0,
@@ -184,12 +178,15 @@ const ERA_TRACKS = {
 export class SoundEngine {
   constructor() {
     this.ctx = null;
+    this.master = null;
     this.muted = localStorage.getItem('candle_run_muted') === '1';
     this.musicTimer = null;
     this.step = 0;
     this.phase = 'bull';
     this.eraStyle = 'endless';
+    this.feverActive = false;
     this.playingMusic = false;
+    this._iosUnlocked = false;
   }
 
   init() {
@@ -197,11 +194,37 @@ export class SoundEngine {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (AudioCtx) {
         this.ctx = new AudioCtx();
+        // Warm soft-limiter master bus prevents clipping & sounds polished on mobile speakers!
+        const comp = this.ctx.createDynamicsCompressor();
+        comp.threshold.value = -14;
+        comp.knee.value = 16;
+        comp.ratio.value = 4;
+        comp.attack.value = 0.004;
+        comp.release.value = 0.14;
+        const outGain = this.ctx.createGain();
+        outGain.gain.value = 0.92;
+        comp.connect(outGain);
+        outGain.connect(this.ctx.destination);
+        this.master = comp;
       }
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
     }
+  }
+
+  // Unlocks iOS Safari Web Audio on the very first touch gesture!
+  unlock() {
+    this.init();
+    if (!this.ctx || this._iosUnlocked) return;
+    try {
+      const buf = this.ctx.createBuffer(1, 1, 22050);
+      const src = this.ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.ctx.destination);
+      src.start(0);
+      this._iosUnlocked = true;
+    } catch (_) {}
   }
 
   toggleMute() {
@@ -217,6 +240,10 @@ export class SoundEngine {
 
   setPhase(phaseId) {
     this.phase = phaseId;
+  }
+
+  setFever(active) {
+    this.feverActive = Boolean(active);
   }
 
   startMusic(phaseId = 'bull', eraStyle = 'endless') {
@@ -237,7 +264,8 @@ export class SoundEngine {
         this._playMusicStep(curStep, track);
       }
       const isFast = this.phase === 'crash' || this.phase === 'bear';
-      let ms = isFast ? track.stepMs * 0.92 : track.stepMs;
+      let ms = isFast ? track.stepMs * 0.93 : track.stepMs;
+      if (this.feverActive) ms *= 0.94; // Subtle dynamic excitement lift during Fever / high combo!
       if (track.swing > 0) {
         ms *= curStep % 2 === 0 ? 1 + track.swing : 1 - track.swing;
       }
@@ -249,6 +277,7 @@ export class SoundEngine {
 
   stopMusic() {
     this.playingMusic = false;
+    this.feverActive = false;
     if (this.musicTimer) {
       clearTimeout(this.musicTimer);
       clearInterval(this.musicTimer);
@@ -265,110 +294,196 @@ export class SoundEngine {
     const barIdx = Math.floor(idx / 8) % track.chords.length;
     const beatInBar = idx % 8;
 
-    // 1. Era-Specific Chord Comping
-    const chordBeat = track.drumStyle === 'jazz' ? (beatInBar === 0 || beatInBar === 2 || beatInBar === 5) : (beatInBar === 0 || beatInBar === 3 || beatInBar === 6);
+    // 1. Era-Specific Warm Instrumental Chords
+    const chordBeat =
+      track.chordStyle === 'stride_piano'
+        ? beatInBar === 0 || beatInBar === 2 || beatInBar === 5
+        : track.chordStyle === 'lush_strings' || track.chordStyle === 'cinematic_brass'
+        ? beatInBar === 0 || beatInBar === 4
+        : beatInBar === 0 || beatInBar === 3 || beatInBar === 6;
+
     if (chordBeat) {
       const chord = track.chords[barIdx];
-      const dur = beatInBar === 0 ? 0.30 : 0.15;
-      const gVal = beatInBar === 0 ? 0.017 : 0.011;
-      for (const n of chord) {
-        this._tone({
-          type: track.chordType,
-          freq: this._midiToFreq(n),
-          duration: dur,
-          gain: gVal,
-          filterFreq: track.drumStyle === 'jazz' ? 1600 : 2800,
-          now,
-        });
-      }
+      this._playChord(track.chordStyle, chord, beatInBar === 0, now);
     }
 
-    // 2. Era Lead Voice
+    // 2. Era-Specific Instrumental Lead Voice
     if (leadMidi > 0) {
       const nextIsRest = track.lead[(idx + 1) % len] === 0;
-      const dur = nextIsRest ? 0.24 : 0.12;
-      this._tone({
-        type: track.leadType,
-        freq: this._midiToFreq(leadMidi),
-        duration: dur,
-        gain: track.leadType === 'triangle' ? 0.056 : 0.036,
-        filterFreq: track.leadFilter,
-        now,
-      });
-      if (track.drumStyle === 'jazz') {
-        // Warm brass overtone
+      const dur = nextIsRest ? 0.30 : 0.16;
+      this._playLeadInstrument(track.instrument, this._midiToFreq(leadMidi), dur, now);
+
+      // Dynamic Fever / High-Combo Shimmering Octave Counter-Melody!
+      if (this.feverActive && idx % 2 === 0) {
         this._tone({
           type: 'sine',
           freq: this._midiToFreq(leadMidi + 12),
-          duration: dur * 0.65,
-          gain: 0.015,
-          now,
+          duration: dur * 0.85,
+          gain: 0.022,
+          attack: 0.008,
+          now: now + 0.015,
         });
       }
     }
 
-    // 3. Era Bassline
+    // 3. Era-Specific Acoustic / Electric Bass Voice
     if (bassMidi > 0) {
-      this._tone({
-        type: track.bassType,
-        freq: this._midiToFreq(bassMidi),
-        duration: track.drumStyle === 'jazz' ? 0.22 : 0.12,
-        gain: track.bassType === 'sawtooth' ? 0.055 : 0.095,
-        filterFreq: track.bassFilter,
-        now,
-      });
-      this._tone({
-        type: 'sine',
-        freq: this._midiToFreq(bassMidi - 12),
-        duration: 0.12,
-        gain: 0.05,
-        now,
-      });
+      this._playBassInstrument(track.bassStyle, this._midiToFreq(bassMidi), now);
     }
 
-    // 4. Era Drum Groove
-    if (track.drumStyle === 'jazz') {
-      // Brushed swing ride cymbal + soft feather kick
-      if (idx % 4 === 0) {
-        this._tone({ type: 'sine', freq: 112, endFreq: 46, duration: 0.09, gain: 0.075, now });
+    // 4. Era-Specific Percussion Groove (+ Fever Shaker Energy!)
+    this._playDrums(track.drumStyle, idx, now);
+    if (this.feverActive && idx % 2 === 1) {
+      this._noise(0.022, 0.016, 6800, now);
+    }
+  }
+
+  _playLeadInstrument(inst, freq, dur, now) {
+    if (inst === 'jazz_trumpet') {
+      // Muted Jazz Trumpet: warm brassy fundamental + nasal muted filter swell + gentle vibrato
+      this._tone({ type: 'sawtooth', freq, duration: dur, gain: 0.028, attack: 0.018, filterFreq: 1350, filterEnd: 2100, q: 2.2, now });
+      this._tone({ type: 'triangle', freq: freq * 1.002, duration: dur, gain: 0.042, attack: 0.015, filterFreq: 1900, now });
+    } else if (inst === 'dx7_epiano') {
+      // 1980s DX7 Electric Piano: crystalline bell-like tine attack + silky sine sustain
+      this._tone({ type: 'sine', freq, duration: dur * 1.25, gain: 0.058, attack: 0.004, now });
+      this._tone({ type: 'triangle', freq: freq * 2, duration: 0.075, gain: 0.028, attack: 0.002, now });
+      this._tone({ type: 'sine', freq: freq * 3, duration: 0.045, gain: 0.012, attack: 0.002, now });
+    } else if (inst === 'plucked_guitar') {
+      // Millennial Plucked Acoustic/Electric Guitar Synth: crisp string transient + warm chorus tail
+      this._tone({ type: 'triangle', freq, duration: dur * 1.1, gain: 0.052, attack: 0.003, filterFreq: 2600, filterEnd: 950, now });
+      this._tone({ type: 'sawtooth', freq: freq * 1.0035, duration: dur * 0.7, gain: 0.018, attack: 0.003, filterFreq: 2200, filterEnd: 650, now });
+    } else if (inst === 'marimba') {
+      // Warm Wooden Marimba / Kalimba: woody fundamental + soft 4th-harmonic mallet strike
+      this._tone({ type: 'sine', freq, duration: dur * 0.95, gain: 0.062, attack: 0.002, now });
+      this._tone({ type: 'triangle', freq: freq * 4, duration: 0.032, gain: 0.016, attack: 0.001, now });
+    } else if (inst === 'grand_piano') {
+      // Crystalline Concert Grand Piano: bright hammer body + warm multi-harmonic decay
+      this._tone({ type: 'triangle', freq, duration: dur * 1.35, gain: 0.054, attack: 0.003, filterFreq: 3200, filterEnd: 1100, now });
+      this._tone({ type: 'sine', freq: freq * 2, duration: dur * 0.65, gain: 0.022, attack: 0.002, now });
+      this._tone({ type: 'sine', freq: freq * 0.5, duration: dur * 0.9, gain: 0.018, attack: 0.004, now });
+    } else {
+      // Warm Wall Street Funk Brass / Rhodes Lead (Endless & Ghost)
+      this._tone({ type: 'triangle', freq, duration: dur * 1.1, gain: 0.052, attack: 0.012, filterFreq: 2400, now });
+      this._tone({ type: 'sawtooth', freq: freq * 0.998, duration: dur * 0.9, gain: 0.022, attack: 0.016, filterFreq: 1650, filterEnd: 2400, now });
+    }
+  }
+
+  _playChord(style, chord, isDownbeat, now) {
+    if (style === 'stride_piano') {
+      const dur = isDownbeat ? 0.26 : 0.14;
+      const g = isDownbeat ? 0.017 : 0.011;
+      for (const n of chord) {
+        this._tone({ type: 'triangle', freq: this._midiToFreq(n), duration: dur, gain: g, attack: 0.004, filterFreq: 1750, filterEnd: 700, now });
       }
-      if (idx % 2 === 0 || idx % 4 === 3) {
-        this._noise(0.035, 0.015, 5800, now);
+    } else if (style === 'analog_pad') {
+      const dur = isDownbeat ? 0.42 : 0.22;
+      const g = isDownbeat ? 0.014 : 0.009;
+      for (const n of chord) {
+        const f = this._midiToFreq(n);
+        this._tone({ type: 'sawtooth', freq: f, duration: dur, gain: g, attack: 0.028, filterFreq: 1200, filterEnd: 1700, now });
+        this._tone({ type: 'sine', freq: f * 1.004, duration: dur, gain: g * 0.85, attack: 0.03, now });
       }
-      if (idx % 8 === 4) {
-        this._noise(0.055, 0.022, 2600, now);
+    } else if (style === 'lush_strings') {
+      const dur = 0.54;
+      for (const n of chord) {
+        const f = this._midiToFreq(n);
+        this._tone({ type: 'sawtooth', freq: f * 0.997, duration: dur, gain: 0.011, attack: 0.065, filterFreq: 1500, now });
+        this._tone({ type: 'triangle', freq: f * 1.003, duration: dur, gain: 0.014, attack: 0.06, filterFreq: 1800, now });
       }
-    } else if (track.drumStyle === 'techno') {
-      // 4-on-the-floor punchy club kick + crisp offbeat hi-hat
-      if (idx % 2 === 0) {
-        this._tone({ type: 'sine', freq: 152, endFreq: 40, duration: 0.085, gain: 0.11, now });
-      }
-      if (idx % 2 === 1) {
-        this._noise(0.03, 0.018, 7200, now);
-      }
-      if (idx % 8 === 4) {
-        this._noise(0.065, 0.036, 2200, now);
-      }
-    } else if (track.drumStyle === 'trap') {
-      // Modern 808 bounce + rapid hat rolls
-      if (idx % 8 === 0 || idx % 8 === 3) {
-        this._tone({ type: 'sine', freq: 125, endFreq: 36, duration: 0.12, gain: 0.12, now });
-      }
-      if (idx % 8 === 4) {
-        this._noise(0.055, 0.04, 2400, now);
-      }
-      if (idx % 2 === 1 || idx % 8 === 6 || idx % 8 === 7) {
-        this._noise(0.016, 0.014, 7800, now);
+    } else if (style === 'cinematic_brass') {
+      const dur = 0.50;
+      for (const n of chord) {
+        const f = this._midiToFreq(n);
+        this._tone({ type: 'sawtooth', freq: f, duration: dur, gain: 0.013, attack: 0.045, filterFreq: 950, filterEnd: 1850, now });
+        this._tone({ type: 'triangle', freq: f * 0.5, duration: dur, gain: 0.012, attack: 0.04, filterFreq: 900, now });
       }
     } else {
-      // Funk / 80s Synthwave punchy kick + gated snare
+      // Silky Rhodes Electric Piano comping
+      const dur = isDownbeat ? 0.34 : 0.18;
+      const g = isDownbeat ? 0.018 : 0.012;
+      for (const n of chord) {
+        this._tone({ type: 'sine', freq: this._midiToFreq(n), duration: dur, gain: g, attack: 0.006, now });
+      }
+    }
+  }
+
+  _playBassInstrument(style, freq, now) {
+    if (style === 'upright') {
+      // Woody Acoustic Upright Bass pluck
+      this._tone({ type: 'triangle', freq, duration: 0.25, gain: 0.095, attack: 0.005, filterFreq: 460, filterEnd: 190, now });
+      this._tone({ type: 'sine', freq: freq * 0.5, duration: 0.22, gain: 0.055, attack: 0.006, now });
+    } else if (style === 'slap_funk') {
+      // Punchy 80s / Wall Street Slap Funk Bass
+      this._tone({ type: 'sawtooth', freq, duration: 0.14, gain: 0.058, attack: 0.003, filterFreq: 1350, filterEnd: 320, q: 3.0, now });
+      this._tone({ type: 'sine', freq: freq * 0.5, duration: 0.14, gain: 0.055, attack: 0.003, now });
+    } else if (style === 'smooth_808') {
+      // Deep Warm 808 Sub-Bass
+      this._tone({ type: 'sine', freq: freq * 1.06, endFreq: freq, duration: 0.24, gain: 0.115, attack: 0.004, now });
+      this._tone({ type: 'triangle', freq, duration: 0.16, gain: 0.032, filterFreq: 380, now });
+    } else if (style === 'cello_pulse') {
+      // Bowed Cello / Cinematic Sub Pulse
+      this._tone({ type: 'sawtooth', freq, duration: 0.22, gain: 0.052, attack: 0.018, filterFreq: 680, now });
+      this._tone({ type: 'sine', freq: freq * 0.5, duration: 0.22, gain: 0.058, attack: 0.015, now });
+    } else {
+      // Warm House Bass
+      this._tone({ type: 'triangle', freq, duration: 0.15, gain: 0.088, attack: 0.003, filterFreq: 620, filterEnd: 260, now });
+      this._tone({ type: 'sine', freq: freq * 0.5, duration: 0.15, gain: 0.052, now });
+    }
+  }
+
+  _playDrums(style, idx, now) {
+    if (style === 'jazz') {
       if (idx % 4 === 0) {
-        this._tone({ type: 'sine', freq: 140, endFreq: 42, duration: 0.09, gain: 0.11, now });
+        this._tone({ type: 'sine', freq: 108, endFreq: 48, duration: 0.09, gain: 0.072, now });
+      }
+      // Classic "spang-a-lang" brushed ride cymbal
+      if (idx % 2 === 0 || idx % 4 === 3) {
+        this._noise(0.042, 0.015, 5400, now);
+      }
+      if (idx % 8 === 4) {
+        this._noise(0.06, 0.02, 2400, now);
+      }
+    } else if (style === 'techno') {
+      if (idx % 2 === 0) {
+        this._tone({ type: 'sine', freq: 148, endFreq: 42, duration: 0.085, gain: 0.105, now });
+      }
+      if (idx % 2 === 1) {
+        this._noise(0.028, 0.016, 7000, now);
+      }
+      if (idx % 8 === 4) {
+        this._noise(0.06, 0.032, 2200, now);
+      }
+    } else if (style === 'trap') {
+      if (idx % 8 === 0 || idx % 8 === 3) {
+        this._tone({ type: 'sine', freq: 122, endFreq: 38, duration: 0.12, gain: 0.115, now });
+      }
+      if (idx % 8 === 4) {
+        this._noise(0.055, 0.036, 2200, now);
+      }
+      if (idx % 2 === 1 || idx % 8 === 6 || idx % 8 === 7) {
+        this._noise(0.015, 0.013, 7600, now);
+      }
+    } else if (style === 'cinematic') {
+      // Deep Taiko / Orchestral Tom + crisp pulse
+      if (idx % 4 === 0) {
+        this._tone({ type: 'sine', freq: 132, endFreq: 38, duration: 0.14, gain: 0.11, now });
+      }
+      if (idx % 8 === 4 || idx % 8 === 7) {
+        this._tone({ type: 'triangle', freq: 185, endFreq: 78, duration: 0.09, gain: 0.055, now });
+        this._noise(0.05, 0.026, 1800, now);
+      }
+      if (idx % 2 === 1) {
+        this._noise(0.02, 0.012, 6200, now);
+      }
+    } else {
+      // Funk / 80s Synthwave punchy kick + warm gated snare
+      if (idx % 4 === 0) {
+        this._tone({ type: 'sine', freq: 138, endFreq: 44, duration: 0.09, gain: 0.105, now });
       } else if (idx % 8 === 4) {
-        this._noise(track.drumStyle === 'synth80s' ? 0.095 : 0.06, 0.038, 1700, now);
-        this._tone({ type: 'triangle', freq: 205, endFreq: 115, duration: 0.05, gain: 0.04, now });
+        this._noise(style === 'synth80s' ? 0.095 : 0.06, 0.034, 1650, now);
+        this._tone({ type: 'triangle', freq: 200, endFreq: 112, duration: 0.05, gain: 0.038, now });
       } else if (idx % 2 === 1) {
-        this._noise(0.02, 0.012, 6500, now);
+        this._noise(0.02, 0.012, 6400, now);
       }
     }
   }
@@ -377,37 +492,56 @@ export class SoundEngine {
     return 440 * Math.pow(2, (m - 69) / 12);
   }
 
-  _tone({ type = 'sine', freq = 440, endFreq = null, duration = 0.12, gain = 0.1, filterFreq = null, now = null }) {
+  _tone({
+    type = 'sine',
+    freq = 440,
+    endFreq = null,
+    duration = 0.12,
+    gain = 0.1,
+    attack = 0.004,
+    filterFreq = null,
+    filterEnd = null,
+    q = 1.0,
+    now = null,
+  }) {
     if (this.muted || !this.ctx) return;
     const t = now || this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
     const g = this.ctx.createGain();
     osc.type = type;
-    osc.frequency.setValueAtTime(freq, t);
+    osc.frequency.setValueAtTime(Math.max(20, freq), t);
     if (endFreq !== null) {
       osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
     }
-    g.gain.setValueAtTime(gain, t);
+
+    const atk = Math.min(attack, duration * 0.45);
+    g.gain.setValueAtTime(0.0005, t);
+    g.gain.linearRampToValueAtTime(gain, t + atk);
     g.gain.exponentialRampToValueAtTime(0.0008, t + duration);
 
+    const dest = this.master || this.ctx.destination;
     if (filterFreq) {
       const filter = this.ctx.createBiquadFilter();
       filter.type = 'lowpass';
+      filter.Q.value = q;
       filter.frequency.setValueAtTime(filterFreq, t);
+      if (filterEnd) {
+        filter.frequency.exponentialRampToValueAtTime(Math.max(80, filterEnd), t + duration);
+      }
       osc.connect(filter);
       filter.connect(g);
     } else {
       osc.connect(g);
     }
-    g.connect(this.ctx.destination);
+    g.connect(dest);
     osc.start(t);
-    osc.stop(t + duration + 0.01);
+    osc.stop(t + duration + 0.015);
   }
 
   _noise(duration = 0.08, gainVal = 0.05, hpFreq = 1200, now = null) {
     if (this.muted || !this.ctx) return;
     const t = now || this.ctx.currentTime;
-    const bufferSize = Math.floor(this.ctx.sampleRate * duration);
+    const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
     const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
     const data = buffer.getChannelData(0);
     for (let i = 0; i < bufferSize; i++) {
@@ -423,8 +557,35 @@ export class SoundEngine {
     g.gain.exponentialRampToValueAtTime(0.001, t + duration);
     src.connect(filter);
     filter.connect(g);
-    g.connect(this.ctx.destination);
+    g.connect(this.master || this.ctx.destination);
     src.start(t);
+  }
+
+  countdownBeep(isGo = false) {
+    this.init();
+    if (isGo) {
+      this._tone({ type: 'triangle', freq: 880, duration: 0.22, gain: 0.13 });
+      this._tone({ type: 'sine', freq: 1318.5, duration: 0.24, gain: 0.09 });
+    } else {
+      this._tone({ type: 'triangle', freq: 440, duration: 0.12, gain: 0.11 });
+    }
+  }
+
+  splitChime(ahead = true) {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    const notes = ahead ? [659.25, 880, 1174.66] : [440, 392];
+    notes.forEach((f, i) => {
+      this._tone({ type: 'triangle', freq: f, duration: 0.13, gain: 0.08, now: now + i * 0.05 });
+    });
+  }
+
+  dailyBonus() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+      this._tone({ type: 'sine', freq: f, duration: 0.18, gain: 0.09, now: now + i * 0.055 });
+    });
   }
 
   jump() {
@@ -470,7 +631,7 @@ export class SoundEngine {
     this.init();
     const now = this.ctx ? this.ctx.currentTime : 0;
     [523, 659, 784, 1046].forEach((f, idx) => {
-      this._tone({ type: 'square', freq: f, duration: 0.12, gain: 0.055, filterFreq: 2600, now: now + idx * 0.055 });
+      this._tone({ type: 'triangle', freq: f, duration: 0.14, gain: 0.075, filterFreq: 2600, now: now + idx * 0.055 });
     });
   }
 
@@ -545,14 +706,14 @@ export class SoundEngine {
       { f: 698.46, t: 0.96, d: 0.75 },
     ];
     lead.forEach((n) => {
-      this._tone({ type: 'triangle', freq: n.f, duration: n.d, gain: 0.08, now: now + n.t });
-      this._tone({ type: 'sawtooth', freq: n.f, duration: n.d * 0.8, gain: 0.024, filterFreq: 2400, now: now + n.t });
+      this._tone({ type: 'triangle', freq: n.f, duration: n.d, gain: 0.085, attack: 0.008, now: now + n.t });
+      this._tone({ type: 'sawtooth', freq: n.f, duration: n.d * 0.85, gain: 0.024, attack: 0.012, filterFreq: 2200, now: now + n.t });
     });
     chord.forEach((n) => {
-      this._tone({ type: 'sine', freq: n.f, duration: n.d, gain: 0.055, now: now + n.t });
+      this._tone({ type: 'sine', freq: n.f, duration: n.d, gain: 0.055, attack: 0.02, now: now + n.t });
     });
     [1396.9, 1760.0, 2093.0].forEach((f, idx) => {
-      this._tone({ type: 'sine', freq: f, duration: 0.85, gain: 0.048, now: now + 1.05 + idx * 0.08 });
+      this._tone({ type: 'sine', freq: f, duration: 0.85, gain: 0.048, attack: 0.01, now: now + 1.05 + idx * 0.08 });
     });
   }
 }
