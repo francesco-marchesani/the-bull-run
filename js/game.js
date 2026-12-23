@@ -1,13 +1,13 @@
-import { SoundEngine } from './audio.js?v=34';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=34';
-import { Broker } from './broker.js?v=34';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=34';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=34';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=34';
-import { LiveTickerFeed } from './liveTicker.js?v=34';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=34';
-import { ParticleSystem } from './particles.js?v=34';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=34';
+import { SoundEngine } from './audio.js?v=35';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=35';
+import { Broker } from './broker.js?v=35';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=35';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=35';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=35';
+import { LiveTickerFeed } from './liveTicker.js?v=35';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=35';
+import { ParticleSystem } from './particles.js?v=35';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=35';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -2524,15 +2524,15 @@ class CandleRunGame {
   _startCelebration() {
     this.state = 'celebrating';
     this.broker.celebrating = true;
-    this.celebrateTimer = 2.8;
     this.fireworkTimer = 0;
     this.sound.stopMusic();
 
-    // Defeat the Chapter Boss triumphantly at the Castle gates!
+    // Trigger multi-stage Boss Meltdown & Explosion Animation at the Castle gates!
     const bossReward = this.boss.defeat(this.particles, this.sound);
     if (bossReward > 0) {
       this.score += bossReward;
     }
+    this.celebrateTimer = bossReward > 0 ? 3.25 : 2.65;
 
     this.sound.victoryFanfare();
 
@@ -2558,6 +2558,13 @@ class CandleRunGame {
   _updateCelebration(dt) {
     this.time += dt;
     this.celebrateTimer -= dt;
+    if (this.shakeTimer > 0) {
+      this.shakeTimer -= dt;
+      if (this.shakeTimer <= 0) this.shakeMagnitude = 0;
+    }
+
+    // Animate Boss Meltdown, Chain Blasts & Final Mega Detonation!
+    this.boss.updateExplosion(dt, this.particles, this.sound, (mag, dur) => this._triggerShake(mag, dur));
 
     const fp = this.market.finishPalace;
     if (fp) {

@@ -103,6 +103,12 @@ export class GiantBearBoss {
   reset() {
     this.active = false;
     this.defeated = false;
+    this.exploding = false;
+    this.explodeTimer = 0;
+    this.explodeDetonated = false;
+    this.subBlastTimer = 0;
+    this.debris = [];
+    this.flashRings = [];
     this.preset = BOSS_PRESETS.iron_bear;
     this.x = 1400;
     this.y = 260;
@@ -137,19 +143,111 @@ export class GiantBearBoss {
     const reward = this.preset.reward || 5000;
     this.active = false;
     this.defeated = true;
+    this.exploding = true;
+    this.explodeTimer = 0;
+    this.explodeDetonated = false;
+    this.subBlastTimer = 0;
+    this.debris = [];
+    this.flashRings = [];
     this.projectiles = [];
-    sound.smash();
-    particles.shockwave(this.x, this.y, this.preset.accent, 105);
-    particles.burst(this.x, this.y, '#ff3d5a', 28, 340, 6);
-    particles.dollarBurst(this.x, this.y, 14, '#00e676');
-    particles.addFloatingText(
-      this.x - 45,
-      this.y - 42,
-      `🐻 ${this.preset.name} LIQUIDATED! +$${reward.toLocaleString()}`,
-      '#00e676',
-      1.25
-    );
+    this.telegraphTimer = 0;
+    this.roarFlash = 1.0;
+
+    // Initial stagger impact hit!
+    sound.hurt();
+    particles.shockwave(this.x, this.y, '#ffd54f', 75);
+    particles.burst(this.x, this.y, '#ff9100', 18, 240, 5);
     return reward;
+  }
+
+  updateExplosion(dt, particles, sound, onShake = null) {
+    if (!this.exploding) return;
+    this.explodeTimer += dt;
+
+    // Stage 1 (0.0s – 1.05s): Violent Meltdown & Chain Mini-Explosions across the Boss!
+    if (!this.explodeDetonated) {
+      this.y -= 18 * dt;
+      this.subBlastTimer -= dt;
+      if (this.subBlastTimer <= 0) {
+        this.subBlastTimer = 0.14;
+        const ox = this.x + (Math.random() - 0.5) * 92;
+        const oy = this.y + (Math.random() - 0.5) * 84;
+        const cols = ['#ff3d5a', '#ff9100', '#ffd54f', '#ffffff'];
+        const col = cols[Math.floor(Math.random() * cols.length)];
+        this.flashRings.push({ x: ox, y: oy, r: 8, maxR: 34 + Math.random() * 18, life: 0.24, maxLife: 0.24, color: col });
+        particles.burst(ox, oy, col, 9, 210, 4.5);
+        if (sound) sound.hurt();
+        if (onShake) onShake(6, 0.12);
+      }
+
+      // Stage 2 (1.05s): MASSIVE FINAL DETONATION + Flying Debris Chunks!
+      if (this.explodeTimer >= 1.05) {
+        this.explodeDetonated = true;
+        const reward = this.preset.reward || 5000;
+        if (sound) sound.smash();
+        if (onShake) onShake(15, 0.42);
+
+        this.flashRings.push({ x: this.x, y: this.y, r: 20, maxR: 175, life: 0.45, maxLife: 0.45, color: '#ffffff' });
+        this.flashRings.push({ x: this.x, y: this.y, r: 12, maxR: 140, life: 0.55, maxLife: 0.55, color: '#ff9100' });
+        particles.shockwave(this.x, this.y, '#ffd54f', 145);
+        particles.shockwave(this.x, this.y, '#ff3d5a', 110);
+        particles.shockwave(this.x, this.y, '#00e676', 85);
+        particles.burst(this.x, this.y, '#ff3d5a', 36, 420, 6.5);
+        particles.burst(this.x, this.y, '#ffd54f', 28, 360, 5.5);
+        particles.dollarBurst(this.x, this.y, 18, '#00e676');
+        particles.addFloatingText(
+          this.x - 45,
+          this.y - 46,
+          `💥 ${this.preset.name} LIQUIDATED! +$${reward.toLocaleString()} 💥`,
+          '#00e676',
+          1.3
+        );
+
+        // Spawn 16 spinning cel-shaded armor debris pieces blasting outward!
+        const palette = [this.preset.body, this.preset.accent, this.preset.visor, '#ff3d5a', '#ffd54f'];
+        for (let i = 0; i < 16; i++) {
+          const ang = (i / 16) * Math.PI * 2 + (Math.random() - 0.5) * 0.35;
+          const spd = 190 + Math.random() * 290;
+          this.debris.push({
+            x: this.x + (Math.random() - 0.5) * 40,
+            y: this.y + (Math.random() - 0.5) * 40,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd - 120,
+            w: 10 + Math.random() * 14,
+            h: 8 + Math.random() * 12,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 18,
+            color: palette[i % palette.length],
+            life: 1.45,
+            maxLife: 1.45,
+          });
+        }
+      }
+    }
+
+    // Update expanding explosion fireballs
+    for (let i = this.flashRings.length - 1; i >= 0; i--) {
+      const f = this.flashRings[i];
+      f.life -= dt;
+      const p = 1 - Math.max(0, f.life / f.maxLife);
+      f.r = f.maxR * p;
+      if (f.life <= 0) this.flashRings.splice(i, 1);
+    }
+
+    // Update flying armor debris chunks
+    for (let i = this.debris.length - 1; i >= 0; i--) {
+      const d = this.debris[i];
+      d.life -= dt;
+      d.vy += 680 * dt;
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+      d.rot += d.vrot * dt;
+      if (d.life <= 0) this.debris.splice(i, 1);
+    }
+
+    if (this.explodeDetonated && this.debris.length === 0 && this.flashRings.length === 0) {
+      this.exploding = false;
+    }
   }
 
   update(dt, viewWidth, viewHeight, broker, worldSpeed, sound, particles) {
@@ -233,11 +331,35 @@ export class GiantBearBoss {
   }
 
   draw(ctx, time, viewWidth = 1280) {
-    if (!this.active) return;
+    if (!this.active && !this.exploding) return;
 
     const pset = this.preset;
     const isNarrow = viewWidth < 680;
     const bossScale = isNarrow ? 0.78 : 1.0;
+
+    // 0. Draw Flying Armor Debris Chunks & Explosion Fireballs (Stage 1-3!)
+    if (this.debris.length > 0) {
+      for (let i = 0; i < this.debris.length; i++) {
+        const d = this.debris[i];
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, d.life / d.maxLife);
+        ctx.translate(d.x, d.y);
+        ctx.rotate(d.rot);
+        ctx.fillStyle = d.color;
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(-d.w * 0.5, -d.h * 0.5, d.w, d.h, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    if (this.exploding && this.explodeDetonated) {
+      this._drawFlashRings(ctx);
+      return;
+    }
 
     // 1. Draw Boss Projectiles
     for (let i = 0; i < this.projectiles.length; i++) {
@@ -278,10 +400,16 @@ export class GiantBearBoss {
     }
 
     // 2. Draw Era-Specific Cel-Shaded Chapter Boss!
-    const bob = Math.sin(time * 5) * 7;
+    const bob = this.exploding ? 0 : Math.sin(time * 5) * 7;
+    const shakeX = this.exploding ? (Math.random() - 0.5) * 18 : 0;
+    const shakeY = this.exploding ? (Math.random() - 0.5) * 18 : 0;
+    const meltdownSpin = this.exploding ? Math.sin(this.explodeTimer * 22) * 0.28 : 0;
+    const swellScale = this.exploding ? bossScale * (1 + this.explodeTimer * 0.16) : bossScale;
+
     ctx.save();
-    ctx.translate(this.x, this.y + bob);
-    ctx.scale(bossScale, bossScale);
+    ctx.translate(this.x + shakeX, this.y + bob + shakeY);
+    ctx.rotate(meltdownSpin);
+    ctx.scale(swellScale, swellScale);
     ctx.lineJoin = 'round';
 
     // Telegraph laser warning lane
@@ -480,8 +608,24 @@ export class GiantBearBoss {
     ctx.fill();
     ctx.stroke();
 
-    // Glowing Visor Eyes (or Golden Monocle on Iron Bear!)
-    if (pset.id === 'iron_bear') {
+    // Glowing Visor Eyes (or Classic Dizzy "X X" Eyes during Meltdown Explosion!)
+    if (this.exploding) {
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 3.5;
+      for (const ex of [-28, -10]) {
+        ctx.beginPath();
+        ctx.moveTo(ex - 5, -20); ctx.lineTo(ex + 5, -10);
+        ctx.moveTo(ex + 5, -20); ctx.lineTo(ex - 5, -10);
+        ctx.stroke();
+      }
+      // Flashing white/gold overload pulse overlay across body
+      if (Math.floor(this.explodeTimer * 18) % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.beginPath();
+        ctx.roundRect(-52, -48, 104, 96, 20);
+        ctx.fill();
+      }
+    } else if (pset.id === 'iron_bear') {
       ctx.fillStyle = '#ffd54f';
       ctx.beginPath();
       ctx.arc(-26, -15, 11, 0, Math.PI * 2);
@@ -513,11 +657,26 @@ export class GiantBearBoss {
     ctx.stroke();
 
     // Name tag above boss
-    ctx.fillStyle = pset.accent;
+    ctx.fillStyle = this.exploding ? '#ffd54f' : pset.accent;
     ctx.font = '900 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText(pset.name, 0, pset.id === 'iron_bear' ? -92 : -66);
+    ctx.fillText(this.exploding ? '💥 MELTDOWN! 💥' : pset.name, 0, pset.id === 'iron_bear' ? -92 : -66);
 
     ctx.restore();
+    this._drawFlashRings(ctx);
+  }
+
+  _drawFlashRings(ctx) {
+    for (let i = 0; i < this.flashRings.length; i++) {
+      const f = this.flashRings[i];
+      const a = Math.max(0, f.life / f.maxLife);
+      ctx.save();
+      ctx.globalAlpha = a * 0.85;
+      ctx.fillStyle = f.color;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 }
