@@ -1,10 +1,10 @@
-import { SoundEngine } from './audio.js?v=20';
-import { GiantBearBoss } from './boss.js?v=20';
-import { Broker } from './broker.js?v=20';
-import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=20';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=20';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=20';
-import { ParticleSystem } from './particles.js?v=20';
+import { SoundEngine } from './audio.js?v=21';
+import { GiantBearBoss } from './boss.js?v=21';
+import { Broker } from './broker.js?v=21';
+import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=21';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=21';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=21';
+import { ParticleSystem } from './particles.js?v=21';
 
 const TUTORIAL_PAGES = [
   {
@@ -322,8 +322,8 @@ class CandleRunGame {
       card.style.setProperty('--inv-accent', inv.accent);
 
       const portrait = document.createElement('canvas');
-      portrait.width = 76;
-      portrait.height = 88;
+      portrait.width = 88;
+      portrait.height = 104;
       portrait.className = 'investor-canvas';
       renderInvestorPortrait(portrait, inv);
 
@@ -1147,8 +1147,8 @@ class CandleRunGame {
       slot.style.setProperty('--life-accent', inv.accent);
 
       const faceCanvas = document.createElement('canvas');
-      faceCanvas.width = 26;
-      faceCanvas.height = 26;
+      faceCanvas.width = 30;
+      faceCanvas.height = 30;
       faceCanvas.className = 'life-face-canvas';
       renderInvestorFaceIcon(faceCanvas, inv, alive);
 

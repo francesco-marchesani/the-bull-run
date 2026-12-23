@@ -1,6 +1,6 @@
 // Playable Wall Street Investor Protagonist (Cel-Shaded Art + Squash/Stretch Fluid Animations)
 
-import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=20';
+import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=21';
 
 export class Broker {
   constructor() {
@@ -275,7 +275,7 @@ export class Broker {
       time,
       dashing: this.dashTimer > 0,
       celebrating: this.celebrating,
-      scale: 1.04,
+      scale: 1.12,
     });
 
     ctx.restore();

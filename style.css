@@ -827,7 +827,7 @@ html, body {
 }
 
 .investor-carousel .investor-card {
-  flex: 0 0 124px;
+  flex: 0 0 134px;
   scroll-snap-align: start;
   padding: 10px 8px;
   gap: 5px;
