@@ -685,10 +685,68 @@ html, body {
   grid-template-columns: 1fr 1fr 1fr;
 }
 
-.mode-tabs.five-tabs {
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
+.mode-tabs.six-tabs {
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
 }
+
+.ach-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(14, 22, 38, 0.96);
+  border: 1.5px solid var(--amber);
+  border-radius: 10px;
+  padding: 8px 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.6), 0 0 22px rgba(255, 179, 0, 0.35);
+  animation: bannerPop 0.3s ease-out;
+  text-align: left;
+}
+
+.ach-toast-icon { font-size: 22px; }
+.ach-toast-kicker { font-family: var(--font-mono); font-size: 9px; font-weight: 800; color: var(--amber); letter-spacing: 0.12em; }
+.ach-toast-title { font-family: var(--font-mono); font-size: 13px; font-weight: 800; color: #fff; }
+
+.ach-summary {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  color: var(--amber);
+  margin-bottom: 8px;
+  letter-spacing: 0.1em;
+}
+
+.ach-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  max-height: 180px;
+  overflow-y: auto;
+  margin-bottom: 12px;
+  text-align: left;
+}
+
+.ach-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 7px 8px;
+  opacity: 0.62;
+}
+
+.ach-card.unlocked {
+  opacity: 1;
+  border-color: rgba(255, 179, 0, 0.55);
+  background: rgba(255, 179, 0, 0.09);
+}
+
+.ach-icon { font-size: 18px; flex-shrink: 0; }
+.ach-name { font-family: var(--font-mono); font-size: 10px; font-weight: 800; color: #fff; }
+.ach-desc { font-size: 9px; color: var(--text-muted); line-height: 1.25; }
+.ach-tier { font-family: var(--font-mono); font-size: 8px; font-weight: 800; color: var(--bull); margin-top: 2px; }
 
 .daily-card {
   background: linear-gradient(135deg, rgba(255, 213, 79, 0.1), rgba(0, 230, 118, 0.06));
@@ -1179,8 +1237,8 @@ html, body {
 
 @media (max-width: 760px) {
   .investor-grid, .investor-grid.five-cols { grid-template-columns: repeat(2, 1fr); }
-  .level-grid, .shop-grid { grid-template-columns: repeat(2, 1fr); }
-  .mode-tabs.five-tabs { grid-template-columns: repeat(3, 1fr); }
+  .level-grid, .shop-grid, .ach-grid { grid-template-columns: repeat(2, 1fr); }
+  .mode-tabs.six-tabs { grid-template-columns: repeat(3, 1fr); }
   .game-title { font-size: 30px; }
   .hud-card { min-width: 130px; padding: 6px 9px; }
   .hud-value { font-size: 18px; }

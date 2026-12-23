@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>THE BULL RUN — Wall Street Endless Sprint</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=7" />
+  <link rel="stylesheet" href="style.css?v=8" />
 </head>
 <body>
   <div id="app">
@@ -41,10 +41,6 @@
             <span id="hud-phase" class="phase-name">BULL MARKET</span>
             <span id="hud-day" class="hud-meta">DAY 1 · 1.0x SPD</span>
           </div>
-          <div id="mission-card" class="hud-card mission-card">
-            <span class="hud-label">🎯 LIVE MISSION</span>
-            <span id="hud-mission-text" class="mission-text">Collect 15 Dividends (0/15)</span>
-          </div>
         </div>
 
         <div class="hud-center">
@@ -62,6 +58,15 @@
             </div>
             <div class="level-progress-bg">
               <div id="level-progress-fill" class="level-progress-fill"></div>
+            </div>
+          </div>
+
+          <!-- Achievement Unlocked Toast -->
+          <div id="ach-toast" class="ach-toast hidden">
+            <span id="ach-toast-icon" class="ach-toast-icon">🏅</span>
+            <div>
+              <div class="ach-toast-kicker">ACHIEVEMENT UNLOCKED!</div>
+              <div id="ach-toast-title" class="ach-toast-title">First Trade (+$5,000)</div>
             </div>
           </div>
 
@@ -122,13 +127,14 @@
           <div class="section-label" id="investor-section-label">1. WALL STREET CAREER ROSTER (1 / 10 UNLOCKED)</div>
           <div id="investor-grid" class="investor-grid five-cols"></div>
 
-          <!-- Step 2: Choose Mode, Daily Run, Shop, or Leaderboard -->
-          <div class="section-label">2. MODE · DAILY CHALLENGE · UPGRADES · LEADERBOARD</div>
-          <div class="mode-tabs five-tabs">
-            <button id="tab-campaign" class="mode-tab active" type="button">📜 10 ERAS</button>
-            <button id="tab-daily" class="mode-tab" type="button">📅 DAILY RUN</button>
+          <!-- Step 2: Choose Mode, Daily Run, Shop, Achievements, or Leaderboard -->
+          <div class="section-label">2. MODE · DAILY · SHOP · ACHIEVEMENTS · RANKS</div>
+          <div class="mode-tabs six-tabs">
+            <button id="tab-campaign" class="mode-tab active" type="button">📜 ERAS</button>
+            <button id="tab-daily" class="mode-tab" type="button">📅 DAILY</button>
             <button id="tab-endless" class="mode-tab" type="button">♾️ ENDLESS</button>
             <button id="tab-shop" class="mode-tab" type="button">🏦 SHOP</button>
+            <button id="tab-achievements" class="mode-tab" type="button">🏅 BADGES</button>
             <button id="tab-leaderboard" class="mode-tab" type="button">🏆 RANKS</button>
           </div>
 
@@ -153,6 +159,12 @@
           <!-- Upgrade Shop Panel -->
           <div id="panel-shop" class="mode-panel hidden">
             <div id="shop-grid" class="shop-grid"></div>
+          </div>
+
+          <!-- Achievements Panel -->
+          <div id="panel-achievements" class="mode-panel hidden">
+            <div id="ach-summary" class="ach-summary">UNLOCKED: 0 / 12 ACHIEVEMENTS</div>
+            <div id="ach-grid" class="ach-grid"></div>
           </div>
 
           <!-- Endless Mode Info -->
@@ -298,6 +310,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=7"></script>
+  <script type="module" src="js/game.js?v=8"></script>
 </body>
 </html>

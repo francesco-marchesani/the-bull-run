@@ -9,11 +9,12 @@ A fast-paced, cel-shaded side-scrolling endless runner where you sprint across l
   3. **Quant** (*Algo Wizard* — `$75K`): +15% Dash & +10% Fever
   4. **Cathie** (*Disruptor* — `$200K`): +25% Dash & Bull Rush
   5. **Michael** (*Big Short* — `$500K`): +35% Wall Smash & +20% Bear
-  6. **Jordan** (*The Wolf* — `$1.1M`): Starts 2.0x Combo & +20% Gains
-  7. **Charlie** (*The Partner* — `$2.2M`): +25% Mission Bonus & +25% Yield
-  8. **Ray** (*All Weather* — `$4.0M`): Free Stop-Loss Shield & +15% Gains
-  9. **Jerome** (*The Printer* — `$6.5M`): +30% Fever & Starts w/ QE Magnet
+  6. **Mellody** (*Boardroom Boss* — `$900K`): +25% Yield & +15% Gains
+  7. **Charlie** (*The Partner* — `$1.8M`): +30% Close Call & +25% Yield
+  8. **Nancy** (*Capitol Alpha* — `$3.2M`): +35% Yield & +25% Fever Timing
+  9. **Ray** (*All Weather* — `$5.5M`): Free Stop-Loss Shield & +20% Gains
   10. **Warren** (*The Oracle* — `$10M`, ~4–5 hrs of play): +40% Yield, +30% Gains & Free Stop-Loss Shield!
+- **12 Achievements (`🏅 BADGES`)**: From quick early wins (*First Trade*, *Wall Breaker*) to legendary milestones (*Century Master*, *Oracle of Omaha*) with Vault cash rewards and live toast popups.
 - **10 Deterministic Historical Eras (1929–2025)** with authentic chart patterns, 3-Star ratings (`★ ★ ★`), and a triumphant **Wall Street Castle (`WALL ST`)** finale with flag-raising, fireworks, and Closing Bell fanfare.
 - **Daily Market Challenge**: Global deterministic seed (`YYYY-MM-DD`) so everyone runs the same chart each day.
 - **Endless Mode**: Dynamic shifting regimes (*Bull Market*, *High Volatility*, *Earnings Season*, *Flash Crash*, *Bear Market*).

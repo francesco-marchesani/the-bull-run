@@ -142,30 +142,30 @@ export const INVESTORS = [
     casual: true,
   },
   {
-    id: 'wolf',
-    name: 'Jordan',
-    title: 'The Wolf',
-    perkLabel: 'Starts 2.0x Combo & +20% Gains',
-    accent: '#ff9100',
-    cost: 1100000,
+    id: 'mellody',
+    name: 'Mellody',
+    title: 'Boardroom Boss',
+    perkLabel: '+25% Yield & +15% Gains',
+    accent: '#f472b6',
+    cost: 900000,
     palette: {
-      hair: '#784824',
-      hairShadow: '#4a2b12',
-      skin: '#f5c6a0',
-      skinShadow: '#d69c72',
-      jacket: '#1e3a5f',
-      jacketShadow: '#12243d',
-      shirt: '#f8fafc',
-      tie: '#ff9100',          // power tie
-      pants: '#152a45',
-      shoe: '#0a0e17',
+      hair: '#1c1917',
+      hairShadow: '#0c0a09',
+      skin: '#8d5524',
+      skinShadow: '#6b3e18',
+      jacket: '#f8fafc',       // crisp ivory executive blazer!
+      jacketShadow: '#cbd5e1',
+      shirt: '#f472b6',
+      tie: '#f472b6',
+      pants: '#1e293b',
+      shoe: '#0f172a',
       glasses: '#ffd54f',
-      prop: '#ffd54f',         // Golden megaphone!
+      prop: '#ffd54f',         // executive gold portfolio tablet!
     },
-    hairStyle: 'dalio',
+    hairStyle: 'wood',         // flowing dark executive waves + gold earring!
     hasGlasses: false,
     glassesStyle: null,
-    hasTie: true,
+    hasTie: false,
     hasStubble: false,
     casual: false,
   },
@@ -173,22 +173,22 @@ export const INVESTORS = [
     id: 'charlie',
     name: 'Charlie',
     title: 'The Partner',
-    perkLabel: '+25% Mission Bonus & +25% Yield',
+    perkLabel: '+30% Close Call & +25% Yield',
     accent: '#a78bfa',
-    cost: 2200000,
+    cost: 1800000,
     palette: {
       hair: '#e2e8f0',
       hairShadow: '#94a3b8',
       skin: '#f5cbb0',
       skinShadow: '#d69f7d',
-      jacket: '#374151',       // classic charcoal suit
+      jacket: '#374151',
       jacketShadow: '#1f2937',
       shirt: '#f8fafc',
-      tie: '#3b82f6',          // navy-blue silk tie
+      tie: '#3b82f6',
       pants: '#1f2937',
       shoe: '#0b0f18',
-      glasses: '#78350f',      // iconic thick tortoiseshell frames!
-      prop: '#6366f1',         // Mental Models hardcover book!
+      glasses: '#78350f',
+      prop: '#6366f1',
     },
     hairStyle: 'buffett',
     hasGlasses: true,
@@ -198,12 +198,40 @@ export const INVESTORS = [
     casual: false,
   },
   {
+    id: 'nancy',
+    name: 'Nancy',
+    title: 'Capitol Alpha',
+    perkLabel: '+35% Yield & +25% Fever Timing',
+    accent: '#34d399',
+    cost: 3200000,
+    palette: {
+      hair: '#5c3a21',         // polished chestnut bob!
+      hairShadow: '#361f10',
+      skin: '#f7d1b4',
+      skinShadow: '#d9a480',
+      jacket: '#f1f5f9',       // iconic crisp white Capitol blazer!
+      jacketShadow: '#cbd5e1',
+      shirt: '#ffffff',
+      tie: '#f8fafc',
+      pants: '#e2e8f0',
+      shoe: '#1e293b',
+      glasses: '#34d399',
+      prop: '#00e676',         // glowing green NVDA Call Options sheet!
+    },
+    hairStyle: 'bob',          // tailored sleek bob + pearl necklace!
+    hasGlasses: false,
+    glassesStyle: null,
+    hasTie: false,
+    hasStubble: false,
+    casual: false,
+  },
+  {
     id: 'dalio',
     name: 'Ray',
     title: 'All Weather',
-    perkLabel: 'Free Stop-Loss Shield & +15% Gains',
+    perkLabel: 'Free Stop-Loss Shield & +20% Gains',
     accent: '#00d4ff',
-    cost: 4000000,
+    cost: 5500000,
     palette: {
       hair: '#cbd5e1',
       hairShadow: '#7e8fa6',
@@ -216,40 +244,12 @@ export const INVESTORS = [
       pants: '#161e2b',
       shoe: '#0b0f18',
       glasses: '#cbd5e1',
-      prop: '#f59e0b',         // Principles book!
+      prop: '#f59e0b',
     },
     hairStyle: 'dalio',
     hasGlasses: false,
     glassesStyle: null,
     hasTie: false,
-    hasStubble: false,
-    casual: false,
-  },
-  {
-    id: 'powell',
-    name: 'Jerome',
-    title: 'The Printer',
-    perkLabel: '+30% Fever & Starts w/ QE Magnet',
-    accent: '#ffd54f',
-    cost: 6500000,
-    palette: {
-      hair: '#e2e8f0',
-      hairShadow: '#94a3b8',
-      skin: '#f4c7a4',
-      skinShadow: '#d49d76',
-      jacket: '#1b263b',
-      jacketShadow: '#0f172a',
-      shirt: '#ffffff',
-      tie: '#9333ea',          // signature purple Fed tie!
-      pants: '#162033',
-      shoe: '#0a0e17',
-      glasses: '#94a3b8',
-      prop: '#00e676',         // Fed Money Printer!
-    },
-    hairStyle: 'dalio',
-    hasGlasses: true,
-    glassesStyle: 'round_gold',
-    hasTie: true,
     hasStubble: false,
     casual: false,
   },
@@ -390,6 +390,23 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
       ctx.fillStyle = '#fde047';
       ctx.beginPath();
       ctx.arc(1.5, -41, 2.1, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (investor.id === 'nancy') {
+      // Iconic Capitol pearl necklace!
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1;
+      for (const px of [-2.5, 0.5, 3.5]) {
+        ctx.beginPath();
+        ctx.arc(px, -43.5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (investor.id === 'mellody') {
+      // Gold executive brooch pin
+      ctx.fillStyle = '#ffd54f';
+      ctx.beginPath();
+      ctx.arc(-5, -39, 2.2, 0, Math.PI * 2);
       ctx.fill();
     } else if (investor.id === 'intern') {
       // Intern ID lanyard badge!
@@ -758,6 +775,22 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.moveTo(4, -11);
     ctx.quadraticCurveTo(-3, -12, -10, -8);
     ctx.stroke();
+  } else if (investor.hairStyle === 'bob') {
+    // Nancy: Polished chin-length bob + pearl earring!
+    ctx.beginPath();
+    ctx.moveTo(9.5, -5.5);
+    ctx.quadraticCurveTo(10.5, -13.5, 1.5, -14.5 + hairBounce * 0.3);
+    ctx.quadraticCurveTo(-9.5, -15, -13.5, -5);
+    ctx.quadraticCurveTo(-14, 4, -8, 7 + wind * 0.3);
+    ctx.quadraticCurveTo(-5, 5, -5, -1);
+    ctx.quadraticCurveTo(-2, -6, 9.5, -5.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-4.5, 3.8, 1.8, 0, Math.PI * 2);
+    ctx.fill();
   } else if (investor.hairStyle === 'wood') {
     ctx.beginPath();
     ctx.moveTo(10, -4.5);

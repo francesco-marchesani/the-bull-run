@@ -1,9 +1,9 @@
-import { SoundEngine } from './audio.js?v=7';
-import { Broker } from './broker.js?v=7';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=7';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=7';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=7';
-import { ParticleSystem } from './particles.js?v=7';
+import { SoundEngine } from './audio.js?v=8';
+import { Broker } from './broker.js?v=8';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=8';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=8';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=8';
+import { ParticleSystem } from './particles.js?v=8';
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
 const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';
@@ -16,6 +16,7 @@ const STORAGE_UPGRADES_KEY = 'bull_run_upgrades_v1';
 const STORAGE_UNLOCKED_KEY = 'bull_run_unlocked_v2';
 const STORAGE_DAILY_KEY = 'bull_run_daily_v1';
 const STORAGE_ONBOARD_KEY = 'bull_run_onboarded_v1';
+const STORAGE_ACH_KEY = 'bull_run_achievements_v1';
 
 const SHOP_UPGRADES = [
   { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+15% dividend & alpha value', baseCost: 15000, maxLvl: 5 },
@@ -25,12 +26,19 @@ const SHOP_UPGRADES = [
   { id: 'fever', icon: '🚀', name: 'Fever Surge', desc: '+15% faster Fever charge', baseCost: 18000, maxLvl: 5 },
 ];
 
-const MISSION_TEMPLATES = [
-  { id: 'coins', label: (g) => `Collect ${g} Dividends`, goal: 15, reward: 2500 },
-  { id: 'smash', label: (g) => `Smash ${g} Obstacles`, goal: 2, reward: 3000 },
-  { id: 'combo', label: (g) => `Hit ${g}.0x Multiplier`, goal: 3, reward: 2500 },
-  { id: 'fever', label: () => `Trigger TO THE MOON Fever`, goal: 1, reward: 4000 },
-  { id: 'dist', label: (g) => `Sprint ${g}m in One Run`, goal: 300, reward: 3500 },
+const ACHIEVEMENTS = [
+  { id: 'first_trade', icon: '💵', name: 'First Trade', desc: 'Collect 10 Dividends in a run', tier: 'EASY', reward: 5000 },
+  { id: 'wall_breaker', icon: '🧱', name: 'Wall Breaker', desc: 'Smash 3 obstacles in a run', tier: 'EASY', reward: 8000 },
+  { id: 'close_shave', icon: '⚡', name: 'Close Shave', desc: 'Score 3 Close Calls in a run', tier: 'EASY', reward: 10000 },
+  { id: 'to_the_moon', icon: '🚀', name: 'To The Moon!', desc: 'Trigger TO THE MOON Fever', tier: 'EASY', reward: 12000 },
+  { id: 'history_maker', icon: '🏰', name: 'History Maker', desc: 'Clear any Historical Era', tier: 'MEDIUM', reward: 20000 },
+  { id: 'flawless_era', icon: '⭐', name: 'Flawless Trader', desc: 'Earn 3 Stars on any Era', tier: 'MEDIUM', reward: 35000 },
+  { id: 'daily_grinder', icon: '📅', name: 'Daily Grinder', desc: 'Clear a Daily Market Challenge', tier: 'MEDIUM', reward: 40000 },
+  { id: 'six_figures', icon: '💼', name: 'Six-Figure Run', desc: 'Hit $100,000 in a single run', tier: 'MEDIUM', reward: 50000 },
+  { id: 'fund_manager', icon: '👔', name: 'Fund Manager', desc: 'Unlock 5 Investors', tier: 'HARD', reward: 100000 },
+  { id: 'millionaire', icon: '💎', name: 'Millionaire Sprint', desc: 'Hit $1,000,000 in a single run', tier: 'HARD', reward: 250000 },
+  { id: 'century_master', icon: '👑', name: 'Century Master', desc: 'Clear all 10 Historical Eras', tier: 'LEGEND', reward: 500000 },
+  { id: 'oracle_omaha', icon: '🐂', name: 'Oracle of Omaha', desc: 'Unlock Warren ($10M)', tier: 'LEGEND', reward: 1000000 },
 ];
 
 const DEFAULT_TICKERS = [
@@ -68,9 +76,12 @@ class CandleRunGame {
     this.vault = Number(localStorage.getItem(STORAGE_VAULT_KEY) || 0);
     this.upgrades = JSON.parse(localStorage.getItem(STORAGE_UPGRADES_KEY) || '{"yield":0,"magnet":0,"bull":0,"dash":0,"fever":0}');
     this.unlockedInvestors = new Set(JSON.parse(localStorage.getItem(STORAGE_UNLOCKED_KEY) || '["intern"]'));
+    this.unlockedAch = new Set(JSON.parse(localStorage.getItem(STORAGE_ACH_KEY) || '[]'));
     this.dailyRecord = JSON.parse(localStorage.getItem(STORAGE_DAILY_KEY) || '{}');
     this.hasOnboarded = localStorage.getItem(STORAGE_ONBOARD_KEY) === '1';
     this.onboardTimer = 0;
+    this.achToastTimer = 0;
+    this.closeCallsInRun = 0;
 
     if (!this.unlockedInvestors.has(this.selectedInvestorId)) {
       this.selectedInvestorId = 'intern';
@@ -90,7 +101,9 @@ class CandleRunGame {
     this.elFeverCard = document.getElementById('fever-card');
     this.elFeverFill = document.getElementById('fever-bar-fill');
     this.elFeverPct = document.getElementById('hud-fever-pct');
-    this.elMissionText = document.getElementById('hud-mission-text');
+    this.elAchToast = document.getElementById('ach-toast');
+    this.elAchToastIcon = document.getElementById('ach-toast-icon');
+    this.elAchToastTitle = document.getElementById('ach-toast-title');
     this.elVictoryStars = document.getElementById('victory-stars');
     this.elPowerups = document.getElementById('active-powerups');
     this.elPhaseBanner = document.getElementById('phase-banner');
@@ -141,8 +154,6 @@ class CandleRunGame {
     this.fever = 0;      // 0..100
     this.feverTimer = 0; // > 0 when TO THE MOON FEVER is active!
     this.hurtVignette = 0;
-    this.missionIdx = 0;
-    this.missionProgress = 0;
     this.celebrateTimer = 0;
     this.fireworkTimer = 0;
     this.score = 0;
@@ -179,6 +190,7 @@ class CandleRunGame {
     this._buildLevelSelector();
     this._renderShop();
     this._renderDailyCard();
+    this._renderAchievements();
     this._renderLeaderboard();
     this._syncVaultDisplay();
     this._bindEvents();
@@ -269,6 +281,8 @@ class CandleRunGame {
             this._syncVaultDisplay();
             this._buildInvestorSelector();
             this._renderShop();
+            if (this.unlockedInvestors.size >= 5) this._unlockAchievement('fund_manager');
+            if (inv.id === 'buffett') this._unlockAchievement('oracle_omaha');
           } else {
             this.sound.hurt();
           }
@@ -492,8 +506,56 @@ class CandleRunGame {
     }
   }
 
+  _unlockAchievement(achId) {
+    if (this.unlockedAch.has(achId)) return;
+    const def = ACHIEVEMENTS.find((a) => a.id === achId);
+    if (!def) return;
+
+    this.unlockedAch.add(achId);
+    localStorage.setItem(STORAGE_ACH_KEY, JSON.stringify([...this.unlockedAch]));
+
+    this.vault += def.reward;
+    localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
+    this._syncVaultDisplay();
+    this._renderAchievements();
+    this.sound.alphaGem();
+
+    if (this.elAchToast && this.elAchToastIcon && this.elAchToastTitle) {
+      this.elAchToastIcon.textContent = def.icon;
+      this.elAchToastTitle.textContent = `${def.name} (+${this._formatCompactMoney(def.reward)})`;
+      this.elAchToast.classList.remove('hidden');
+      this.achToastTimer = 3.4;
+    }
+  }
+
+  _renderAchievements() {
+    const grid = document.getElementById('ach-grid');
+    const summary = document.getElementById('ach-summary');
+    if (!grid) return;
+
+    if (summary) {
+      summary.textContent = `UNLOCKED: ${this.unlockedAch.size} / ${ACHIEVEMENTS.length} ACHIEVEMENTS`;
+    }
+
+    grid.innerHTML = '';
+    for (const a of ACHIEVEMENTS) {
+      const done = this.unlockedAch.has(a.id);
+      const card = document.createElement('div');
+      card.className = `ach-card${done ? ' unlocked' : ''}`;
+      card.innerHTML = `
+        <div class="ach-icon">${done ? a.icon : '🔒'}</div>
+        <div>
+          <div class="ach-name">${a.name}</div>
+          <div class="ach-desc">${a.desc}</div>
+          <div class="ach-tier">${done ? '✓ UNLOCKED' : `${a.tier} · +${this._formatCompactMoney(a.reward)}`}</div>
+        </div>
+      `;
+      grid.appendChild(card);
+    }
+  }
+
   _syncModeUI() {
-    const tabs = ['campaign', 'daily', 'endless', 'shop', 'leaderboard'];
+    const tabs = ['campaign', 'daily', 'endless', 'shop', 'achievements', 'leaderboard'];
     for (const t of tabs) {
       const tabEl = document.getElementById(`tab-${t}`);
       const panelEl = document.getElementById(`panel-${t}`);
@@ -534,6 +596,11 @@ class CandleRunGame {
     document.getElementById('tab-shop').addEventListener('click', () => {
       this.selectedTab = 'shop';
       this._renderShop();
+      this._syncModeUI();
+    });
+    document.getElementById('tab-achievements').addEventListener('click', () => {
+      this.selectedTab = 'achievements';
+      this._renderAchievements();
       this._syncModeUI();
     });
     document.getElementById('tab-leaderboard').addEventListener('click', () => {
@@ -729,6 +796,7 @@ class CandleRunGame {
     this._buildLevelSelector();
     this._renderShop();
     this._renderDailyCard();
+    this._renderAchievements();
     this._renderLeaderboard();
     this._syncVaultDisplay();
     this._syncModeUI();
@@ -758,16 +826,14 @@ class CandleRunGame {
     this.fever = 0;
     this.feverTimer = 0;
     this.hurtVignette = 0;
-    this.missionIdx = 0;
-    this.missionProgress = 0;
+    this.closeCallsInRun = 0;
     this.celebrateTimer = 0;
     this.fireworkTimer = 0;
     this.distance = 0;
     this.dividendsCollected = 0;
     this.wallsSmashed = 0;
-    // Jordan ("The Wolf") starts with 2.0x Combo!
-    this.combo = investor.id === 'wolf' ? 2.0 : 1;
-    this.comboTimer = investor.id === 'wolf' ? 6.0 : 0;
+    this.combo = 1;
+    this.comboTimer = 0;
 
     // Zero-text interactive onboarding prompts on first run
     this.onboardTimer = !this.hasOnboarded ? 9.5 : 0;
@@ -786,12 +852,11 @@ class CandleRunGame {
     this.shakeTimer = 0;
     this.hitstopTimer = 0;
 
-    // Passive starting power-ups: Ray Dalio & Warren = Stop-Loss Shield, Jerome Powell = QE Magnet!
-    const magnetDur = 8.5 + (this.upgrades.magnet || 0) * 1.5;
+    // Passive starting power-ups: Ray Dalio & Warren = Stop-Loss Shield!
     this.activePowerups = {
       bull: 0,
       shield: investor.id === 'dalio' || investor.id === 'buffett' ? 999 : 0,
-      magnet: investor.id === 'powell' ? magnetDur : 0,
+      magnet: 0,
       diamond: 0,
       coffee: 0,
     };
@@ -910,8 +975,8 @@ class CandleRunGame {
     const invId = this.broker.investor.id;
     let invMult = 1.0;
     if (invId === 'intern') invMult = 1.05;
-    else if (invId === 'wolf') invMult = 1.2;
-    else if (invId === 'dalio') invMult = 1.15;
+    else if (invId === 'mellody') invMult = 1.15;
+    else if (invId === 'dalio') invMult = 1.2;
     else if (invId === 'buffett') invMult = 1.3;
     else if (invId === 'burry' && (phase.isDanger || (this.activeLevel && this.activeLevel.trendPattern.includes('crash')))) {
       invMult = 1.2;
@@ -924,7 +989,7 @@ class CandleRunGame {
     if (this.feverTimer > 0) return;
     const feverUpgradeMult = 1 + (this.upgrades.fever || 0) * 0.15;
     const invId = this.broker.investor.id;
-    const invFeverMult = invId === 'powell' ? 1.3 : invId === 'quant' ? 1.1 : 1.0;
+    const invFeverMult = invId === 'nancy' ? 1.25 : invId === 'quant' ? 1.1 : 1.0;
     this.fever = Math.min(100, this.fever + amount * feverUpgradeMult * invFeverMult);
     if (this.fever >= 100) {
       this.fever = 100;
@@ -935,29 +1000,7 @@ class CandleRunGame {
       this.particles.shockwave(this.broker.x, this.broker.y - 28, '#ffd54f', 75);
       this.particles.dollarBurst(this.broker.x, this.broker.y - 36, 14, '#ffd54f');
       this.particles.addFloatingText(this.width * 0.5, this.height * 0.28, '🚀 TO THE MOON FEVER! 2x', '#ffd54f', 1.4);
-      this._advanceMission('fever', 1);
-    }
-  }
-
-  _advanceMission(type, amount = 1, absoluteVal = null) {
-    const m = MISSION_TEMPLATES[this.missionIdx % MISSION_TEMPLATES.length];
-    if (m.id !== type) return;
-    this.missionProgress = absoluteVal !== null ? Math.max(this.missionProgress, absoluteVal) : this.missionProgress + amount;
-    if (this.missionProgress >= m.goal) {
-      const charlieMult = this.broker.investor.id === 'charlie' ? 1.25 : 1.0;
-      const payout = Math.round(m.reward * charlieMult);
-      this.score += payout;
-      this.sound.alphaGem();
-      this.particles.dollarBurst(this.broker.x, this.broker.y - 45, 10, '#ffd54f');
-      this.particles.addFloatingText(
-        this.width * 0.5,
-        this.height * 0.35,
-        `🎯 MISSION CLEAR! +$${payout.toLocaleString()}`,
-        '#ffe082',
-        1.25
-      );
-      this.missionIdx++;
-      this.missionProgress = 0;
+      this._unlockAchievement('to_the_moon');
     }
   }
 
@@ -1034,6 +1077,13 @@ class CandleRunGame {
       }
     }
 
+    if (this.achToastTimer > 0) {
+      this.achToastTimer -= dt;
+      if (this.achToastTimer <= 0 && this.elAchToast) {
+        this.elAchToast.classList.add('hidden');
+      }
+    }
+
     // Combo decay
     if (this.comboTimer > 0) {
       this.comboTimer -= dt;
@@ -1095,8 +1145,8 @@ class CandleRunGame {
     const stepMeters = (this.currentSpeed * dt) / 28;
     this.distance += stepMeters;
     this.score += stepMeters * 18 * this._getTotalMultiplier();
-    this._advanceMission('dist', 0, Math.floor(this.distance));
-    this._advanceMission('combo', 0, Math.floor(this._getTotalMultiplier()));
+    if (this.score >= 100000) this._unlockAchievement('six_figures');
+    if (this.score >= 1000000) this._unlockAchievement('millionaire');
 
     // Check if the player reached the Grand Wall Street Castle Flagpole!
     if (this.activeLevel) {
@@ -1193,10 +1243,10 @@ class CandleRunGame {
     const invYieldMult =
       invId === 'buffett'
         ? 1.4
-        : invId === 'charlie'
+        : invId === 'nancy'
+        ? 1.35
+        : invId === 'charlie' || invId === 'mellody'
         ? 1.25
-        : invId === 'powell'
-        ? 1.2
         : invId === 'retail'
         ? 1.1
         : 1.0;
@@ -1225,7 +1275,6 @@ class CandleRunGame {
           const payout = Math.round(500 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
           this._addFever(18);
-          this._advanceMission('coins', 3);
           this.sound.alphaGem();
           this.particles.burst(c.x, c.y, '#00d4ff', 14, 210, 4);
           this.particles.addFloatingText(c.x, c.y - 12, `+$${payout} α`, '#00d4ff', 1.15);
@@ -1233,11 +1282,11 @@ class CandleRunGame {
           const payout = Math.round(100 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
           this._addFever(6);
-          this._advanceMission('coins', 1);
           this.sound.coin(Math.round(this.combo * 2));
           this.particles.dollarBurst(c.x, c.y, 4, '#ffc107');
           this.particles.addFloatingText(c.x, c.y - 10, `+$${payout}`, '#ffd54f', 0.85);
         }
+        if (this.dividendsCollected >= 10) this._unlockAchievement('first_trade');
       }
     }
   }
@@ -1282,8 +1331,11 @@ class CandleRunGame {
         const vertClose = Math.abs((hb.y + hb.h * 0.5) - (o.y + o.h * 0.5)) < 85;
         if (vertClose) {
           o.nearMissed = true;
-          const retailMult = this.broker.investor.id === 'retail' ? 1.1 : 1.0;
-          const bonus = Math.round(250 * this._getTotalMultiplier() * retailMult);
+          this.closeCallsInRun++;
+          if (this.closeCallsInRun >= 3) this._unlockAchievement('close_shave');
+          const invId = this.broker.investor.id;
+          const ccMult = invId === 'charlie' ? 1.3 : invId === 'retail' ? 1.1 : 1.0;
+          const bonus = Math.round(250 * this._getTotalMultiplier() * ccMult);
           this.score += bonus;
           this._addFever(12);
           this.sound.closeCall();
@@ -1296,10 +1348,10 @@ class CandleRunGame {
       if (smashing) {
         o.smashed = true;
         this.wallsSmashed++;
+        if (this.wallsSmashed >= 3) this._unlockAchievement('wall_breaker');
         const bonus = Math.round(450 * this._getTotalMultiplier() * burrySmashMult);
         this.score += bonus;
         this._addFever(14);
-        this._advanceMission('smash', 1);
         this.sound.smash();
         this._triggerShake(10, 0.22);
         this.hitstopTimer = 0.032;
@@ -1482,12 +1534,16 @@ class CandleRunGame {
       };
       localStorage.setItem(STORAGE_DAILY_KEY, JSON.stringify(this.dailyRecord));
       this._renderDailyCard();
+      this._unlockAchievement('daily_grinder');
     } else {
       this.completedLevels.add(lvl.id);
       localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify([...this.completedLevels]));
       this.levelStars[lvl.id] = Math.max(this.levelStars[lvl.id] || 0, earnedStars);
       localStorage.setItem(STORAGE_STARS_KEY, JSON.stringify(this.levelStars));
       this._recordLevelScore(lvl.id, this.score, this.broker.investor.id);
+      this._unlockAchievement('history_maker');
+      if (earnedStars >= 3) this._unlockAchievement('flawless_era');
+      if (this.completedLevels.size >= HISTORICAL_LEVELS.length) this._unlockAchievement('century_master');
     }
 
     if (this.elVictoryStars) {
@@ -1598,11 +1654,6 @@ class CandleRunGame {
       this.elFeverFill.style.width = `${fpct}%`;
       this.elFeverPct.textContent = this.feverTimer > 0 ? 'MAX!' : `${fpct}%`;
       if (this.elFeverCard) this.elFeverCard.classList.toggle('active', this.feverTimer > 0);
-    }
-
-    if (this.elMissionText) {
-      const m = MISSION_TEMPLATES[this.missionIdx % MISSION_TEMPLATES.length];
-      this.elMissionText.textContent = `${m.label(m.goal)} (${Math.min(m.goal, this.missionProgress)}/${m.goal})`;
     }
 
     const pills = [];
