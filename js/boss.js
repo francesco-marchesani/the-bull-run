@@ -1,6 +1,99 @@
-// Giant Wall Street Bear Boss — Final 15-20s Gauntlet before the Wall Street Castle!
+// 5 Distinct Era-Themed Wall Street Chapter Bosses — Cel-Shaded Final Gauntlet before Wall Street Castle!
 
 const INK = '#070c17';
+
+export const BOSS_PRESETS = {
+  iron_bear: {
+    id: 'iron_bear',
+    name: 'IRON BEAR 1929',
+    subtitle: 'Art Deco Automaton — Jump CRASH Barrels & Slide TICKER Swipes!',
+    body: '#5d4037',
+    highlight: '#8d6e63',
+    ear: '#a1887f',
+    snout: '#d7ccc8',
+    visor: '#ffd54f',
+    accent: '#f5b041',
+    flame: '#ffb74d',
+    lowTag: 'CRASH',
+    highTag: 'TICKER ↓',
+    telegraphTime: 0.78,
+    cooldown: 2.25,
+    speedMult: 1.24,
+    reward: 5000,
+  },
+  algo_bear: {
+    id: 'algo_bear',
+    name: 'BLACK MONDAY ALGO',
+    subtitle: '1987 CRT Mainframe — Dodge PROGRAM SELL & MARGIN Beams!',
+    body: '#263238',
+    highlight: '#37474f',
+    ear: '#ff7043',
+    snout: '#455a64',
+    visor: '#ff3d5a',
+    accent: '#ff7043',
+    flame: '#ff6d00',
+    lowTag: 'ALGO',
+    highTag: 'MARGIN ↓',
+    telegraphTime: 0.70,
+    cooldown: 2.05,
+    speedMult: 1.32,
+    reward: 7500,
+  },
+  subprime_bear: {
+    id: 'subprime_bear',
+    name: 'SUBPRIME LEVIATHAN',
+    subtitle: '2008 Toxic CDO Titan — Dodge CDO Bombs & BAILOUT Swipes!',
+    body: '#16324f',
+    highlight: '#244e78',
+    ear: '#00d4ff',
+    snout: '#3b6d96',
+    visor: '#00e5ff',
+    accent: '#00d4ff',
+    flame: '#00b0ff',
+    lowTag: 'CDO',
+    highTag: 'BAILOUT ↓',
+    telegraphTime: 0.65,
+    cooldown: 1.90,
+    speedMult: 1.38,
+    reward: 10000,
+  },
+  overlord_bear: {
+    id: 'overlord_bear',
+    name: 'HEDGE FUND OVERLORD',
+    subtitle: '2021 Short-Squeeze Mecha — Dodge NAKED SHORTS & BUY HALTS!',
+    body: '#2e1045',
+    highlight: '#4c1d73',
+    ear: '#d946ef',
+    snout: '#6b21a8',
+    visor: '#ff1744',
+    accent: '#c084fc',
+    flame: '#e879f9',
+    lowTag: 'SHORT',
+    highTag: 'HALT ↓',
+    telegraphTime: 0.60,
+    cooldown: 1.75,
+    speedMult: 1.44,
+    reward: 15000,
+  },
+  singularity_bear: {
+    id: 'singularity_bear',
+    name: 'SINGULARITY APEX BEAR',
+    subtitle: 'FINAL BOSS — Quantum AI Gauntlet! Master Jump & Slide!',
+    body: '#092420',
+    highlight: '#11443c',
+    ear: '#00e676',
+    snout: '#195c51',
+    visor: '#00e676',
+    accent: '#ffd54f',
+    flame: '#00e676',
+    lowTag: 'QUANT',
+    highTag: 'AI SWIPE ↓',
+    telegraphTime: 0.56,
+    cooldown: 1.58,
+    speedMult: 1.50,
+    reward: 25000,
+  },
+};
 
 export class GiantBearBoss {
   constructor() {
@@ -10,6 +103,7 @@ export class GiantBearBoss {
   reset() {
     this.active = false;
     this.defeated = false;
+    this.preset = BOSS_PRESETS.iron_bear;
     this.x = 1400;
     this.y = 260;
     this.targetX = 900;
@@ -19,71 +113,85 @@ export class GiantBearBoss {
     this.telegraphType = null; // 'low_bomb' | 'high_beam'
     this.projectiles = [];
     this.roarFlash = 0;
+    this.attackCount = 0;
   }
 
-  activate(viewWidth, viewHeight) {
+  activate(viewWidth, viewHeight, bossId = 'iron_bear') {
     if (this.active || this.defeated) return false;
+    this.preset = BOSS_PRESETS[bossId] || BOSS_PRESETS.iron_bear;
     this.active = true;
     this.enterProgress = 0;
     this.x = viewWidth + 140;
-    this.targetX = Math.max(viewWidth - 175, viewWidth * 0.72);
+    this.targetX = Math.max(viewWidth - 170, viewWidth * 0.72);
     this.y = viewHeight * 0.40;
-    this.attackCooldown = 1.8;
+    this.attackCooldown = 1.6;
     this.telegraphTimer = 0;
     this.telegraphType = null;
     this.projectiles = [];
+    this.attackCount = 0;
     return true;
   }
 
   defeat(particles, sound) {
-    if (!this.active) return false;
+    if (!this.active) return 0;
+    const reward = this.preset.reward || 5000;
     this.active = false;
     this.defeated = true;
     this.projectiles = [];
     sound.smash();
-    particles.shockwave(this.x, this.y, '#ff3d5a', 95);
+    particles.shockwave(this.x, this.y, this.preset.accent, 105);
     particles.burst(this.x, this.y, '#ff3d5a', 28, 340, 6);
-    particles.dollarBurst(this.x, this.y, 12, '#00e676');
-    particles.addFloatingText(this.x - 40, this.y - 40, '🐻 BEAR LIQUIDATED! +$5,000', '#00e676', 1.3);
-    return true;
+    particles.dollarBurst(this.x, this.y, 14, '#00e676');
+    particles.addFloatingText(
+      this.x - 45,
+      this.y - 42,
+      `🐻 ${this.preset.name} LIQUIDATED! +$${reward.toLocaleString()}`,
+      '#00e676',
+      1.25
+    );
+    return reward;
   }
 
   update(dt, viewWidth, viewHeight, broker, worldSpeed, sound, particles) {
     if (!this.active) return;
 
-    this.targetX = Math.max(viewWidth - 170, viewWidth * 0.72);
-    this.enterProgress = Math.min(1, this.enterProgress + dt * 1.4);
+    const isNarrow = viewWidth < 680;
+    this.targetX = isNarrow ? viewWidth - 88 : Math.max(viewWidth - 170, viewWidth * 0.72);
+    this.enterProgress = Math.min(1, this.enterProgress + dt * 1.45);
     this.x += (this.targetX - this.x) * Math.min(1, dt * 4.5);
 
-    const desiredY = Math.max(135, Math.min(viewHeight * 0.56, broker.y - 95));
-    this.y += (desiredY - this.y) * Math.min(1, dt * 2.5);
+    const desiredY = Math.max(130, Math.min(viewHeight * 0.54, broker.y - 92));
+    this.y += (desiredY - this.y) * Math.min(1, dt * 2.6);
 
     if (this.roarFlash > 0) this.roarFlash = Math.max(0, this.roarFlash - dt * 2.5);
 
-    // Attack cycle: telegraph 0.65s -> launch readable projectile!
     if (this.telegraphTimer > 0) {
       this.telegraphTimer -= dt;
       if (this.telegraphTimer <= 0) {
         this._fireAttack(broker, worldSpeed, sound);
         this.telegraphType = null;
-        this.attackCooldown = 1.95;
+        this.attackCooldown = this.preset.cooldown;
       }
     } else if (this.enterProgress >= 0.85) {
       this.attackCooldown -= dt;
       if (this.attackCooldown <= 0) {
-        this.telegraphType = Math.random() < 0.55 ? 'low_bomb' : 'high_beam';
-        this.telegraphTimer = 0.65;
+        this.attackCount++;
+        // Deterministic alternating variety so players can read & rhythm-dodge!
+        this.telegraphType = this.attackCount % 2 === 1 ? 'low_bomb' : 'high_beam';
+        if (Math.random() < 0.25) {
+          this.telegraphType = this.telegraphType === 'low_bomb' ? 'high_beam' : 'low_bomb';
+        }
+        this.telegraphTimer = this.preset.telegraphTime;
         this.roarFlash = 1.0;
         sound.phaseChange(true);
       }
     }
 
-    // Update projectiles
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.x -= p.vx * dt;
       p.rot += p.vrot * dt;
-      if (p.x + p.w < -80 || p.smashed) {
+      if (p.x + p.w < -90 || p.smashed) {
         this.projectiles[i] = this.projectiles[this.projectiles.length - 1];
         this.projectiles.pop();
       }
@@ -91,39 +199,45 @@ export class GiantBearBoss {
   }
 
   _fireAttack(broker, worldSpeed, sound) {
-    const speed = Math.max(460, worldSpeed * 1.38);
+    const speed = Math.max(430, worldSpeed * this.preset.speedMult);
     if (this.telegraphType === 'low_bomb') {
-      // Low rolling Red Short Candle — JUMP over it!
       this.projectiles.push({
         type: 'low_bomb',
         x: this.x - 45,
         y: broker.y - 26,
-        w: 32,
+        w: 36,
         h: 24,
         vx: speed,
         rot: 0,
-        vrot: -8,
+        vrot: -7.5,
+        tag: this.preset.lowTag,
+        accent: this.preset.accent,
         smashed: false,
       });
     } else {
-      // Head-height Red Margin Swipe — SLIDE under it!
       this.projectiles.push({
         type: 'high_beam',
-        x: this.x - 50,
+        x: this.x - 52,
         y: broker.y - 58,
-        w: 58,
+        w: 62,
         h: 20,
-        vx: speed * 1.05,
+        vx: speed * 1.04,
         rot: 0,
         vrot: 0,
+        tag: this.preset.highTag,
+        accent: this.preset.accent,
         smashed: false,
       });
     }
     sound.dash();
   }
 
-  draw(ctx, time) {
+  draw(ctx, time, viewWidth = 1280) {
     if (!this.active) return;
+
+    const pset = this.preset;
+    const isNarrow = viewWidth < 680;
+    const bossScale = isNarrow ? 0.78 : 1.0;
 
     // 1. Draw Boss Projectiles
     for (let i = 0; i < this.projectiles.length; i++) {
@@ -140,13 +254,13 @@ export class GiantBearBoss {
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#ffd54f';
-        ctx.font = '900 9px "JetBrains Mono", monospace';
+        ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('PUT', 0, 1);
+        ctx.fillText(p.tag || 'PUT', 0, 1);
       } else {
         ctx.fillStyle = '#240912';
-        ctx.strokeStyle = '#ff3d5a';
+        ctx.strokeStyle = p.accent || '#ff3d5a';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.roundRect(p.x, p.y, p.w, p.h, 6);
@@ -158,38 +272,50 @@ export class GiantBearBoss {
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('SLIDE ↓', p.x + p.w * 0.5, p.y + 8);
+        ctx.fillText(p.tag || 'SLIDE ↓', p.x + p.w * 0.5, p.y + 8);
       }
       ctx.restore();
     }
 
-    // 2. Draw Cel-Shaded Giant Mecha-Bear Boss!
-    const bob = Math.sin(time * 5) * 8;
-    const bx = this.x;
-    const by = this.y + bob;
-
+    // 2. Draw Era-Specific Cel-Shaded Chapter Boss!
+    const bob = Math.sin(time * 5) * 7;
     ctx.save();
-    ctx.translate(bx, by);
+    ctx.translate(this.x, this.y + bob);
+    ctx.scale(bossScale, bossScale);
     ctx.lineJoin = 'round';
 
-    // Telegraph warning laser/exclamation!
+    // Telegraph laser warning lane
     if (this.telegraphTimer > 0) {
       const warnY = this.telegraphType === 'low_bomb' ? 32 : -8;
-      ctx.fillStyle = 'rgba(255, 61, 90, 0.22)';
+      ctx.fillStyle = 'rgba(255, 61, 90, 0.20)';
       ctx.fillRect(-520, warnY - 12, 480, 24);
       ctx.fillStyle = '#ffd54f';
-      ctx.font = '900 13px "JetBrains Mono", monospace';
+      ctx.font = '900 12px "JetBrains Mono", monospace';
       ctx.textAlign = 'right';
       ctx.fillText(
-        this.telegraphType === 'low_bomb' ? '⚠️ JUMP PUT BOMB!' : '⚠️ SLIDE MARGIN SWIPE!',
-        -66,
+        this.telegraphType === 'low_bomb' ? `⚠️ JUMP ${pset.lowTag}!` : `⚠️ SLIDE ${pset.highTag}!`,
+        -64,
         warnY + 4
       );
     }
 
-    // Thruster flame under bear
+    // Singularity rotating quantum ring behind boss 5!
+    if (pset.id === 'singularity_bear') {
+      ctx.save();
+      ctx.rotate(time * 2.2);
+      ctx.strokeStyle = '#00e676';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([14, 10]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    }
+
+    // Thruster flame under boss
     const flameH = 18 + Math.sin(time * 30) * 6;
-    ctx.fillStyle = '#ff6d00';
+    ctx.fillStyle = pset.flame;
     ctx.beginPath();
     ctx.moveTo(-22, 46);
     ctx.lineTo(0, 46 + flameH);
@@ -197,60 +323,115 @@ export class GiantBearBoss {
     ctx.closePath();
     ctx.fill();
 
-    // Armored Bear Ears
-    ctx.fillStyle = '#5c1f2e';
+    // Ears
+    ctx.fillStyle = pset.ear;
     ctx.strokeStyle = INK;
     ctx.lineWidth = 3;
     ctx.beginPath();
-    ctx.arc(-34, -44, 16, 0, Math.PI * 2);
-    ctx.arc(34, -44, 16, 0, Math.PI * 2);
+    ctx.arc(-34, -44, 15, 0, Math.PI * 2);
+    ctx.arc(34, -44, 15, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Giant Bear Head / Body
-    ctx.fillStyle = '#3d1622';
+    // Era-Specific Headgear
+    if (pset.id === 'iron_bear') {
+      // Art Deco Wall Street Top Hat!
+      ctx.fillStyle = '#1c1917';
+      ctx.fillRect(-32, -56, 64, 8);
+      ctx.strokeRect(-32, -56, 64, 8);
+      ctx.fillRect(-20, -82, 40, 28);
+      ctx.strokeRect(-20, -82, 40, 28);
+      ctx.fillStyle = '#f5b041';
+      ctx.fillRect(-20, -64, 40, 6);
+    } else if (pset.id === 'algo_bear') {
+      // 1987 Twin CRT Antennas
+      ctx.strokeStyle = '#ff7043';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-16, -48); ctx.lineTo(-26, -74);
+      ctx.moveTo(16, -48); ctx.lineTo(26, -74);
+      ctx.stroke();
+      ctx.fillStyle = '#00e676';
+      ctx.beginPath();
+      ctx.arc(-26, -74, 4.5, 0, Math.PI * 2);
+      ctx.arc(26, -74, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (pset.id === 'overlord_bear') {
+      // Neon Crown Horns
+      ctx.fillStyle = '#d946ef';
+      ctx.beginPath();
+      ctx.moveTo(-26, -46); ctx.lineTo(-16, -74); ctx.lineTo(-4, -46);
+      ctx.moveTo(26, -46); ctx.lineTo(16, -74); ctx.lineTo(4, -46);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Main Armored Head / Torso
+    ctx.fillStyle = pset.body;
     ctx.beginPath();
-    ctx.roundRect(-52, -48, 104, 96, 26);
+    ctx.roundRect(-52, -48, 104, 96, pset.id === 'algo_bear' ? 12 : 26);
     ctx.fill();
-    // Cel-shade highlight slice
     ctx.save();
     ctx.clip();
-    ctx.fillStyle = '#592032';
+    ctx.fillStyle = pset.highlight;
     ctx.fillRect(-52, -48, 34, 96);
+    // Cracked glass lines for Subprime Leviathan
+    if (pset.id === 'subprime_bear') {
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(18, -44); ctx.lineTo(6, -10); ctx.lineTo(26, 18); ctx.lineTo(14, 42);
+      ctx.stroke();
+    }
     ctx.restore();
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 3;
     ctx.stroke();
 
     // Snout
-    ctx.fillStyle = '#753344';
+    ctx.fillStyle = pset.snout;
     ctx.beginPath();
-    ctx.ellipse(-18, 10, 26, 20, 0, 0, Math.PI * 2);
+    ctx.ellipse(-18, 10, 26, 19, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
     // Nose
     ctx.fillStyle = '#090e1a';
     ctx.beginPath();
-    ctx.ellipse(-28, 3, 9, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(-28, 3, 8.5, 5.5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Roaring jagged jaw
+    // Roaring jaw
     ctx.fillStyle = '#ff1744';
     ctx.beginPath();
     ctx.roundRect(-34, 16, 30, this.roarFlash > 0 ? 15 : 8, 4);
     ctx.fill();
     ctx.stroke();
 
-    // Glowing Crimson Visor Eyes
-    ctx.fillStyle = '#ff1744';
-    ctx.beginPath();
-    ctx.roundRect(-38, -22, 34, 14, 5);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(-32, -18, 10, 5);
+    // Glowing Visor Eyes (or Golden Monocle on Iron Bear!)
+    if (pset.id === 'iron_bear') {
+      ctx.fillStyle = '#ffd54f';
+      ctx.beginPath();
+      ctx.arc(-26, -15, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#111';
+      ctx.beginPath();
+      ctx.arc(-28, -15, 4, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = pset.visor;
+      ctx.beginPath();
+      ctx.roundRect(-38, -22, 34, 14, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-32, -18, 10, 5);
+    }
 
     // Angry furrowed brow plate
-    ctx.fillStyle = '#ffd54f';
+    ctx.fillStyle = pset.accent;
     ctx.beginPath();
     ctx.moveTo(-42, -28);
     ctx.lineTo(-4, -18);
@@ -261,10 +442,10 @@ export class GiantBearBoss {
     ctx.stroke();
 
     // Name tag above boss
-    ctx.fillStyle = '#ff3d5a';
+    ctx.fillStyle = pset.accent;
     ctx.font = '900 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
-    ctx.fillText('MEGA BEAR BOSS', 0, -64);
+    ctx.fillText(pset.name, 0, pset.id === 'iron_bear' ? -92 : -66);
 
     ctx.restore();
   }

@@ -4,23 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="The Bull Run" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="format-detection" content="telephone=no" />
   <meta name="theme-color" content="#070b12" />
   <title>THE BULL RUN — Wall Street Endless Sprint</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=24" />
+  <link rel="stylesheet" href="style.css?v=25" />
 </head>
 <body>
   <div id="app">
-    <!-- Top Bloomberg-style Ticker Tape -->
+    <!-- Top Live / Historical Market Ticker Tape -->
     <header id="ticker-bar" aria-label="Market Ticker">
       <div id="ticker-badge" class="ticker-badge">SIM</div>
       <div class="ticker-track-wrapper">
         <div id="ticker-track" class="ticker-track"></div>
       </div>
       <div class="ticker-controls">
-        <button id="btn-help" class="icon-btn" title="How to Play / Tutorial" aria-label="How to Play">❓</button>
+        <button id="btn-help" class="icon-btn" title="How to Play" aria-label="How to Play">❓</button>
         <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
         <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
       </div>
@@ -30,11 +33,11 @@
     <main id="viewport">
       <canvas id="game-canvas"></canvas>
 
-      <!-- In-Game HUD -->
+      <!-- Essential In-Game HUD -->
       <div id="hud" class="hidden">
         <div class="hud-left">
           <div class="hud-card net-worth-card">
-            <span class="hud-label">PORTFOLIO VALUE</span>
+            <span class="hud-label">PORTFOLIO</span>
             <span id="hud-score" class="hud-value">$0</span>
             <div class="hud-subrow">
               <span id="hud-combo" class="combo-pill">1.0x</span>
@@ -42,23 +45,23 @@
             </div>
           </div>
           <div class="hud-card phase-card" id="phase-card">
-            <span class="hud-label">MARKET REGIME</span>
+            <span class="hud-label">MARKET</span>
             <span id="hud-phase" class="phase-name">BULL MARKET</span>
-            <span id="hud-day" class="hud-meta">DAY 1 · 1.0x SPD</span>
+            <span id="hud-day" class="hud-meta">DAY 1 · 1.0x</span>
           </div>
         </div>
 
         <div class="hud-center">
-          <!-- Prominent 3 Pixel-Art Investor Face Lives -->
+          <!-- Investor Face Lives -->
           <div id="lives-card" class="lives-card" aria-label="Lives Remaining">
             <span class="lives-label">LIVES</span>
             <div id="hud-lives" class="lives-faces"></div>
           </div>
 
-          <!-- Historical Campaign Progress Bar -->
+          <!-- Campaign Progress Bar -->
           <div id="level-progress-wrap" class="level-progress-card hidden">
             <div class="level-progress-top">
-              <span id="level-progress-title" class="level-progress-title">1929 · WALL STREET CRASH</span>
+              <span id="level-progress-title" class="level-progress-title">1929 · BLACK TUESDAY</span>
               <span id="level-progress-pct" class="level-progress-pct">0%</span>
             </div>
             <div class="level-progress-bg">
@@ -66,35 +69,36 @@
             </div>
             <div id="hud-timer-row" class="timer-row hidden">
               <span id="hud-timer" class="timer-val">⏱️ 00:00.00</span>
-              <span id="hud-ghost-delta" class="ghost-delta">👻 RECORDING GHOST</span>
+              <span id="hud-ghost-delta" class="ghost-delta">👻 RECORDING</span>
             </div>
             <div id="hud-level-stocks" class="level-stocks-row"></div>
           </div>
 
-          <!-- Achievement Unlocked Toast -->
+          <!-- Achievement Toast -->
           <div id="ach-toast" class="ach-toast hidden">
             <span id="ach-toast-icon" class="ach-toast-icon">🏅</span>
             <div>
-              <div class="ach-toast-kicker">ACHIEVEMENT UNLOCKED!</div>
-              <div id="ach-toast-title" class="ach-toast-title">First Trade (+$5,000)</div>
+              <div class="ach-toast-kicker">ACHIEVEMENT UNLOCKED</div>
+              <div id="ach-toast-title" class="ach-toast-title">First Trade (+$5K)</div>
             </div>
           </div>
 
+          <!-- Phase / Boss Banner -->
           <div id="phase-banner" class="phase-banner hidden">
             <div id="phase-banner-title" class="phase-banner-title">FLASH CRASH!</div>
-            <div id="phase-banner-sub" class="phase-banner-sub">Volatility spiking — watch overhead Margin Calls!</div>
+            <div id="phase-banner-sub" class="phase-banner-sub">Volatility spiking!</div>
           </div>
         </div>
 
         <div class="hud-right">
           <div class="hud-card best-card">
-            <span class="hud-label">ALL-TIME HIGH</span>
+            <span class="hud-label">BEST</span>
             <span id="hud-best" class="hud-value small">$0</span>
           </div>
           <div class="hud-card dash-card">
             <div class="dash-header">
-              <span class="hud-label">BUY-THE-DIP DASH</span>
-              <span id="dash-key-hint" class="key-chip">SHIFT / D</span>
+              <span class="hud-label">DIP DASH</span>
+              <span id="dash-key-hint" class="key-chip">SHIFT</span>
             </div>
             <div class="dash-bar-bg">
               <div id="dash-bar-fill" class="dash-bar-fill"></div>
@@ -102,7 +106,7 @@
           </div>
           <div class="hud-card fever-card" id="fever-card">
             <div class="dash-header">
-              <span class="hud-label">🚀 TO THE MOON FEVER</span>
+              <span class="hud-label">🚀 FEVER</span>
               <span id="hud-fever-pct" class="key-chip">0%</span>
             </div>
             <div class="dash-bar-bg">
@@ -113,101 +117,117 @@
         </div>
       </div>
 
-      <!-- Mobile / Touch Controls -->
+      <!-- Mobile / Touch Controls (iOS + Android Safe-Area Ready) -->
       <div id="touch-controls" class="hidden">
-        <button id="touch-slide" class="touch-btn">SLIDE ↓</button>
+        <button id="touch-slide" class="touch-btn" type="button">SLIDE ↓</button>
         <div class="touch-right-group">
-          <button id="touch-dash" class="touch-btn accent">DASH ⚡</button>
-          <button id="touch-jump" class="touch-btn primary">JUMP ↑</button>
+          <button id="touch-dash" class="touch-btn accent" type="button">DASH ⚡</button>
+          <button id="touch-jump" class="touch-btn primary" type="button">JUMP ↑</button>
         </div>
       </div>
 
-      <!-- Start Overlay -->
+      <!-- Clean Essential Start Overlay -->
       <section id="screen-start" class="overlay">
         <div class="terminal-modal start-modal">
           <div class="start-header-bar">
-            <div class="modal-tag">NYSE · TERMINAL v4.0 · 100 YEARS OF WALL STREET</div>
+            <div class="brand-compact">
+              <h1 class="game-title"><span class="title-green">THE BULL</span> <span class="title-white">RUN</span></h1>
+              <span class="title-sub">5 CHAPTERS · 30 LEVELS · 1929–2026</span>
+            </div>
             <div class="start-header-right">
-              <button id="btn-tutorial" class="tutorial-pill-btn" type="button">❓ HOW TO PLAY</button>
-              <div id="vault-pill" class="vault-pill">🏦 VAULT: $0</div>
+              <div id="star-progress-pill" class="star-pill">★ 0 / 90</div>
+              <div id="vault-pill" class="vault-pill">🏦 $0</div>
+              <button id="btn-tutorial" class="tutorial-pill-btn" type="button" aria-label="How to Play">❓</button>
             </div>
           </div>
-          <h1 class="game-title">
-            <span class="title-green">THE BULL</span> <span class="title-white">RUN</span>
-          </h1>
 
-          <!-- Step 1: Clear Scrollable Career Carousel (Full-Body Unclipped Portraits!) -->
-          <div class="section-label" id="investor-section-label">1. WALL STREET CAREER ROSTER (1 / 10 UNLOCKED)</div>
+          <!-- Investor Career Carousel -->
+          <div class="section-row">
+            <span class="section-label" id="investor-section-label">INVESTOR ROSTER (1 / 10)</span>
+            <span class="section-hint">Swipe to choose or unlock</span>
+          </div>
           <div id="investor-grid" class="investor-carousel"></div>
 
-          <!-- Step 2: Choose Mode, Daily, Endless, Shop, Gallery, Badges, or Ranks -->
-          <div class="section-label">2. MODE · DAILY · SHOP · GALLERY · BADGES · RANKS</div>
-          <div class="mode-tabs seven-tabs">
-            <button id="tab-campaign" class="mode-tab active" type="button">📜 ERAS</button>
-            <button id="tab-daily" class="mode-tab" type="button">📅 DAILY</button>
+          <!-- Essential 6-Tab Navigation -->
+          <nav class="mode-tabs six-tabs" aria-label="Game Modes">
+            <button id="tab-campaign" class="mode-tab active" type="button">📜 CAMPAIGN</button>
             <button id="tab-endless" class="mode-tab" type="button">♾️ ENDLESS</button>
+            <button id="tab-daily" class="mode-tab" type="button">📅 DAILY</button>
             <button id="tab-shop" class="mode-tab" type="button">🏦 SHOP</button>
-            <button id="tab-gallery" class="mode-tab" type="button">★ GALLERY</button>
-            <button id="tab-achievements" class="mode-tab" type="button">🏅 BADGES</button>
+            <button id="tab-vault" class="mode-tab" type="button">★ VAULT</button>
             <button id="tab-leaderboard" class="mode-tab" type="button">🏆 RANKS</button>
-          </div>
+          </nav>
 
-          <!-- Campaign Level Picker -->
+          <!-- CAMPAIGN: Clean 5-Chapter Tabbar + 6 Large Level Cards -->
           <div id="panel-campaign" class="mode-panel">
-            <div class="era-toolbar">
-              <div id="stocks-summary" class="stocks-summary">★ HISTORICAL STOCK COLLECTION: 0 / 30</div>
-              <button id="btn-timetrial-toggle" class="timetrial-toggle" type="button">⏱️ TIME TRIAL (GHOST): OFF</button>
+            <div id="chapter-tabs" class="chapter-tabs" role="tablist"></div>
+
+            <div id="chapter-banner" class="chapter-banner">
+              <div class="chapter-banner-left">
+                <div id="chapter-banner-title" class="chapter-banner-title">CH.1 · THE CLASSIC FLOOR (1929–1969)</div>
+                <div id="chapter-banner-mech" class="chapter-banner-mech">BASICS: Candles · JUMP ↑ Walls · SLIDE ↓ Margin Calls</div>
+              </div>
+              <button id="btn-timetrial-toggle" class="timetrial-toggle" type="button">⏱️ GHOST: OFF</button>
             </div>
-            <div id="level-grid" class="level-grid"></div>
+
+            <div id="chapter-lock-bar" class="chapter-lock-bar hidden"></div>
+            <div id="level-grid" class="chapter-level-grid"></div>
           </div>
 
-          <!-- Daily Market Challenge Panel -->
+          <!-- DAILY MARKET CHALLENGE -->
           <div id="panel-daily" class="mode-panel hidden">
             <div class="daily-card">
-              <div class="daily-badge" id="daily-date-badge">📅 TODAY'S GLOBAL SEED</div>
+              <div class="daily-badge" id="daily-date-badge">📅 GLOBAL SEED</div>
               <h3 class="daily-title">DAILY MARKET CHALLENGE</h3>
-              <p class="daily-desc">Same deterministic Wall Street chart for everyone worldwide today. Reach the Wall Street Castle to earn a massive Vault bonus!</p>
+              <p class="daily-desc">Same deterministic Wall Street chart worldwide today with a rotating Chapter Boss &amp; +$5,000 Vault bonus.</p>
               <div class="daily-stats">
-                <span id="daily-status-pill" class="combo-pill">NOT CLEARED YET</span>
+                <span id="daily-status-pill" class="combo-pill">READY</span>
                 <span id="daily-best-text" class="hud-meta">TODAY'S BEST: $0</span>
               </div>
             </div>
           </div>
 
-          <!-- Upgrade Shop Panel -->
+          <!-- UPGRADE SHOP -->
           <div id="panel-shop" class="mode-panel hidden">
             <div id="shop-grid" class="shop-grid"></div>
           </div>
 
-          <!-- Historical Stock Medallions Gallery Panel -->
-          <div id="panel-gallery" class="mode-panel hidden">
-            <div id="gallery-summary" class="ach-summary">★ STOCK MEDALLION VAULT: 0 / 30 COLLECTED</div>
-            <div id="gallery-grid" class="gallery-grid"></div>
+          <!-- VAULT: Segmented Stock Medallions (45) + Achievements (12) -->
+          <div id="panel-vault" class="mode-panel hidden">
+            <div class="subtab-bar">
+              <button id="subtab-medallions" class="subtab-btn active" type="button">★ STOCK MEDALLIONS</button>
+              <button id="subtab-badges" class="subtab-btn" type="button">🏅 ACHIEVEMENTS</button>
+            </div>
+
+            <div id="subpanel-medallions">
+              <div class="vault-filter-row">
+                <div id="gallery-summary" class="ach-summary">★ MEDALLIONS: 0 / 45</div>
+                <div id="gallery-chapter-filter" class="mini-filter-pills"></div>
+              </div>
+              <div id="gallery-grid" class="gallery-grid"></div>
+            </div>
+
+            <div id="subpanel-badges" class="hidden">
+              <div id="ach-summary" class="ach-summary">UNLOCKED: 0 / 12</div>
+              <div id="ach-grid" class="ach-grid"></div>
+            </div>
           </div>
 
-          <!-- Achievements Panel -->
-          <div id="panel-achievements" class="mode-panel hidden">
-            <div id="ach-summary" class="ach-summary">UNLOCKED: 0 / 12 ACHIEVEMENTS</div>
-            <div id="ach-grid" class="ach-grid"></div>
-          </div>
-
-          <!-- Endless Mode Info -->
+          <!-- ENDLESS MODE -->
           <div id="panel-endless" class="mode-panel hidden">
             <div class="endless-brief">
-              <p>Run forever across shifting market regimes — <b>Bull Market</b>, <b>High Volatility</b>, <b>Earnings Season</b>, <b>Flash Crash</b>, and <b>Bear Market</b>. Tuned for smooth, accessible arcade runs!</p>
-              <div class="powerup-legend inline-legend">
-                <div class="legend-grid">
-                  <div class="legend-item"><span class="pu-dot bull">🐂</span><div><b>Bull Rush</b><small>Unstoppable green surge</small></div></div>
-                  <div class="legend-item"><span class="pu-dot shield">🛡️</span><div><b>Stop-Loss</b><small>Saves 1 crash or fall</small></div></div>
-                  <div class="legend-item"><span class="pu-dot magnet">🧲</span><div><b>QE Magnet</b><small>Pulls all dividends</small></div></div>
-                  <div class="legend-item"><span class="pu-dot diamond">💎</span><div><b>Diamond Hands</b><small>2x score &amp; fast dash</small></div></div>
-                  <div class="legend-item"><span class="pu-dot coffee">☕</span><div><b>Espresso Shot</b><small>Slow-mo focus mode</small></div></div>
-                </div>
+              <p>Run forever across shifting regimes — <b>Bull</b>, <b>Volatile</b>, <b>Earnings</b>, <b>Flash Crash</b>, and <b>Bear</b>. Smoothly ramps mechanics across Trading Days!</p>
+              <div class="legend-grid">
+                <div class="legend-item"><span class="pu-dot bull">🐂</span><div><b>Bull Rush</b><small>Unstoppable surge</small></div></div>
+                <div class="legend-item"><span class="pu-dot shield">🛡️</span><div><b>Stop-Loss</b><small>Saves 1 hit/fall</small></div></div>
+                <div class="legend-item"><span class="pu-dot magnet">🧲</span><div><b>QE Magnet</b><small>Pulls dividends</small></div></div>
+                <div class="legend-item"><span class="pu-dot diamond">💎</span><div><b>Diamond</b><small>1.85x + fast dash</small></div></div>
+                <div class="legend-item"><span class="pu-dot coffee">☕</span><div><b>Espresso</b><small>Slow-mo 1.35x</small></div></div>
               </div>
             </div>
           </div>
 
-          <!-- Leaderboard Panel -->
+          <!-- LEADERBOARD -->
           <div id="panel-leaderboard" class="mode-panel hidden">
             <div class="leaderboard-grid">
               <div class="lb-box">
@@ -215,32 +235,24 @@
                 <div id="lb-endless-list" class="lb-list"></div>
               </div>
               <div class="lb-box">
-                <div class="lb-heading">📜 HISTORICAL ERAS RECORDS</div>
+                <div class="lb-heading">📜 CAMPAIGN BESTS</div>
                 <div id="lb-levels-list" class="lb-list"></div>
               </div>
             </div>
           </div>
 
-          <!-- Compact Controls Strip -->
-          <div class="controls-strip">
-            <span><b class="key-badge">SPACE / W / ↑</b> Jump Resistance Walls</span>
-            <span><b class="key-badge">S / ↓</b> Slide under Margin Calls</span>
-            <span><b class="key-badge">SHIFT / D</b> Air Dash</span>
-            <span><b class="key-badge">P / M</b> Pause / Mute</span>
-          </div>
-
+          <!-- Sticky Bottom Play & Leverage Dock -->
           <div class="sticky-cta">
-            <!-- Risk/Reward Leverage Selector (Wall Street Core Loop!) -->
             <div class="leverage-bar" id="leverage-bar" aria-label="Leverage Risk">
-              <span class="lev-label">LEVERAGE:</span>
-              <button type="button" class="lev-btn active" data-lev="1">1x CASH <small>3♥ · 1.0x$</small></button>
-              <button type="button" class="lev-btn" data-lev="2">2x MARGIN <small>2♥ · 1.2x$</small></button>
-              <button type="button" class="lev-btn danger" data-lev="5">5x DEGEN <small>1♥ · 1.4x$</small></button>
+              <span class="lev-label">LEVERAGE</span>
+              <button type="button" class="lev-btn active" data-lev="1">1x <small>3♥ · 1.0x$</small></button>
+              <button type="button" class="lev-btn" data-lev="2">2x <small>2♥ · 1.2x$</small></button>
+              <button type="button" class="lev-btn danger" data-lev="5">5x <small>1♥ · 1.4x$</small></button>
             </div>
             <div class="modal-actions">
-              <button id="btn-start" class="btn-primary">PLAY 1929: WALL STREET CRASH ▶</button>
+              <button id="btn-start" class="btn-primary" type="button">PLAY 1929: BLACK TUESDAY ▶</button>
             </div>
-            <div id="start-high-score" class="start-best">ENDLESS ALL-TIME HIGH: $0</div>
+            <div id="start-high-score" class="start-best">ENDLESS BEST: $0</div>
           </div>
         </div>
       </section>
@@ -248,22 +260,22 @@
       <!-- Optional Interactive Tutorial Modal -->
       <section id="screen-tutorial" class="overlay hidden" aria-label="How to Play Tutorial">
         <div class="terminal-modal tutorial-modal">
-          <div class="modal-tag">📖 OPTIONAL TRADING FLOOR GUIDE</div>
+          <div class="modal-tag">📖 TRADING FLOOR GUIDE</div>
           <h2 class="modal-heading">HOW TO PLAY</h2>
 
           <div class="tut-tabs" id="tut-tabs">
             <button type="button" class="tut-tab active" data-step="0">🎮 Controls</button>
-            <button type="button" class="tut-tab" data-step="1">📊 Obstacles</button>
+            <button type="button" class="tut-tab" data-step="1">🗺️ 5 Chapters</button>
             <button type="button" class="tut-tab" data-step="2">⚡ Power-Ups</button>
-            <button type="button" class="tut-tab" data-step="3">★ Collectibles</button>
-            <button type="button" class="tut-tab" data-step="4">🏦 Vault &amp; Roster</button>
+            <button type="button" class="tut-tab" data-step="3">👹 Bosses &amp; ★</button>
+            <button type="button" class="tut-tab" data-step="4">🏦 Vault &amp; Shop</button>
           </div>
 
           <div id="tut-body" class="tut-body"></div>
 
           <div class="tut-footer">
             <button id="btn-tut-prev" class="btn-secondary" type="button">← PREV</button>
-            <button id="btn-tut-close" class="btn-primary" type="button">GOT IT — LET'S TRADE! ▶</button>
+            <button id="btn-tut-close" class="btn-primary" type="button">LET'S TRADE ▶</button>
             <button id="btn-tut-next" class="btn-secondary" type="button">NEXT →</button>
           </div>
         </div>
@@ -274,11 +286,11 @@
         <div class="terminal-modal compact-modal">
           <div class="modal-tag">TRADING HALT</div>
           <h2 class="modal-heading">MARKET PAUSED</h2>
-          <p class="modal-desc">Take a breath, fix your tie, and check your positions.</p>
+          <p class="modal-desc">Catch your breath and check your positions.</p>
           <div class="modal-actions vertical">
-            <button id="btn-resume" class="btn-primary">RESUME TRADING ▶</button>
-            <button id="btn-restart-pause" class="btn-secondary">RESTART RUN</button>
-            <button id="btn-menu-pause" class="btn-secondary">CHANGE INVESTOR / LEVEL</button>
+            <button id="btn-resume" class="btn-primary" type="button">RESUME ▶</button>
+            <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART RUN</button>
+            <button id="btn-menu-pause" class="btn-secondary" type="button">CHAPTER MAP / MENU</button>
           </div>
         </div>
       </section>
@@ -286,10 +298,10 @@
       <!-- Level Victory Overlay -->
       <section id="screen-victory" class="overlay hidden">
         <div class="terminal-modal victory-modal">
-          <div class="modal-tag victory-tag">🔔 CLOSING BELL · ERA SURVIVED!</div>
+          <div class="modal-tag victory-tag">🔔 CLOSING BELL · STAGE CLEARED!</div>
           <h2 class="modal-heading victory-text">MARKET MASTERED</h2>
           <div id="victory-stars" class="victory-stars">★ ★ ★</div>
-          <p id="victory-era" class="modal-desc">1929 · WALL STREET CRASH — CLEARED!</p>
+          <p id="victory-era" class="modal-desc">1929 · BLACK TUESDAY — CLEARED!</p>
 
           <div class="statement-grid">
             <div class="stat-box highlight">
@@ -297,11 +309,11 @@
               <span id="victory-score" class="stat-val">$0</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">DIVIDENDS COLLECTED</span>
+              <span class="stat-label">DIVIDENDS</span>
               <span id="victory-coins" class="stat-val">0</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">WALLS SMASHED</span>
+              <span class="stat-label">SMASHED / STOMPED</span>
               <span id="victory-smashed" class="stat-val">0</span>
             </div>
             <div class="stat-box">
@@ -311,11 +323,11 @@
           </div>
 
           <div class="modal-actions vertical">
-            <button id="btn-next-level" class="btn-primary">NEXT ERA ▶</button>
+            <button id="btn-next-level" class="btn-primary" type="button">NEXT LEVEL ▶</button>
             <div class="modal-actions">
-              <button id="btn-share-victory" class="btn-secondary accent-btn">📸 SHARE P&amp;L CARD</button>
-              <button id="btn-replay-victory" class="btn-secondary">REPLAY ↻</button>
-              <button id="btn-menu-victory" class="btn-secondary">MENU</button>
+              <button id="btn-share-victory" class="btn-secondary accent-btn" type="button">📸 SHARE P&amp;L</button>
+              <button id="btn-replay-victory" class="btn-secondary" type="button">REPLAY ↻</button>
+              <button id="btn-menu-victory" class="btn-secondary" type="button">MAP</button>
             </div>
           </div>
         </div>
@@ -346,7 +358,7 @@
               <span id="stat-coins" class="stat-val">0</span>
             </div>
             <div class="stat-box">
-              <span class="stat-label">WALLS SMASHED</span>
+              <span class="stat-label">SMASHED</span>
               <span id="stat-smashed" class="stat-val">0</span>
             </div>
             <div class="stat-box">
@@ -356,10 +368,10 @@
           </div>
 
           <div class="modal-actions vertical">
-            <button id="btn-retry" class="btn-primary">BUY BACK IN (SPACE) ↻</button>
+            <button id="btn-retry" class="btn-primary" type="button">BUY BACK IN (SPACE) ↻</button>
             <div class="modal-actions">
-              <button id="btn-share-gameover" class="btn-secondary accent-btn">📸 SHARE P&amp;L CARD</button>
-              <button id="btn-menu-gameover" class="btn-secondary">MENU / SHOP</button>
+              <button id="btn-share-gameover" class="btn-secondary accent-btn" type="button">📸 SHARE P&amp;L</button>
+              <button id="btn-menu-gameover" class="btn-secondary" type="button">MAP / SHOP</button>
             </div>
           </div>
         </div>
@@ -367,6 +379,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=24"></script>
+  <script type="module" src="js/game.js?v=25"></script>
 </body>
 </html>

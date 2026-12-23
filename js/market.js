@@ -1,6 +1,7 @@
-// Candlestick Terrain Generator, Market Regimes, Deterministic Historical Levels & Wall Street Castle
+// Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { drawStockMedallion } from './stocks.js?v=24';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=25';
+import { drawStockMedallion } from './stocks.js?v=25';
 
 function createSeededRng(seed) {
   let a = seed >>> 0;
@@ -59,7 +60,7 @@ export const MARKET_PHASES = [
   {
     id: 'crash',
     name: 'FLASH CRASH!',
-    subtitle: 'Red candles dropping — Dash walls & Slide under Margin Calls!',
+    subtitle: 'Red candles dropping — Jump walls & Slide under Margin Calls!',
     color: '#ff3d5a',
     speedMult: 1.2,
     upBias: 0.24,
@@ -94,6 +95,22 @@ export const POWERUP_TYPES = [
   { id: 'coffee', label: 'ESPRESSO SHOT', icon: '☕', color: '#ff9100', duration: 5.5 },
 ];
 
+const DEFAULT_THEME = {
+  skyTop: '#050914',
+  skyMid: '#0c1629',
+  skyBot: '#08101d',
+  horizonTint: 'rgba(0, 230, 118, 0.04)',
+  farColor: 'rgba(13, 24, 46, 0.72)',
+  nearColor: 'rgba(16, 28, 50, 0.88)',
+  rimColor: 'rgba(100, 145, 200, 0.16)',
+  winWarm: '#fde68a',
+  winCool: '#7dd3fc',
+  gridColor: 'rgba(80, 120, 175, 0.08)',
+  emaColor: 'rgba(0, 212, 255, 0.26)',
+  style: 'classic',
+  ambient: 'none',
+};
+
 export class MarketWorld {
   constructor() {
     this.candles = [];
@@ -101,6 +118,7 @@ export class MarketWorld {
     this.collectibles = [];
     this.powerups = [];
     this.skyline = [];
+    this.ambientProps = [];
     this.scrollOffset = 0;
     this.candleCount = 0;
     this.lastSurfaceY = 360;
@@ -109,17 +127,23 @@ export class MarketWorld {
     this.finishPalace = null;
     this.isDeterministicLevel = false;
     this.totalLevelPixels = 0;
+    this.activeChapter = CHAPTERS[0];
+    this.previewChapter = CHAPTERS[0];
     this.rng = Math.random;
     this._initSkyline();
+  }
+
+  setPreviewChapter(chapter) {
+    if (chapter) this.previewChapter = chapter;
   }
 
   _initSkyline() {
     this.skylineFar = [];
     this.skyline = [];
     this.stars = [];
+    this.ambientProps = [];
 
-    // Subtle night stars above Wall Street
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 40; i++) {
       this.stars.push({
         x: Math.random() * 1800,
         y: 22 + Math.random() * 240,
@@ -128,28 +152,45 @@ export class MarketWorld {
       });
     }
 
-    // Far Manhattan Spire Layer (One WTC / Empire State inspired silhouettes)
+    for (let i = 0; i < 24; i++) {
+      this.ambientProps.push({
+        x: Math.random() * 1800,
+        y: 60 + Math.random() * 480,
+        speed: 18 + Math.random() * 34,
+        size: 6 + Math.random() * 12,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+
     let fx = 0;
     for (let i = 0; i < 24; i++) {
       const w = 44 + Math.random() * 58;
       const h = 140 + Math.random() * 195;
-      const spire = i % 4 === 0 ? 36 + Math.random() * 34 : 0;
-      this.skylineFar.push({ x: fx, w, h, spire });
+      const spire = i % 3 === 0 ? 34 + Math.random() * 36 : 0;
+      this.skylineFar.push({ x: fx, w, h, spire, stepped: i % 2 === 0 });
       fx += w + 18;
     }
 
-    // Near Financial District Towers with lit office windows!
+    const neonSigns = ['HODL', 'MOON', 'BULL', 'APE', 'YOLO', '24/7'];
     let x = 0;
     for (let i = 0; i < 32; i++) {
-      const w = 42 + Math.random() * 62;
+      const w = 44 + Math.random() * 62;
       const h = 80 + Math.random() * 175;
       const winRows = Math.floor((h - 24) / 16);
       const winCols = Math.max(2, Math.floor((w - 14) / 12));
       const litMask = [];
       for (let r = 0; r < winRows * winCols; r++) {
-        litMask.push(Math.random() < 0.36 ? (Math.random() < 0.7 ? '#fde68a' : '#7dd3fc') : null);
+        litMask.push(Math.random() < 0.36 ? (Math.random() < 0.68 ? 1 : 2) : 0);
       }
-      this.skyline.push({ x, w, h, winRows, winCols, litMask });
+      this.skyline.push({
+        x,
+        w,
+        h,
+        winRows,
+        winCols,
+        litMask,
+        sign: i % 4 === 1 ? neonSigns[i % neonSigns.length] : null,
+      });
       x += w + 10;
     }
   }
@@ -167,12 +208,13 @@ export class MarketWorld {
     this.totalLevelPixels = 0;
 
     if (levelConfig) {
-      // 100% deterministic seeded PRNG per Historical Level or Daily Challenge!
       this.isDeterministicLevel = true;
+      this.activeChapter = getLevelChapter(levelConfig);
       const seed = levelConfig.seed || (Number(levelConfig.id) * 9973 + 2026);
       this.rng = createSeededRng(seed);
     } else {
       this.isDeterministicLevel = false;
+      this.activeChapter = null;
       this.rng = Math.random;
     }
 
@@ -180,7 +222,6 @@ export class MarketWorld {
     const startY = Math.round(viewHeight * 0.64);
     let curY = startY;
 
-    // Opening safe green climbing runway
     let cursorX = -60;
     for (let i = 0; i < 5; i++) {
       const w = i === 0 ? 240 : 140 + rand() * 35;
@@ -190,6 +231,7 @@ export class MarketWorld {
         x: cursorX,
         w,
         topY: nextY,
+        baseTopY: nextY,
         bodyH,
         wickTop: nextY - 14 - rand() * 16,
         wickBottom: nextY + bodyH + 18 + rand() * 28,
@@ -215,91 +257,157 @@ export class MarketWorld {
 
   /**
    * Pre-builds the entire finite Historical Level deterministically from start to the Wall Street Castle,
-   * with ZERO candlestick bars continuing past the Castle!
+   * strictly respecting each Chapter's gradual mechanics rollout!
    */
   _buildDeterministicLevel(viewHeight, levelConfig, startX) {
     const rand = () => this.rng();
-    const minSurfaceY = Math.max(175, viewHeight * 0.28);
-    const maxSurfaceY = Math.min(viewHeight - 115, viewHeight * 0.76);
+    const chapter = getLevelChapter(levelConfig);
+    const feat = chapter.features;
+    const minSurfaceY = Math.max(185, viewHeight * 0.30);
+    const maxSurfaceY = Math.min(viewHeight - 110, viewHeight * 0.77);
 
     const targetEndX = startX + levelConfig.distanceGoal * 28;
     let cursor = this._getRightmostX();
 
-    // Place the 3 iconic Historical Stock Collectibles (Super Mario Star-Coin style!) at ~24%, ~54%, ~82%
     const stockList = levelConfig.collectibleStocks || [];
-    const stockMilestones = [0.24, 0.54, 0.82];
+    const stockMilestones = [0.24, 0.54, 0.80];
     let nextStockIdx = 0;
+    let prevWasBubble = false;
+    let forkBannerPlacedA = false;
+    let forkBannerPlacedB = false;
 
     while (cursor < targetEndX - 180) {
       this.candleCount++;
       const progress = Math.max(0, Math.min(1, (cursor - startX) / Math.max(1, targetEndX - startX)));
+      const inForkZone =
+        feat.splitPaths &&
+        ((progress >= 0.30 && progress <= 0.43) || (progress >= 0.58 && progress <= 0.69));
 
       let gap = 4;
       if (rand() < levelConfig.gapChance) {
-        const minGap = 54;
-        const maxGap = Math.min(148, 84 + levelConfig.baseSpeed * 0.14);
+        const minGap = 52;
+        const maxGap = Math.min(144, 80 + levelConfig.baseSpeed * 0.13);
         gap = minGap + rand() * (maxGap - minGap);
       }
 
-      const w = 118 + rand() * 68;
+      const w = 122 + rand() * 64;
       const upProb = this._getUpProbability(MARKET_PHASES[0], levelConfig, progress, false);
       let goingUp = rand() < upProb;
 
-      if (this.lastSurfaceY <= minSurfaceY + 24) goingUp = false;
+      // During Split-Path Forks, keep lower floor comfortably lower so the Upper Sky Route has clear headroom!
+      const localMinY = inForkZone ? Math.max(minSurfaceY + 115, viewHeight * 0.54) : minSurfaceY;
+      if (this.lastSurfaceY <= localMinY + 24) goingUp = false;
       else if (this.lastSurfaceY >= maxSurfaceY - 24) goingUp = true;
 
       const stepMag = Math.round(12 + rand() * Math.max(16, levelConfig.heightStep));
-      const cappedMag = goingUp ? Math.min(stepMag, gap > 40 ? 40 : 60) : Math.min(stepMag, 72);
+      const cappedMag = goingUp ? Math.min(stepMag, gap > 40 ? 38 : 58) : Math.min(stepMag, 70);
       let nextY = goingUp ? this.lastSurfaceY - cappedMag : this.lastSurfaceY + cappedMag;
-      nextY = Math.max(minSurfaceY, Math.min(maxSurfaceY, nextY));
+      nextY = Math.max(localMinY, Math.min(maxSurfaceY, nextY));
       if (nextY === this.lastSurfaceY) {
         nextY = goingUp ? nextY - 10 : nextY + 10;
       }
       const bullish = nextY < this.lastSurfaceY;
+      const bodyH = Math.max(58, Math.abs(nextY - this.lastSurfaceY) + 48 + rand() * 58);
 
-      const bodyH = Math.max(58, Math.abs(nextY - this.lastSurfaceY) + 48 + rand() * 60);
-      // 22% of candles after the opening become live MOVING CANDLES that rise (green) & fall (red)!
-      const isMoving = this.candleCount > 7 && gap < 95 && rand() < 0.22;
-      const isBounce = !isMoving && this.candleCount > 6 && rand() < 0.09;
+      // Gradual Chapter Mechanics Rollout!
+      const allowMoving = feat.movingCandles && !inForkZone && this.candleCount > 7 && gap < 90;
+      const allowBubble = feat.bubbleCandles && !inForkZone && !prevWasBubble && this.candleCount > 7 && gap < 95;
+      const allowBounce = feat.bouncePads && this.candleCount > 6;
+
+      // In Ch.3 Level 14+ introduce Bubble Candles clearly; in Ch.4/5 add Squeeze pads at fork entrances!
+      const isForkEntrance =
+        inForkZone &&
+        ((progress < 0.34 && !forkBannerPlacedA) || (progress >= 0.58 && progress < 0.62 && !forkBannerPlacedB));
+      if (isForkEntrance) {
+        if (progress < 0.5) forkBannerPlacedA = true;
+        else forkBannerPlacedB = true;
+      }
+
+      const isBounce = isForkEntrance || (allowBounce && rand() < 0.11);
+      const isBubble = !isBounce && allowBubble && rand() < (levelConfig.chapterId === 3 ? 0.22 : 0.16);
+      const isMoving = !isBounce && !isBubble && allowMoving && rand() < 0.20;
+      prevWasBubble = isBubble;
+
       const candle = {
         x: cursor + gap,
         w,
         topY: nextY,
         baseTopY: nextY,
         bodyH,
-        wickTop: nextY - (12 + rand() * 28),
-        wickBottom: nextY + bodyH + (16 + rand() * 42),
-        wickTopOffset: 12 + rand() * 28,
-        wickBotOffset: 16 + rand() * 42,
+        wickTop: nextY - (12 + rand() * 26),
+        wickBottom: nextY + bodyH + (16 + rand() * 40),
+        wickTopOffset: 12 + rand() * 26,
+        wickBotOffset: 16 + rand() * 40,
         bullish,
         volume: 0.28 + rand() * 0.72,
         moving: isMoving,
-        moveAmp: isMoving ? 24 + rand() * 18 : 0,
-        moveFreq: isMoving ? 1.9 + rand() * 0.85 : 0,
+        moveAmp: isMoving ? 22 + rand() * 16 : 0,
+        moveFreq: isMoving ? 1.85 + rand() * 0.8 : 0,
         movePhase: rand() * Math.PI * 2,
         bouncePad: isBounce,
+        forkEntry: isForkEntrance,
+        bubble: isBubble,
+        bubbleTriggered: false,
+        bubbleTimer: 0,
+        bubbleMax: 0.45,
+        collapsed: false,
+        fallVy: 0,
       };
       this.candles.push(candle);
+
+      // HIGH / LOW SPLIT-PATH FORK (Chapters 4 & 5): Spawn elevated sky-candle right above lower candle!
+      let upperCandle = null;
+      if (inForkZone && !isForkEntrance) {
+        const upperY = Math.max(150, nextY - 126);
+        upperCandle = {
+          x: candle.x + 6,
+          w: Math.max(104, candle.w - 10),
+          topY: upperY,
+          baseTopY: upperY,
+          bodyH: 30,
+          wickTop: upperY - 10,
+          wickBottom: upperY + 40,
+          bullish: true,
+          volume: 0.7,
+          isUpperPath: true,
+        };
+        this.candles.push(upperCandle);
+
+        // Rich bonus Dividends + occasional Bear Drone on the high risk/reward Sky Route!
+        this._spawnCoinRow(upperCandle.x + 18, upperCandle.topY - 28, 3, 28);
+        if (feat.drones && rand() < 0.35) {
+          this.obstacles.push({
+            type: 'drone',
+            x: upperCandle.x + upperCandle.w * 0.65,
+            y: upperCandle.topY - 44,
+            baseY: upperCandle.topY - 44,
+            w: 32,
+            h: 22,
+            phase: rand() * Math.PI * 2,
+            smashed: false,
+          });
+        }
+      }
 
       if (gap > 45) {
         this._spawnGapArc(cursor, this.lastSurfaceY, candle.x, candle.topY);
       }
 
-      // Bonus high-altitude dividend arc above Bounce Pads!
-      if (isBounce) {
-        this._spawnCoinRow(candle.x + candle.w * 0.35, nextY - 125, 3, 28);
+      if (isBounce && !inForkZone) {
+        this._spawnCoinRow(candle.x + candle.w * 0.32, nextY - 124, 3, 28);
       }
 
+      // Obstacles (never on moving, bounce, or fragile bubble candles so every jump is crisp & fair!)
       let spawnedObstacle = false;
-      if (!isMoving && !isBounce && w >= 112 && rand() < levelConfig.obstacleChance) {
-        spawnedObstacle = this._spawnObstacleForCandle(candle, MARKET_PHASES[0], Math.ceil(levelConfig.id / 2));
+      if (!isMoving && !isBounce && !isBubble && w >= 112 && rand() < levelConfig.obstacleChance) {
+        spawnedObstacle = this._spawnObstacleForCandle(candle, feat, levelConfig.chapterId, inForkZone);
       }
 
       this.nextPowerupIn--;
       if (this.nextPowerupIn <= 0) {
-        this._spawnPowerup(candle, spawnedObstacle);
+        this._spawnPowerup(upperCandle || candle, spawnedObstacle && !upperCandle);
         this.nextPowerupIn = 11 + Math.floor(rand() * 5);
-      } else if (!spawnedObstacle && rand() < 0.76) {
+      } else if (!spawnedObstacle && rand() < 0.74) {
         if (rand() < 0.14) {
           this.collectibles.push({
             x: candle.x + candle.w * 0.5,
@@ -316,12 +424,13 @@ export class MarketWorld {
         }
       }
 
-      // Spawn one of the 3 iconic Historical Stock Medallions at its milestone!
+      // Spawn the 3 Iconic Historical Stock Medallions at ~24%, ~54%, ~80%
       if (nextStockIdx < stockList.length && progress >= stockMilestones[nextStockIdx]) {
         const sym = stockList[nextStockIdx];
+        const host = upperCandle || candle;
         this.collectibles.push({
-          x: candle.x + candle.w * 0.5,
-          y: candle.topY - (spawnedObstacle ? 108 : 74),
+          x: host.x + host.w * 0.5,
+          y: host.topY - (spawnedObstacle && !upperCandle ? 108 : 74),
           r: 27,
           type: 'stock',
           symbol: sym,
@@ -335,13 +444,14 @@ export class MarketWorld {
       cursor = candle.x + candle.w;
     }
 
-    // FINAL GRAND WALL STREET CASTLE PLATFORM — and NO MORE CANDLESTICKS AFTER THIS!
+    // FINAL GRAND WALL STREET CASTLE PLATFORM — ZERO trailing bars!
     const runwayY = Math.max(minSurfaceY + 75, Math.min(maxSurfaceY - 15, this.lastSurfaceY));
     const runwayW = 470;
     const runwayCandle = {
       x: cursor + 4,
       w: runwayW,
       topY: runwayY,
+      baseTopY: runwayY,
       bodyH: 240,
       wickTop: runwayY - 10,
       wickBottom: runwayY + 260,
@@ -361,10 +471,7 @@ export class MarketWorld {
       flagRaise: 0,
     };
 
-    // Golden dividend carpet leading up to the flagpole
     this._spawnCoinRow(runwayCandle.x + 20, runwayY - 30, 3, 26);
-
-    // Exact deterministic pixel distance from broker start to the Castle flagpole
     this.totalLevelPixels = Math.max(1, this.finishPalace.flagX - startX);
   }
 
@@ -374,13 +481,13 @@ export class MarketWorld {
 
     switch (levelConfig.trendPattern) {
       case 'crash_steps':
-        return 0.25;
+        return 0.28;
       case 'steady_bull':
         return 0.74;
       case 'choppy':
         return 0.5;
       case 'sudden_crash':
-        return progress < 0.28 ? 0.65 : progress < 0.72 ? 0.2 : 0.72;
+        return progress < 0.28 ? 0.65 : progress < 0.72 ? 0.22 : 0.72;
       case 'strong_bull':
         return 0.8;
       case 'bubble_burst':
@@ -388,7 +495,7 @@ export class MarketWorld {
       case 'bear_grind':
         return 0.28;
       case 'v_recovery':
-        return progress < 0.38 ? 0.2 : 0.84;
+        return progress < 0.38 ? 0.22 : 0.84;
       case 'meme_volatility':
         return Math.sin(progress * Math.PI * 10) > 0 ? 0.76 : 0.24;
       case 'ai_supercycle':
@@ -399,97 +506,91 @@ export class MarketWorld {
   }
 
   ensureFilled(viewWidth, viewHeight, phase, day, currentSpeed, bullRushActive, levelConfig = null, progress = 0) {
-    // Deterministic Historical Levels are pre-built and END at the Wall Street Castle — never append more bars!
     if (this.isDeterministicLevel) return;
 
     let cursor = this._getRightmostX();
+    const minSurfaceY = Math.max(185, viewHeight * 0.30);
+    const maxSurfaceY = Math.min(viewHeight - 110, viewHeight * 0.77);
 
-    const minSurfaceY = Math.max(175, viewHeight * 0.28);
-    const maxSurfaceY = Math.min(viewHeight - 115, viewHeight * 0.76);
-
-    const gapChance = phase.gapChance;
-    const obsBaseChance = phase.obstacleChance;
-    const heightStep = phase.heightStep;
+    // Endless Mode gradually introduces mechanics across Trading Days!
+    const endlessFeat = {
+      movingCandles: true,
+      bearTraps: true,
+      bubbleCandles: day >= 2 || this.candleCount > 22,
+      bouncePads: true,
+      drones: day >= 2 || this.candleCount > 26,
+      splitPaths: false,
+    };
 
     while (cursor < viewWidth + 560) {
       this.candleCount++;
 
-      // Decide gap width (fair, narrow seam of 4px when no gap; jumpable gap when present)
       let gap = 4;
-      if (this.safeCandlesLeft <= 0 && !bullRushActive && Math.random() < gapChance) {
+      if (this.safeCandlesLeft <= 0 && !bullRushActive && Math.random() < phase.gapChance) {
         const minGap = 54;
-        const maxGap = Math.min(155, 86 + currentSpeed * 0.14);
+        const maxGap = Math.min(152, 86 + currentSpeed * 0.14);
         gap = minGap + Math.random() * (maxGap - minGap);
       }
       if (this.safeCandlesLeft > 0) this.safeCandlesLeft--;
 
       const w = bullRushActive
         ? 155 + Math.random() * 55
-        : Math.max(108, 168 - day * 3 + Math.random() * 68);
+        : Math.max(110, 168 - day * 3 + Math.random() * 68);
 
-      // Determine direction (UP = green, DOWN = red) strictly!
       const upProb = this._getUpProbability(phase, levelConfig, progress, bullRushActive);
       let goingUp = Math.random() < upProb;
+      if (this.lastSurfaceY <= minSurfaceY + 24) goingUp = false;
+      else if (this.lastSurfaceY >= maxSurfaceY - 24) goingUp = true;
 
-      // Keep chart comfortably inside playable vertical bounds
-      if (this.lastSurfaceY <= minSurfaceY + 24) {
-        goingUp = false; // must pull back downward (red candle)
-      } else if (this.lastSurfaceY >= maxSurfaceY - 24) {
-        goingUp = true; // must bounce upward (green candle)
-      }
-
-      const stepMag = Math.round(12 + Math.random() * Math.max(16, heightStep));
-      // Cap upward step to be always comfortably reachable (and auto-step-friendly when small)
-      const cappedMag = goingUp ? Math.min(stepMag, gap > 40 ? 40 : 62) : Math.min(stepMag, 74);
+      const stepMag = Math.round(12 + Math.random() * Math.max(16, phase.heightStep));
+      const cappedMag = goingUp ? Math.min(stepMag, gap > 40 ? 40 : 60) : Math.min(stepMag, 72);
       let nextY = goingUp ? this.lastSurfaceY - cappedMag : this.lastSurfaceY + cappedMag;
       nextY = Math.max(minSurfaceY, Math.min(maxSurfaceY, nextY));
-
-      // STRICT RULE: moving UP (nextY < lastSurfaceY) => GREEN (bullish = true)
-      //              moving DOWN (nextY > lastSurfaceY) => RED (bullish = false)
       if (nextY === this.lastSurfaceY) {
         nextY = goingUp ? nextY - 10 : nextY + 10;
       }
       const bullish = nextY < this.lastSurfaceY;
+      const bodyH = Math.max(58, Math.abs(nextY - this.lastSurfaceY) + 48 + Math.random() * 62);
 
-      const bodyH = Math.max(58, Math.abs(nextY - this.lastSurfaceY) + 48 + Math.random() * 65);
-      const isMoving = this.safeCandlesLeft <= 0 && !bullRushActive && gap < 95 && Math.random() < 0.20;
-      const isBounce = !isMoving && this.safeCandlesLeft <= 0 && Math.random() < 0.09;
+      const isBounce = this.safeCandlesLeft <= 0 && Math.random() < 0.09;
+      const isBubble = !isBounce && endlessFeat.bubbleCandles && !bullRushActive && gap < 95 && Math.random() < 0.12;
+      const isMoving = !isBounce && !isBubble && this.safeCandlesLeft <= 0 && !bullRushActive && gap < 95 && Math.random() < 0.18;
+
       const candle = {
         x: cursor + gap,
         w,
         topY: nextY,
         baseTopY: nextY,
         bodyH,
-        wickTop: nextY - (12 + Math.random() * 30),
-        wickBottom: nextY + bodyH + (16 + Math.random() * 44),
-        wickTopOffset: 12 + Math.random() * 30,
-        wickBotOffset: 16 + Math.random() * 44,
+        wickTop: nextY - (12 + Math.random() * 28),
+        wickBottom: nextY + bodyH + (16 + Math.random() * 42),
+        wickTopOffset: 12 + Math.random() * 28,
+        wickBotOffset: 16 + Math.random() * 42,
         bullish,
         volume: 0.28 + Math.random() * 0.72,
         moving: isMoving,
-        moveAmp: isMoving ? 24 + Math.random() * 18 : 0,
-        moveFreq: isMoving ? 1.9 + Math.random() * 0.85 : 0,
+        moveAmp: isMoving ? 24 + Math.random() * 16 : 0,
+        moveFreq: isMoving ? 1.9 + Math.random() * 0.8 : 0,
         movePhase: Math.random() * Math.PI * 2,
         bouncePad: isBounce,
+        bubble: isBubble,
+        bubbleTriggered: false,
+        bubbleTimer: 0,
+        bubbleMax: 0.45,
+        collapsed: false,
+        fallVy: 0,
       };
       this.candles.push(candle);
 
-      // Parabolic dividend arc over gaps
-      if (gap > 45) {
-        this._spawnGapArc(cursor, this.lastSurfaceY, candle.x, candle.topY);
-      }
-      if (isBounce) {
-        this._spawnCoinRow(candle.x + candle.w * 0.35, nextY - 125, 3, 28);
-      }
+      if (gap > 45) this._spawnGapArc(cursor, this.lastSurfaceY, candle.x, candle.topY);
+      if (isBounce) this._spawnCoinRow(candle.x + candle.w * 0.35, nextY - 125, 3, 28);
 
-      // Spawn obstacles (never on moving or bounce candles so platforming stays crisp & fair!)
       let spawnedObstacle = false;
-      const effObsChance = Math.min(0.55, obsBaseChance + (day - 1) * 0.03);
-      if (!isMoving && !isBounce && this.safeCandlesLeft <= 0 && w >= 110 && Math.random() < effObsChance) {
-        spawnedObstacle = this._spawnObstacleForCandle(candle, phase, day);
+      const effObsChance = Math.min(0.54, phase.obstacleChance + (day - 1) * 0.03);
+      if (!isMoving && !isBounce && !isBubble && this.safeCandlesLeft <= 0 && w >= 110 && Math.random() < effObsChance) {
+        spawnedObstacle = this._spawnObstacleForCandle(candle, endlessFeat, Math.min(5, day + 1), false);
       }
 
-      // Spawn Power-Ups at balanced cadence
       this.nextPowerupIn--;
       if (this.nextPowerupIn <= 0) {
         this._spawnPowerup(candle, spawnedObstacle);
@@ -505,9 +606,7 @@ export class MarketWorld {
           });
         } else {
           const count = Math.min(4, Math.floor((candle.w - 34) / 28));
-          if (count > 0) {
-            this._spawnCoinRow(candle.x + 26, candle.topY - 30, count, 28);
-          }
+          if (count > 0) this._spawnCoinRow(candle.x + 26, candle.topY - 30, count, 28);
         }
       }
 
@@ -516,13 +615,24 @@ export class MarketWorld {
     }
   }
 
-  _spawnObstacleForCandle(candle, phase, day) {
+  /**
+   * Spawns hazards strictly filtered by the current Chapter's enabled mechanics!
+   * Ch.1: ONLY Wall (JUMP ↑) & Margin Call Laser (SLIDE ↓).
+   * Ch.2+: Adds Bear Trap Spikes.
+   * Ch.4+: Adds Flying Bear Drones (Stomp-Bounce!).
+   */
+  _spawnObstacleForCandle(candle, feat, chapterNum, inForkZone = false) {
     const rand = () => this.rng();
     const cx = candle.x + candle.w * 0.56;
-    const roll = rand();
 
-    // 1. Margin Call Overhead Beam (Slide underneath!)
-    if (roll < 0.34 && candle.w >= 115) {
+    const pool = ['wall'];
+    if (candle.w >= 115) pool.push('laser');
+    if (feat.bearTraps) pool.push('spike');
+    if (feat.drones && !inForkZone) pool.push('drone');
+
+    const pick = pool[Math.floor(rand() * pool.length)];
+
+    if (pick === 'laser') {
       const beamW = Math.min(72, candle.w * 0.48);
       this.obstacles.push({
         type: 'laser',
@@ -536,9 +646,8 @@ export class MarketWorld {
       return true;
     }
 
-    // 2. Red Resistance Wall (Jump over OR Dash through!)
-    if (roll < 0.68) {
-      const wallH = 50 + Math.min(20, day * 2);
+    if (pick === 'wall') {
+      const wallH = 46 + Math.min(18, chapterNum * 3);
       this.obstacles.push({
         type: 'wall',
         x: cx - 12,
@@ -557,8 +666,7 @@ export class MarketWorld {
       return true;
     }
 
-    // 3. Bear Trap Spikes (Jump over!)
-    if (roll < 0.9 || day < 2) {
+    if (pick === 'spike') {
       this.obstacles.push({
         type: 'spike',
         x: cx - 15,
@@ -570,7 +678,7 @@ export class MarketWorld {
       return true;
     }
 
-    // 4. Sweeping Bear Drone
+    // Flying Bear Drone (Ch.4 & Ch.5!)
     this.obstacles.push({
       type: 'drone',
       x: cx + 36,
@@ -631,24 +739,44 @@ export class MarketWorld {
     return last.x + last.w;
   }
 
-  update(dt, worldSpeed, viewWidth, viewHeight, phase, day, bullRushActive, time, levelConfig = null, progress = 0) {
+  update(dt, worldSpeed, viewWidth, viewHeight, phase, day, bullRushActive, time, levelConfig = null, progress = 0, particles = null, sound = null) {
     const dx = worldSpeed * dt;
     this.scrollOffset += dx;
 
     for (let i = this.candles.length - 1; i >= 0; i--) {
       const c = this.candles[i];
       c.x -= dx;
-      // Live Moving Candlesticks rise (GREEN) & fall (RED) smoothly in real time!
+
       if (c.moving) {
         const prevTopY = c.topY;
         const offset = Math.sin(time * c.moveFreq + c.movePhase) * c.moveAmp;
         c.topY = c.baseTopY + offset;
         c.dy = c.topY - prevTopY;
-        c.bullish = c.dy <= 0; // moving up = GREEN, moving down = RED!
+        c.bullish = c.dy <= 0;
         c.wickTop = c.topY - (c.wickTopOffset || 20);
         c.wickBottom = c.topY + c.bodyH + (c.wickBotOffset || 26);
       }
-      if (c.x + c.w < -160) {
+
+      // Fragile 0.45s Bubble Candle countdown & shatter physics!
+      if (c.bubble && c.bubbleTriggered && !c.collapsed) {
+        c.bubbleTimer += dt;
+        if (c.bubbleTimer >= c.bubbleMax) {
+          c.collapsed = true;
+          c.fallVy = 150;
+          if (particles) {
+            particles.burst(c.x + c.w * 0.5, c.topY + 12, '#00e5ff', 14, 210, 4);
+            particles.addFloatingText(c.x + c.w * 0.5, c.topY - 12, 'POP!', '#b388ff', 0.9);
+          }
+          if (sound) sound.closeCall();
+        }
+      } else if (c.collapsed) {
+        c.fallVy += 1100 * dt;
+        c.topY += c.fallVy * dt;
+        c.wickTop += c.fallVy * dt;
+        c.wickBottom += c.fallVy * dt;
+      }
+
+      if (c.x + c.w < -160 || (c.collapsed && c.topY > viewHeight + 220)) {
         this.candles.splice(i, 1);
       }
     }
@@ -666,16 +794,12 @@ export class MarketWorld {
 
     for (let i = this.collectibles.length - 1; i >= 0; i--) {
       this.collectibles[i].x -= dx;
-      if (this.collectibles[i].x < -80) {
-        this.collectibles.splice(i, 1);
-      }
+      if (this.collectibles[i].x < -80) this.collectibles.splice(i, 1);
     }
 
     for (let i = this.powerups.length - 1; i >= 0; i--) {
       this.powerups[i].x -= dx;
-      if (this.powerups[i].x < -80) {
-        this.powerups.splice(i, 1);
-      }
+      if (this.powerups[i].x < -80) this.powerups.splice(i, 1);
     }
 
     if (this.finishPalace) {
@@ -688,6 +812,7 @@ export class MarketWorld {
 
   findCandleUnder(x, tolerance = 14) {
     for (const c of this.candles) {
+      if (c.collapsed) continue;
       if (x >= c.x - tolerance && x <= c.x + c.w + tolerance) {
         return c;
       }
@@ -695,10 +820,10 @@ export class MarketWorld {
     return null;
   }
 
-  // Returns ALL candles overlapping the broker's horizontal foot span [leftX, rightX]
   findCandlesUnderRange(leftX, rightX) {
     const matches = [];
     for (const c of this.candles) {
+      if (c.collapsed) continue;
       if (rightX >= c.x - 4 && leftX <= c.x + c.w + 4) {
         matches.push(c);
       }
@@ -707,66 +832,95 @@ export class MarketWorld {
   }
 
   drawBackground(ctx, w, h, phase, time, levelConfig = null, brokerY = null) {
-    const axisW = w < 680 ? 48 : 64;
+    const axisW = w < 680 ? 46 : 64;
+    const ch = levelConfig ? getLevelChapter(levelConfig) : this.previewChapter;
+    const theme = ch ? ch.theme : DEFAULT_THEME;
 
-    // Atmospheric Night Sky Gradient tailored subtly to market mood
+    // 1. Era-Dedicated Sky Gradient
     const bg = ctx.createLinearGradient(0, 0, 0, h);
-    bg.addColorStop(0, '#050914');
-    bg.addColorStop(0.58, '#0c1629');
-    bg.addColorStop(1, '#08101d');
+    bg.addColorStop(0, theme.skyTop);
+    bg.addColorStop(0.58, theme.skyMid);
+    bg.addColorStop(1, theme.skyBot);
     ctx.fillStyle = bg;
     ctx.fillRect(0, 0, w, h);
 
-    // Subtle horizon glow reflecting current era / regime accent
-    const horizonColor = levelConfig ? levelConfig.bgTint : phase.bgTint;
-    ctx.fillStyle = horizonColor;
+    // Horizon Glow
+    ctx.fillStyle = levelConfig ? theme.horizonTint : phase.bgTint;
     ctx.fillRect(0, h * 0.35, w, h * 0.65);
 
-    // Twinkling night sky stars
+    // Chapter 5 Neural Aurora Wave
+    if (theme.ambient === 'neural_aurora') {
+      ctx.save();
+      ctx.globalAlpha = 0.16;
+      const aur = ctx.createLinearGradient(0, h * 0.08, w, h * 0.42);
+      aur.addColorStop(0, '#00e676');
+      aur.addColorStop(0.5, '#00e5ff');
+      aur.addColorStop(1, '#ffd54f');
+      ctx.fillStyle = aur;
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.25);
+      for (let x = 0; x <= w; x += 80) {
+        const y = h * 0.19 + Math.sin(x * 0.008 + time * 1.4) * 26;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(w, h * 0.38);
+      ctx.lineTo(0, h * 0.38);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Twinkling stars
     ctx.save();
     for (let i = 0; i < this.stars.length; i++) {
       const st = this.stars[i];
       const sx = ((st.x - this.scrollOffset * 0.015) % w + w) % w;
       if (st.y > h * 0.45) continue;
-      const a = 0.25 + 0.45 * (0.5 + 0.5 * Math.sin(time * 2.2 + st.twinkle));
+      const a = 0.22 + 0.45 * (0.5 + 0.5 * Math.sin(time * 2.2 + st.twinkle));
       ctx.fillStyle = `rgba(226, 240, 255, ${a.toFixed(2)})`;
       ctx.fillRect(sx, st.y, st.r * 1.6, st.r * 1.6);
     }
     ctx.restore();
 
-    // Subtle Historical Era Watermark in background during Campaign levels
+    // Era Year Watermark
     if (levelConfig) {
       ctx.save();
-      ctx.font = `900 ${w < 680 ? 78 : 124}px "JetBrains Mono", monospace`;
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.035)';
+      ctx.font = `900 ${w < 680 ? 72 : 120}px "JetBrains Mono", monospace`;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(levelConfig.year, (w - axisW) * 0.5, h * 0.38);
+      ctx.fillText(levelConfig.year, (w - axisW) * 0.5, h * 0.36);
       ctx.restore();
     }
 
-    // Far Manhattan Spire Layer (deep atmospheric blue parallax)
+    // 2. Far Era Skyline Layer (Art Deco stepped crowns, 80s monoliths, glass towers, quantum spires!)
     ctx.save();
     const farSpan = 2100;
     const farShift = (this.scrollOffset * 0.04) % farSpan;
-    ctx.fillStyle = 'rgba(13, 24, 46, 0.72)';
+    ctx.fillStyle = theme.farColor;
     for (let pass = 0; pass < 2; pass++) {
       for (let i = 0; i < this.skylineFar.length; i++) {
         const b = this.skylineFar[i];
         const bx = b.x - farShift + pass * farSpan;
         if (bx + b.w < -20 || bx > w + 20) continue;
-        ctx.fillRect(bx, h - b.h - 20, b.w, b.h + 20);
+        const top = h - b.h - 20;
+        ctx.fillRect(bx, top, b.w, b.h + 20);
+        if (theme.style === 'art_deco' && b.stepped) {
+          // Art Deco tiered Chrysler crown!
+          ctx.fillRect(bx + b.w * 0.18, top - 16, b.w * 0.64, 16);
+          ctx.fillRect(bx + b.w * 0.36, top - 30, b.w * 0.28, 14);
+        }
         if (b.spire > 0) {
-          ctx.fillRect(bx + b.w * 0.5 - 2, h - b.h - 20 - b.spire, 4, b.spire);
-          ctx.fillStyle = 'rgba(255, 61, 90, 0.65)';
-          ctx.fillRect(bx + b.w * 0.5 - 2, h - b.h - 24 - b.spire, 4, 4);
-          ctx.fillStyle = 'rgba(13, 24, 46, 0.72)';
+          ctx.fillRect(bx + b.w * 0.5 - 2, top - b.spire, 4, b.spire);
+          ctx.fillStyle = theme.style === 'quantum_spires' ? '#00e676' : 'rgba(255, 61, 90, 0.72)';
+          ctx.fillRect(bx + b.w * 0.5 - 2, top - b.spire - 4, 4, 4);
+          ctx.fillStyle = theme.farColor;
         }
       }
     }
     ctx.restore();
 
-    // Near Wall Street Towers with Warm Lit Office Windows!
+    // 3. Near Era Skyline Layer with Theme-Colored Windows & Rooftop Accents
     ctx.save();
     const skySpan = 2250;
     const skyShift = (this.scrollOffset * 0.09) % skySpan;
@@ -776,19 +930,37 @@ export class MarketWorld {
         const bx = b.x - skyShift + pass * skySpan;
         if (bx + b.w < -20 || bx > w + 20) continue;
         const by = h - b.h - 28;
-        ctx.fillStyle = 'rgba(16, 28, 50, 0.88)';
+        ctx.fillStyle = theme.nearColor;
         ctx.fillRect(bx, by, b.w, b.h + 28);
-        // Subtle cel roof rim
-        ctx.fillStyle = 'rgba(100, 145, 200, 0.16)';
-        ctx.fillRect(bx, by, b.w, 2);
+        ctx.fillStyle = theme.rimColor;
+        ctx.fillRect(bx, by, b.w, 2.5);
 
-        // Glowing late-night Wall Street office windows!
+        // Ch.5 Quantum Server Vertical Neon Strip
+        if (theme.style === 'quantum_spires') {
+          ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 230, 118, 0.24)' : 'rgba(0, 229, 255, 0.22)';
+          ctx.fillRect(bx + b.w * 0.5 - 1.5, by + 6, 3, b.h - 14);
+        }
+
+        // Ch.4 Neon Meme Rooftop Billboards!
+        if (theme.style === 'neon_billboard' && b.sign) {
+          ctx.fillStyle = 'rgba(179, 136, 255, 0.22)';
+          ctx.strokeStyle = 'rgba(216, 180, 254, 0.55)';
+          ctx.lineWidth = 1.2;
+          ctx.fillRect(bx + 6, by - 16, b.w - 12, 13);
+          ctx.strokeRect(bx + 6, by - 16, b.w - 12, 13);
+          ctx.fillStyle = '#f0abfc';
+          ctx.font = '800 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(b.sign, bx + b.w * 0.5, by - 7);
+        }
+
+        // Lit Windows
         let idx = 0;
         for (let r = 0; r < b.winRows; r++) {
           for (let c = 0; c < b.winCols; c++) {
-            const col = b.litMask[idx++];
-            if (!col) continue;
-            ctx.fillStyle = col;
+            const flag = b.litMask[idx++];
+            if (!flag) continue;
+            ctx.fillStyle = flag === 1 ? theme.winWarm : theme.winCool;
             ctx.globalAlpha = 0.22;
             ctx.fillRect(bx + 7 + c * 11, by + 10 + r * 15, 5, 7);
           }
@@ -798,10 +970,50 @@ export class MarketWorld {
     }
     ctx.restore();
 
-    // Financial Terminal Grid
+    // 4. Era-Specific Ambient Motion Layer (Zero-cost lightweight shapes!)
+    ctx.save();
+    if (theme.ambient === 'ticker_tape') {
+      // Ch.1 Floating Golden Wall Street Ticker-Tape Ribbons
+      ctx.fillStyle = 'rgba(255, 213, 79, 0.16)';
+      for (let i = 0; i < this.ambientProps.length; i++) {
+        const p = this.ambientProps[i];
+        const px = ((p.x - this.scrollOffset * 0.16) % w + w) % w;
+        const py = ((p.y + time * p.speed * 0.45) % (h * 0.85));
+        ctx.fillRect(px, py, p.size * 1.4, 2.5);
+      }
+    } else if (theme.ambient === 'crt_scan') {
+      // Ch.2 Subtle 1980s CRT Terminal Scanlines
+      ctx.fillStyle = 'rgba(255, 112, 67, 0.03)';
+      for (let y = 0; y < h; y += 6) {
+        ctx.fillRect(0, y, w - axisW, 2);
+      }
+    } else if (theme.ambient === 'data_packets') {
+      // Ch.3 Rising Cyan Dot-Com Data Packets
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.22)';
+      for (let i = 0; i < this.ambientProps.length; i++) {
+        const p = this.ambientProps[i];
+        const px = ((p.x - this.scrollOffset * 0.12) % (w - axisW) + (w - axisW)) % (w - axisW);
+        const py = h - ((p.y + time * p.speed * 1.3) % h);
+        ctx.fillRect(px, py, 3, p.size);
+      }
+    } else if (theme.ambient === 'rocket_sparks') {
+      // Ch.4 Rising Ultraviolet / Gold Rocket Embers
+      for (let i = 0; i < this.ambientProps.length; i++) {
+        const p = this.ambientProps[i];
+        const px = ((p.x - this.scrollOffset * 0.18 + Math.sin(time * 2 + p.phase) * 18) % (w - axisW) + (w - axisW)) % (w - axisW);
+        const py = h - ((p.y + time * p.speed * 1.5) % h);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(240, 171, 252, 0.28)' : 'rgba(255, 213, 79, 0.26)';
+        ctx.beginPath();
+        ctx.arc(px, py, 2.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+
+    // 5. Financial Terminal Grid
     const gridSize = 56;
     const offsetX = -(this.scrollOffset * 0.5) % gridSize;
-    ctx.strokeStyle = 'rgba(80, 120, 175, 0.08)';
+    ctx.strokeStyle = theme.gridColor;
     ctx.lineWidth = 1;
     ctx.beginPath();
     for (let x = offsetX; x < w - axisW; x += gridSize) {
@@ -814,15 +1026,16 @@ export class MarketWorld {
     }
     ctx.stroke();
 
-    // Smooth Moving Average (20-EMA cyan ribbon) — frustum culled!
+    // 6. Smooth 20-EMA Ribbon (lower path only!)
     if (this.candles.length > 2) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(0, 212, 255, 0.26)';
+      ctx.strokeStyle = theme.emaColor;
       ctx.lineWidth = 2.2;
       ctx.beginPath();
       let started = false;
       for (let i = 0; i < this.candles.length; i++) {
         const c = this.candles[i];
+        if (c.isUpperPath || c.collapsed) continue;
         if (c.x + c.w < -120) continue;
         if (c.x > w + 120) break;
         const cx = c.x + c.w * 0.5;
@@ -838,19 +1051,20 @@ export class MarketWorld {
       ctx.restore();
     }
 
-    // Bottom Volume Histogram Bars — frustum culled!
+    // 7. Bottom Volume Histogram
     ctx.save();
     for (let i = 0; i < this.candles.length; i++) {
       const c = this.candles[i];
+      if (c.isUpperPath || c.collapsed) continue;
       if (c.x + c.w < -20) continue;
       if (c.x > w - axisW + 20) break;
-      const vh = c.volume * 60;
+      const vh = c.volume * 58;
       ctx.fillStyle = c.bullish ? 'rgba(0, 230, 118, 0.13)' : 'rgba(255, 61, 90, 0.13)';
       ctx.fillRect(c.x + 4, h - vh, Math.max(8, c.w - 8), vh);
     }
     ctx.restore();
 
-    // Right-side Live Price Axis (Adaptive Width for Mobile!)
+    // 8. Right-side Live Price Axis (Adaptive Width for Mobile!)
     ctx.save();
     ctx.fillStyle = 'rgba(8, 13, 22, 0.78)';
     ctx.fillRect(w - axisW, 0, axisW, h);
@@ -865,13 +1079,11 @@ export class MarketWorld {
     ctx.textAlign = 'right';
     for (let y = 56; y < h - 30; y += gridSize) {
       const price = (800 - (y / h) * 650).toFixed(0);
-      ctx.fillText(`$${price}`, w - 6, y + 3);
+      ctx.fillText(`$${price}`, w - 5, y + 3);
     }
 
-    // TradingView-style LIVE PRICE TAG tracking the player's current altitude!
     if (brokerY !== null && brokerY > 40 && brokerY < h - 30) {
       const livePrice = (800 - (brokerY / h) * 650).toFixed(1);
-      // Faint dotted horizontal crosshair line
       ctx.strokeStyle = 'rgba(0, 230, 118, 0.22)';
       ctx.setLineDash([4, 6]);
       ctx.beginPath();
@@ -880,7 +1092,6 @@ export class MarketWorld {
       ctx.stroke();
       ctx.setLineDash([]);
 
-      // Bright price pill on axis
       ctx.fillStyle = '#00e676';
       ctx.beginPath();
       ctx.roundRect(w - axisW + 2, brokerY - 9, axisW - 4, 18, 4);
@@ -892,7 +1103,7 @@ export class MarketWorld {
     }
     ctx.restore();
 
-    // Liquidation Floor Warning Line
+    // 9. Liquidation Floor Warning Line
     const liqY = h - 22;
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 61, 90, 0.45)';
@@ -904,83 +1115,169 @@ export class MarketWorld {
     ctx.stroke();
     ctx.fillStyle = 'rgba(255, 61, 90, 0.58)';
     ctx.font = '700 10px "JetBrains Mono", monospace';
-    ctx.fillText('▼ MARGIN LIQUIDATION FLOOR ▼', 16, liqY - 5);
+    ctx.fillText('▼ MARGIN LIQUIDATION FLOOR ▼', 14, liqY - 5);
     ctx.restore();
   }
 
   drawWorld(ctx, time, viewWidth = 1600) {
-    // 1. Draw Cel-Shaded Candlesticks — Frustum Culled for silky 60/120fps!
+    // 1. Draw Cel-Shaded Candlesticks (Normal, Live Moving, 0.45s Bubble, Bounce Pad, & High Split-Path!)
     for (let i = 0; i < this.candles.length; i++) {
       const c = this.candles[i];
       if (c.x + c.w < -40) continue;
       if (c.x > viewWidth + 60) break;
 
       const isBull = c.bullish;
-      const mainColor = isBull ? '#00e676' : '#ff3d5a';
-      const darkColor = isBull ? '#009e52' : '#c41c38';
-      const rimColor = isBull ? '#a8ffcf' : '#ff9eb0';
-      const centerX = c.x + c.w * 0.5;
+      const shakeX = c.bubble && c.bubbleTriggered && !c.collapsed ? Math.sin(time * 95) * 3.5 : 0;
+      const drawX = c.x + shakeX;
+      const centerX = drawX + c.w * 0.5;
 
       ctx.save();
-      // Cel-shaded wick with dark ink outline
-      ctx.strokeStyle = '#070c17';
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      ctx.moveTo(centerX, c.wickTop);
-      ctx.lineTo(centerX, c.wickBottom);
-      ctx.stroke();
+      if (c.collapsed) ctx.globalAlpha = 0.42;
 
-      ctx.strokeStyle = isBull ? '#00e676' : '#ff3d5a';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(centerX, c.wickTop);
-      ctx.lineTo(centerX, c.wickBottom);
-      ctx.stroke();
-
-      // Candle Body — crisp 2-tone cel shading
-      ctx.beginPath();
-      ctx.roundRect(c.x, c.topY, c.w, c.bodyH, 5);
-      ctx.fillStyle = mainColor;
-      ctx.fill();
-
-      ctx.save();
-      ctx.clip();
-      ctx.fillStyle = darkColor;
-      ctx.fillRect(c.x + c.w * 0.68, c.topY, c.w * 0.34, c.bodyH);
-      ctx.fillRect(c.x, c.topY + c.bodyH * 0.72, c.w, c.bodyH * 0.3);
-      // Crisp cel-shaded specular sheen strip on left edge
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.fillRect(c.x + 5, c.topY + 8, 6, Math.max(12, c.bodyH - 22));
-      ctx.fillStyle = rimColor;
-      ctx.fillRect(c.x, c.topY, c.w, 5);
-      ctx.restore();
-
-      ctx.strokeStyle = '#070c17';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
-
-      if (c.moving) {
-        ctx.fillStyle = '#070c17';
-        ctx.font = '900 11px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(isBull ? '▲ LIVE ▲' : '▼ LIVE ▼', centerX, c.topY + 19);
-      } else if (c.bouncePad) {
-        ctx.fillStyle = '#ffd54f';
+      if (c.bubble) {
+        // FRAGILE 0.45s "BUBBLE" CANDLE (Translucent Cyan/Violet Glass with Crack Warning!)
         ctx.strokeStyle = '#070c17';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 5;
         ctx.beginPath();
-        ctx.roundRect(centerX - 30, c.topY - 7, 60, 10, 4);
-        ctx.fill();
+        ctx.moveTo(centerX, c.wickTop);
+        ctx.lineTo(centerX, c.wickBottom);
         ctx.stroke();
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath();
+        ctx.moveTo(centerX, c.wickTop);
+        ctx.lineTo(centerX, c.wickBottom);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.roundRect(drawX, c.topY, c.w, c.bodyH, 7);
+        ctx.fillStyle = c.bubbleTriggered ? 'rgba(255, 64, 129, 0.85)' : 'rgba(0, 212, 255, 0.72)';
+        ctx.fill();
+
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = 'rgba(124, 77, 255, 0.42)';
+        ctx.fillRect(drawX + c.w * 0.65, c.topY, c.w * 0.38, c.bodyH);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
+        ctx.fillRect(drawX + 6, c.topY + 6, 8, Math.max(12, c.bodyH - 18));
+        ctx.fillStyle = '#e0f7fa';
+        ctx.fillRect(drawX, c.topY, c.w, 5);
+
+        // Fracture crack lines when stepped on!
+        if (c.bubbleTriggered) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(centerX - 18, c.topY + 2);
+          ctx.lineTo(centerX - 4, c.topY + 22);
+          ctx.lineTo(centerX + 16, c.topY + 38);
+          ctx.moveTo(centerX + 20, c.topY + 4);
+          ctx.lineTo(centerX + 4, c.topY + 26);
+          ctx.stroke();
+        }
+        ctx.restore();
+
+        ctx.strokeStyle = '#e0f7fa';
+        ctx.lineWidth = 2.4;
+        ctx.setLineDash([7, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Countdown collapse bar along top surface!
+        if (c.bubbleTriggered && !c.collapsed) {
+          const rem = Math.max(0, 1 - c.bubbleTimer / c.bubbleMax);
+          ctx.fillStyle = '#ffd54f';
+          ctx.fillRect(drawX + 4, c.topY + 3, (c.w - 8) * rem, 4);
+        }
+
         ctx.fillStyle = '#070c17';
+        ctx.font = '900 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(c.bubbleTriggered ? 'CRACKING!' : '◌ BUBBLE ◌', centerX, c.topY + 20);
+      } else if (c.isUpperPath) {
+        // HIGH SKY-ROUTE SPLIT-PATH PLATFORM (Golden-Rimmed Floating Sky Candle!)
+        ctx.beginPath();
+        ctx.roundRect(drawX, c.topY, c.w, c.bodyH, 7);
+        ctx.fillStyle = '#7c3aed';
+        ctx.fill();
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = '#5b21b6';
+        ctx.fillRect(drawX, c.topY + c.bodyH * 0.55, c.w, c.bodyH * 0.5);
+        ctx.fillStyle = '#ffd54f';
+        ctx.fillRect(drawX, c.topY, c.w, 5);
+        ctx.restore();
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('▲ SQUEEZE ▲', centerX, c.topY + 1);
+        ctx.fillText('★ HIGH ROUTE ★', centerX, c.topY + 19);
+      } else {
+        // Standard / Live Moving / Squeeze Bounce Cel-Shaded Candle
+        const mainColor = isBull ? '#00e676' : '#ff3d5a';
+        const darkColor = isBull ? '#009e52' : '#c41c38';
+        const rimColor = isBull ? '#a8ffcf' : '#ff9eb0';
+
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(centerX, c.wickTop);
+        ctx.lineTo(centerX, c.wickBottom);
+        ctx.stroke();
+
+        ctx.strokeStyle = mainColor;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(centerX, c.wickTop);
+        ctx.lineTo(centerX, c.wickBottom);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.roundRect(drawX, c.topY, c.w, c.bodyH, 5);
+        ctx.fillStyle = mainColor;
+        ctx.fill();
+
+        ctx.save();
+        ctx.clip();
+        ctx.fillStyle = darkColor;
+        ctx.fillRect(drawX + c.w * 0.68, c.topY, c.w * 0.34, c.bodyH);
+        ctx.fillRect(drawX, c.topY + c.bodyH * 0.72, c.w, c.bodyH * 0.3);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.fillRect(drawX + 5, c.topY + 8, 6, Math.max(12, c.bodyH - 22));
+        ctx.fillStyle = rimColor;
+        ctx.fillRect(drawX, c.topY, c.w, 5);
+        ctx.restore();
+
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        if (c.moving) {
+          ctx.fillStyle = '#070c17';
+          ctx.font = '900 11px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(isBull ? '▲ LIVE ▲' : '▼ LIVE ▼', centerX, c.topY + 19);
+        } else if (c.bouncePad) {
+          ctx.fillStyle = '#ffd54f';
+          ctx.strokeStyle = '#070c17';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.roundRect(centerX - 32, c.topY - 7, 64, 10, 4);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#070c17';
+          ctx.font = '900 8px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(c.forkEntry ? '▲ HIGH PATH ▲' : '▲ SQUEEZE ▲', centerX, c.topY + 1);
+        }
       }
       ctx.restore();
     }
 
-    // 2. Draw Collectibles — Frustum Culled + Zero shadowBlur (fast cel halos!)
+    // 2. Collectibles
     for (let i = 0; i < this.collectibles.length; i++) {
       const item = this.collectibles[i];
       if (item.x < -30 || item.x > viewWidth + 40) continue;
@@ -990,14 +1287,12 @@ export class MarketWorld {
       ctx.translate(item.x, item.y + bob);
 
       if (item.type === 'stock') {
-        // Large Brand-Inspired Historical Stock Medallion (Cel-Shaded!)
         drawStockMedallion(ctx, item.symbol, 26, time, false);
       } else if (item.type === 'alpha') {
         ctx.fillStyle = 'rgba(0, 212, 255, 0.22)';
         ctx.beginPath();
         ctx.arc(0, 0, 17, 0, Math.PI * 2);
         ctx.fill();
-
         ctx.fillStyle = '#00d4ff';
         ctx.strokeStyle = '#070c17';
         ctx.lineWidth = 2;
@@ -1009,20 +1304,17 @@ export class MarketWorld {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-
         ctx.fillStyle = '#041422';
         ctx.font = '900 11px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('α', 0, 1);
       } else {
-        // Stylized 3D-Spinning Golden Dividend Coin (Cel-Shaded!)
         const spinScale = 0.55 + 0.45 * Math.abs(Math.cos(time * 4 + item.bobPhase));
         ctx.fillStyle = 'rgba(255, 193, 7, 0.20)';
         ctx.beginPath();
         ctx.arc(0, 0, item.r + 4, 0, Math.PI * 2);
         ctx.fill();
-
         ctx.scale(spinScale, 1);
         ctx.fillStyle = '#ffc107';
         ctx.strokeStyle = '#070c17';
@@ -1031,13 +1323,10 @@ export class MarketWorld {
         ctx.arc(0, 0, item.r, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
-
-        // Inner highlight crescent
         ctx.fillStyle = '#fff59d';
         ctx.beginPath();
         ctx.arc(-2.5, -2.5, item.r * 0.35, 0, Math.PI * 2);
         ctx.fill();
-
         ctx.fillStyle = '#3a2200';
         ctx.font = '900 12px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
@@ -1047,7 +1336,7 @@ export class MarketWorld {
       ctx.restore();
     }
 
-    // 3. Draw Power-Ups — Frustum Culled + Zero shadowBlur
+    // 3. Power-Ups
     for (let i = 0; i < this.powerups.length; i++) {
       const p = this.powerups[i];
       if (p.x < -40 || p.x > viewWidth + 50) continue;
@@ -1055,40 +1344,34 @@ export class MarketWorld {
       const bob = Math.sin(time * 4.5 + p.bobPhase) * 6;
       ctx.save();
       ctx.translate(p.x, p.y + bob);
-
       ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
       ctx.beginPath();
       ctx.arc(0, 0, p.r + 5, 0, Math.PI * 2);
       ctx.fill();
-
       ctx.fillStyle = 'rgba(10, 16, 28, 0.94)';
       ctx.beginPath();
       ctx.arc(0, 0, p.r, 0, Math.PI * 2);
       ctx.fill();
-
       ctx.strokeStyle = p.color;
       ctx.lineWidth = 2.8;
       ctx.stroke();
-
       ctx.font = '18px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(p.icon, 0, 1);
-
       ctx.font = '800 8px "JetBrains Mono", monospace';
       ctx.fillStyle = p.color;
       ctx.fillText(p.label, 0, p.r + 10);
       ctx.restore();
     }
 
-    // 4. Draw Obstacles — Frustum Culled + Crisp Cel-Shading (Zero shadowBlur!)
+    // 4. Obstacles
     for (let i = 0; i < this.obstacles.length; i++) {
       const o = this.obstacles[i];
       if (o.x + o.w < -40 || o.x > viewWidth + 60) continue;
 
       ctx.save();
       if (o.type === 'wall') {
-        // Cel-Shaded Red "SELL ORDER BOOK" Resistance Barrier!
         ctx.fillStyle = '#240b15';
         ctx.strokeStyle = '#070c17';
         ctx.lineWidth = 2.4;
@@ -1096,18 +1379,12 @@ export class MarketWorld {
         ctx.roundRect(o.x, o.y, o.w, o.h, 4);
         ctx.fill();
         ctx.stroke();
-
-        // Stacked glowing red order-book resistance bars inside
         for (let sy = o.y + 4; sy < o.y + o.h - 4; sy += 9) {
-          const barW = o.w - 6;
           ctx.fillStyle = sy % 18 === 4 ? '#ff3d5a' : '#ff1744';
-          ctx.fillRect(o.x + 3, sy, barW, 5);
+          ctx.fillRect(o.x + 3, sy, o.w - 6, 5);
         }
-        // Top yellow hazard cap
         ctx.fillStyle = '#ffd54f';
         ctx.fillRect(o.x + 2, o.y + 1, o.w - 4, 3);
-
-        ctx.fillStyle = '#ffd54f';
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillText('JUMP ↑', o.x + o.w * 0.5, o.y - 6);
@@ -1119,23 +1396,19 @@ export class MarketWorld {
         ctx.roundRect(o.x, o.y, o.w, o.h, 5);
         ctx.fill();
         ctx.stroke();
-
         ctx.fillStyle = '#ff3d5a';
         ctx.fillRect(o.x + 4, o.y + o.h - 6, o.w - 8, 4);
-
         ctx.fillStyle = '#ffd6dd';
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('SLIDE ↓', o.x + o.w * 0.5, o.y + 10);
       } else if (o.type === 'spike') {
-        // Cel-Shaded Steel & Crimson Bear Trap Jaws
         ctx.fillStyle = '#334155';
         ctx.strokeStyle = '#070c17';
         ctx.lineWidth = 2;
         ctx.fillRect(o.x, o.y + o.h - 5, o.w, 5);
         ctx.strokeRect(o.x, o.y + o.h - 5, o.w, 5);
-
         ctx.fillStyle = '#ff3d5a';
         const spikes = 3;
         const sw = o.w / spikes;
@@ -1149,13 +1422,11 @@ export class MarketWorld {
           ctx.stroke();
         }
       } else if (o.type === 'drone') {
-        // Redesigned Cel-Shaded Flying Bear Drone (Rotor, Wings, Red Visor & Clear Motion Trail!)
         const cx = o.x + o.w * 0.5;
         const cy = o.y + o.h * 0.5;
         const wingFlap = Math.sin(time * 24 + o.phase) * 5;
         const rotorW = 14 + Math.sin(time * 40) * 6;
 
-        // Motion trail arrows behind drone (clear left-moving telegraph!)
         ctx.strokeStyle = 'rgba(255, 61, 90, 0.55)';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1165,7 +1436,6 @@ export class MarketWorld {
         ctx.lineTo(o.x + o.w + 14, cy + 4);
         ctx.stroke();
 
-        // Spinning top rotor blade
         ctx.strokeStyle = '#070c17';
         ctx.lineWidth = 3;
         ctx.beginPath();
@@ -1179,7 +1449,6 @@ export class MarketWorld {
         ctx.lineTo(cx + rotorW, o.y - 6);
         ctx.stroke();
 
-        // Flapping crimson side wing
         ctx.fillStyle = '#ff3d5a';
         ctx.strokeStyle = '#070c17';
         ctx.lineWidth = 2;
@@ -1191,7 +1460,6 @@ export class MarketWorld {
         ctx.fill();
         ctx.stroke();
 
-        // Armored Bear Drone Body
         ctx.fillStyle = '#241320';
         ctx.strokeStyle = '#070c17';
         ctx.lineWidth = 2.4;
@@ -1200,7 +1468,6 @@ export class MarketWorld {
         ctx.fill();
         ctx.stroke();
 
-        // Little robotic bear ears
         ctx.fillStyle = '#ff3d5a';
         ctx.beginPath();
         ctx.arc(o.x + 6, o.y + 1, 4, 0, Math.PI * 2);
@@ -1208,7 +1475,6 @@ export class MarketWorld {
         ctx.fill();
         ctx.stroke();
 
-        // Angry glowing red visor eye facing left
         ctx.fillStyle = '#ff1744';
         ctx.beginPath();
         ctx.roundRect(o.x + 3, o.y + 6, 12, 7, 3);
@@ -1216,16 +1482,15 @@ export class MarketWorld {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(o.x + 5, o.y + 8, 3, 2);
 
-        // Clear label
         ctx.fillStyle = '#ffd6dd';
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('SHORT', cx, o.y + o.h + 9);
+        ctx.fillText('STOMP ↓', cx, o.y + o.h + 9);
       }
       ctx.restore();
     }
 
-    // 5. Draw Grand Cel-Shaded Wall Street Castle & Flagpole (only when in view!)
+    // 5. Grand Wall Street Castle
     if (this.finishPalace && this.finishPalace.flagX < viewWidth + 120) {
       this._drawFinishPalace(ctx, this.finishPalace, time);
     }
@@ -1237,7 +1502,6 @@ export class MarketWorld {
     const ink = '#090f1d';
     ctx.lineJoin = 'round';
 
-    // --- 1. Cel-Shaded Golden Flagpole ---
     const poleH = 200;
     ctx.fillStyle = '#ffca28';
     ctx.strokeStyle = ink;
@@ -1245,21 +1509,18 @@ export class MarketWorld {
     ctx.fillRect(flagX - 4, y - poleH, 8, poleH);
     ctx.strokeRect(flagX - 4, y - poleH, 8, poleH);
 
-    // Finial orb
     ctx.fillStyle = '#ffe082';
     ctx.beginPath();
     ctx.arc(flagX, y - poleH - 8, 10, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
 
-    // Base pedestal
     ctx.fillStyle = '#cbd5e1';
     ctx.beginPath();
     ctx.roundRect(flagX - 14, y - 14, 28, 14, 3);
     ctx.fill();
     ctx.stroke();
 
-    // Raising Green Bull Flag (well clear of the Castle!)
     const flagY = y - 66 - flagRaise * (poleH - 96);
     const wave = Math.sin(time * 10) * 3;
     ctx.fillStyle = '#00e676';
@@ -1275,38 +1536,32 @@ export class MarketWorld {
     ctx.textAlign = 'left';
     ctx.fillText('BULL', flagX + 9, flagY + 17);
 
-    // --- 2. Grand Cel-Shaded Wall Street Castle (ZERO overlapping text!) ---
     const bodyTop = y - h + 58;
     const bodyH = h - 80;
 
-    // Twin Battlement Castle Towers flanking the Palace
     const towerW = 30;
     const towerH = 148;
     for (const tx of [palaceX - 18, palaceX + w - towerW + 18]) {
       ctx.fillStyle = '#364b6e';
       ctx.fillRect(tx, y - towerH, towerW, towerH - 12);
-      // Cel-shade right shadow slice
       ctx.fillStyle = '#22314a';
       ctx.fillRect(tx + towerW * 0.6, y - towerH, towerW * 0.4, towerH - 12);
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2.4;
       ctx.strokeRect(tx, y - towerH, towerW, towerH - 12);
 
-      // Golden crenellations
       ctx.fillStyle = '#ffca28';
       for (let b = 0; b < 3; b++) {
         ctx.fillRect(tx + b * 11, y - towerH - 9, 8, 9);
         ctx.strokeRect(tx + b * 11, y - towerH - 9, 8, 9);
       }
 
-      // Small arched tower window
       ctx.fillStyle = '#ffca28';
       ctx.beginPath();
       ctx.roundRect(tx + 9, y - towerH + 22, 12, 18, [6, 6, 1, 1]);
       ctx.fill();
       ctx.stroke();
 
-      // Tower pennant flag
       ctx.strokeStyle = ink;
       ctx.beginPath();
       ctx.moveTo(tx + towerW * 0.5, y - towerH - 9);
@@ -1322,7 +1577,6 @@ export class MarketWorld {
       ctx.stroke();
     }
 
-    // Main Palace Body
     ctx.fillStyle = '#283956';
     ctx.fillRect(palaceX, bodyTop, w, bodyH);
     ctx.fillStyle = '#19253b';
@@ -1331,7 +1585,6 @@ export class MarketWorld {
     ctx.lineWidth = 2.5;
     ctx.strokeRect(palaceX, bodyTop, w, bodyH);
 
-    // Marble Steps
     ctx.fillStyle = '#e2e8f0';
     ctx.fillRect(palaceX - 16, y - 12, w + 32, 12);
     ctx.strokeRect(palaceX - 16, y - 12, w + 32, 12);
@@ -1339,7 +1592,6 @@ export class MarketWorld {
     ctx.fillRect(palaceX - 8, y - 22, w + 16, 10);
     ctx.strokeRect(palaceX - 8, y - 22, w + 16, 10);
 
-    // Glowing Golden Arched Palace Door
     const doorW = 54;
     const doorH = 72;
     const doorX = palaceX + w * 0.5 - doorW * 0.5;
@@ -1351,7 +1603,6 @@ export class MarketWorld {
     ctx.lineTo(doorX, doorY + doorH);
     ctx.closePath();
     ctx.fill();
-    // Inner bright light slice
     ctx.fillStyle = '#fff9c4';
     ctx.beginPath();
     ctx.arc(doorX + doorW * 0.5, doorY + 28, doorW * 0.32, Math.PI, 0);
@@ -1368,7 +1619,6 @@ export class MarketWorld {
     ctx.closePath();
     ctx.stroke();
 
-    // 6 Cel-Shaded Marble Columns
     const colPositions = [12, 42, 72, w - 86, w - 56, w - 26];
     for (const cx of colPositions) {
       ctx.fillStyle = '#f1f5f9';
@@ -1378,26 +1628,22 @@ export class MarketWorld {
       ctx.strokeStyle = ink;
       ctx.lineWidth = 2;
       ctx.strokeRect(palaceX + cx, bodyTop + 6, 14, bodyH - 6);
-      // Golden capital
       ctx.fillStyle = '#ffca28';
       ctx.fillRect(palaceX + cx - 2, bodyTop + 2, 18, 6);
       ctx.strokeRect(palaceX + cx - 2, bodyTop + 2, 18, 6);
     }
 
-    // Golden Architrave Beam (clean dedicated row for year plaque — NO overlap!)
     ctx.fillStyle = '#ffca28';
     ctx.fillRect(palaceX - 10, bodyTop - 18, w + 20, 20);
     ctx.strokeStyle = ink;
     ctx.lineWidth = 2.4;
     ctx.strokeRect(palaceX - 10, bodyTop - 18, w + 20, 20);
-
     ctx.fillStyle = '#090f1d';
     ctx.font = '900 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(`CLOSING BELL · ${year}`, palaceX + w * 0.5, bodyTop - 8);
 
-    // Grand Triangular Neoclassical Pediment Roof (clean dedicated space for "WALL ST")
     const pedBaseY = bodyTop - 18;
     const pedPeakY = y - h - 24;
     ctx.fillStyle = '#e2e8f0';
@@ -1409,7 +1655,6 @@ export class MarketWorld {
     ctx.fill();
     ctx.stroke();
 
-    // Inner dark pediment triangle
     ctx.fillStyle = '#152238';
     ctx.beginPath();
     ctx.moveTo(palaceX + 12, pedBaseY - 7);
@@ -1419,14 +1664,12 @@ export class MarketWorld {
     ctx.fill();
     ctx.stroke();
 
-    // Crisp centered "WALL ST" crest inside the pediment (ample padding, zero overlap!)
     ctx.fillStyle = '#ffd54f';
     ctx.font = '900 18px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('WALL ST', palaceX + w * 0.5, pedBaseY - 21);
 
-    // Golden Closing Bell perched cleanly ABOVE the roof peak in its own arch
     const bellY = pedPeakY - 18;
     const bellSwing = Math.sin(time * 8) * (flagRaise > 0 ? 0.35 : 0.06);
     ctx.save();

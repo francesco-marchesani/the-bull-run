@@ -1,10 +1,10 @@
 {
-  "name": "THE BULL RUN — Wall Street Endless Sprint",
+  "name": "THE BULL RUN — Wall Street Sprint",
   "short_name": "The Bull Run",
-  "description": "Cel-shaded Wall Street candlestick endless runner with 10 legendary investors, 10 historical financial eras (1929–2025), Giant Bear Boss, and Time Trial Ghost Runs.",
+  "description": "Cel-shaded Wall Street candlestick runner with 5 Historical Chapters (30 levels, 1929–2026), 5 Chapter Bosses, 10 Investors, Live Market Ticker, and Time Trial Ghost Runs.",
   "start_url": "./index.html",
   "display": "standalone",
-  "orientation": "landscape",
+  "orientation": "any",
   "background_color": "#070b12",
   "theme_color": "#070b12",
   "icons": [

@@ -1,52 +1,52 @@
-import { SoundEngine } from './audio.js?v=24';
-import { GiantBearBoss } from './boss.js?v=24';
-import { Broker } from './broker.js?v=24';
-import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=24';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=24';
-import { LiveTickerFeed } from './liveTicker.js?v=24';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=24';
-import { ParticleSystem } from './particles.js?v=24';
-import { renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=24';
+import { SoundEngine } from './audio.js?v=25';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=25';
+import { Broker } from './broker.js?v=25';
+import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=25';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=25';
+import { LiveTickerFeed } from './liveTicker.js?v=25';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=25';
+import { ParticleSystem } from './particles.js?v=25';
+import { renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=25';
 
 const TUTORIAL_PAGES = [
   {
     items: [
-      { icon: '⬆️', title: 'Jump & Double Jump', text: 'Press SPACE / W / ↑ (or Tap / Swipe Up) to leap over gaps and Red Resistance Walls. Tap again in mid-air for a Double Jump flip!' },
-      { icon: '⬇️', title: 'Slide & Fast-Fall', text: 'Hold S / ↓ (or Swipe Down) to baseball-slide cleanly under red Margin Call beams. Press in mid-air to drop fast onto a candle!' },
-      { icon: '⚡', title: 'Air Dash (Buy the Dip)', text: 'Press SHIFT / D / → (or Swipe Right) for a horizontal burst! Great for wide gaps, grabbing high Stock badges, and smashing Bear Drones.' },
-      { icon: '❤️', title: '3 Lives & Pause', text: 'You start every run with 3 Investor Lives at the top. Press P / Esc to pause anytime, or M to mute audio.' },
+      { icon: '⬆️', title: 'Jump & Double Jump', text: 'Tap / Swipe Up (or SPACE / W / ↑) to leap over gaps and Red Walls. Tap again mid-air for a Double Jump flip!' },
+      { icon: '⬇️', title: 'Slide & Fast-Fall', text: 'Hold SLIDE / Swipe Down (or S / ↓) to slide cleanly under red Margin Call beams. Press in mid-air to drop fast!' },
+      { icon: '⚡', title: 'Air Dash (Buy the Dip)', text: 'Press DASH / Swipe Right (or SHIFT / D) for a horizontal burst across wide gaps or to smash flying Bear Drones.' },
+      { icon: '❤️', title: 'Leverage & Lives', text: 'Pick 1x CASH (3♥), 2x MARGIN (2♥ · 1.2x$), or 5x DEGEN (1♥ · 1.4x$) before any run!' },
     ],
   },
   {
     items: [
-      { icon: '📈', title: 'Live Moving Candles', text: 'Candles marked ▲ LIVE ▲ / ▼ LIVE ▼ rise (GREEN) and fall (RED) in real time — ride them smoothly and time your jump!' },
-      { icon: '🚀', title: 'Short-Squeeze Bounce', text: 'Land on golden ▲ SQUEEZE ▲ pads to launch sky-high into bonus arcs of Dividends and Stock Certificates!' },
-      { icon: '🧱', title: 'Dodge Walls & Lasers', text: 'Red Walls (JUMP ↑) must be jumped over and Margin Calls (SLIDE ↓) must be slid under — normal Dash will NOT break them!' },
-      { icon: '🤖', title: 'Flying Bear Drones', text: 'Watch for winged red SHORT drones flying left — jump over them, slide under, or Air Dash right through them for bonus cash!' },
+      { icon: '🏛️', title: 'Ch.1–2: Basics & Live Bars', text: 'Ch.1 teaches Walls (JUMP ↑) & Margin Calls (SLIDE ↓). Ch.2 introduces ▲ LIVE ▼ Moving Candles & Steel Bear Traps!' },
+      { icon: '🫧', title: 'Ch.3: 0.45s Bubble Candles', text: 'Glassy cyan BUBBLE candles crack and collapse 0.45s after you land — keep moving! Bounce skyward on ▲ SQUEEZE ▲ pads!' },
+      { icon: '🤖', title: 'Ch.4: Drones & Split Paths', text: 'Stomp on top of flying Bear Drones to bounce & recharge Double Jump! Ride ▲ HIGH PATH ▲ forks for extra loot!' },
+      { icon: '🚀', title: 'Ch.5: AI Super-Cycle', text: 'Full mix of every Wall Street mechanic at apex speed across 6 high-octane 2022–2026 stages!' },
     ],
   },
   {
     items: [
-      { icon: '🐂', title: 'Bull Rush & Stop-Loss', text: 'Bull Rush makes you unstoppable and smashes every obstacle! Stop-Loss Shield absorbs 1 hit or rescues you from a fall without losing a life.' },
-      { icon: '🧲', title: 'QE Magnet & Diamond Hands', text: 'QE Magnet pulls nearby Dividends & Alpha Gems straight to you. Diamond Hands doubles your score multiplier and speeds up Dash!' },
-      { icon: '☕', title: 'Espresso Shot', text: 'Slows market speed into hyper-focus slow motion — a lifesaver during Flash Crashes and Bear Markets!' },
-      { icon: '🔥', title: 'TO THE MOON Fever & Close Calls', text: 'Collect Dividends and pull off CLOSE CALL! near-misses to charge the Fever bar to 100% for an invincible 2x overdrive!' },
+      { icon: '🐂', title: 'Bull Rush & Stop-Loss', text: 'Bull Rush smashes every obstacle! Stop-Loss Shield absorbs 1 hit or rescues you from falling without losing a life.' },
+      { icon: '🧲', title: 'QE Magnet & Diamond Hands', text: 'QE Magnet pulls nearby Dividends & Alpha Gems straight to you. Diamond Hands boosts payout (1.85x) & speeds up Dash!' },
+      { icon: '☕', title: 'Espresso Shot', text: 'Slow-motion hyper-focus with a 1.35x score boost — lifesaver during Flash Crashes and Boss gauntlets!' },
+      { icon: '🔥', title: 'TO THE MOON Fever', text: 'Collect Dividends and score CLOSE CALL! near-misses to hit 100% Fever for invincible 2x overdrive!' },
     ],
   },
   {
     items: [
-      { icon: '★', title: '30 Historical Stock Badges', text: 'Each of the 10 Historical Eras hides 3 iconic stocks from that era (like GE, IBM, AMZN, GME, NVDA). Track them in the HUD and Era cards!' },
-      { icon: '🏰', title: 'The Wall Street Castle', text: 'Historical Eras are 100% deterministic! Reach the golden flagpole at 100% to hoist the BULL flag, ring the Closing Bell, and conquer the era!' },
-      { icon: '⭐', title: '3-Star Mastery', text: 'Earn 1★ for clearing an era, 2★ with 2 lives left, and 3★ for a flawless run with all 3 lives intact!' },
-      { icon: '📅', title: 'Daily Market Challenge', text: 'Play the Daily Run for a fresh global seed every day (YYYY-MM-DD) and bank a bonus into your Vault!' },
+      { icon: '👹', title: '5 Unique Chapter Bosses', text: 'Every Chapter ends with a dedicated era Boss (Iron Bear 1929 → Singularity Apex Bear)! Dodge Put Bombs & Margin Swipes to reach the Castle!' },
+      { icon: '⭐', title: 'Unlock Chapters with ★ or Medallions', text: 'Ch.1 is open immediately. Unlock Ch.2 at 8 ★ or 10 Medallions — replay for 3-Star mastery or hunt Stock Medallions!' },
+      { icon: '★', title: '45 Iconic Stock Medallions', text: 'Every level hides 3 era-authentic Stock Medallions (GE, AAPL, AMZN, GME, NVDA...). View your collection in ★ VAULT!' },
+      { icon: '👻', title: 'Time Trial Ghost Runs', text: 'Toggle ⏱️ GHOST: ON to race your personal-best translucent ghost across any of the 30 deterministic stages!' },
     ],
   },
   {
     items: [
-      { icon: '🏦', title: 'Hedge Fund Vault', text: 'Every dollar you earn in any mode is banked into your persistent Vault! Spend it in the 🏦 SHOP to upgrade Magnet, Bull Rush, Dash, Yield & Fever.' },
-      { icon: '👔', title: '10-Investor Career Ladder', text: 'Start as the Intern and unlock 9 legendary Wall Street icons — including Cathie, Mellody, Charlie, Nancy, Ray, and the ultimate $20M Warren!' },
-      { icon: '🏅', title: '12 Achievements', text: 'Check the 🏅 BADGES tab for challenges ranging from Easy early wins to Legendary milestones with massive Vault payouts!' },
-      { icon: '📸', title: 'Shareable P&L Card', text: 'After any run, click SHARE P&L CARD to download a sleek Wall Street Brokerage Statement PNG of your score!' },
+      { icon: '🏦', title: 'Hedge Fund Vault & Shop', text: 'Every dollar earned banks into your Vault! Upgrade Dividend Yield, Magnet, Bull Rush, Dash & Fever in 🏦 SHOP.' },
+      { icon: '👔', title: '10-Investor Career Ladder', text: 'Start as the Intern and unlock 9 legendary Wall Street icons up to the $20M Warren!' },
+      { icon: '📅', title: 'Live Ticker & Daily Run', text: 'Real keyless market quotes scroll at the top (auto-switches to authentic historical crashes during Campaign eras!).' },
+      { icon: '📸', title: 'Shareable P&L Card', text: 'Click SHARE P&L after any run to save a crisp Wall Street Brokerage Statement PNG.' },
     ],
   },
 ];
@@ -85,7 +85,7 @@ const ACHIEVEMENTS = [
   { id: 'six_figures', icon: '💼', name: 'Six-Figure Run', desc: 'Hit $100,000 in a single run', tier: 'MEDIUM', reward: 50000 },
   { id: 'fund_manager', icon: '👔', name: 'Fund Manager', desc: 'Unlock 5 Investors', tier: 'HARD', reward: 100000 },
   { id: 'millionaire', icon: '💎', name: 'Millionaire Sprint', desc: 'Hit $1,000,000 in a single run', tier: 'HARD', reward: 250000 },
-  { id: 'century_master', icon: '👑', name: 'Century Master', desc: 'Clear all 10 Historical Eras', tier: 'LEGEND', reward: 500000 },
+  { id: 'century_master', icon: '👑', name: 'Century Master', desc: 'Clear all 30 Levels (5 Chapters)', tier: 'LEGEND', reward: 500000 },
   { id: 'oracle_omaha', icon: '🐂', name: 'Oracle of Omaha', desc: 'Unlock Warren ($20M)', tier: 'LEGEND', reward: 1000000 },
 ];
 
@@ -116,7 +116,10 @@ class CandleRunGame {
     // Persistent selections & progression — starts as Intern!
     this.selectedInvestorId = localStorage.getItem(STORAGE_INVESTOR_KEY) || 'intern';
     this.selectedMode = 'campaign'; // 'campaign' | 'daily' | 'endless'
-    this.selectedTab = 'campaign';  // 'campaign' | 'daily' | 'endless' | 'shop' | 'leaderboard'
+    this.selectedTab = 'campaign';  // 'campaign' | 'endless' | 'daily' | 'shop' | 'vault' | 'leaderboard'
+    this.selectedChapterId = 1;
+    this.selectedVaultSubtab = 'medallions';
+    this.selectedGalleryChapter = 0; // 0 = All, 1..5 = Chapter filter
     this.selectedLevelId = 1;
     this.completedLevels = new Set(JSON.parse(localStorage.getItem(STORAGE_COMPLETED_KEY) || '[]'));
     this.levelStars = JSON.parse(localStorage.getItem(STORAGE_STARS_KEY) || '{}');
@@ -276,6 +279,7 @@ class CandleRunGame {
     this._renderAchievements();
     this._renderLeaderboard();
     this._syncVaultDisplay();
+    this._syncStarPill();
     this._bindEvents();
     this._resize();
     this._updateMuteIcon();
@@ -349,7 +353,7 @@ class CandleRunGame {
 
     const secLabel = document.getElementById('investor-section-label');
     if (secLabel) {
-      secLabel.textContent = `1. WALL STREET CAREER ROSTER (${this.unlockedInvestors.size} / ${INVESTORS.length} UNLOCKED)`;
+      secLabel.textContent = `INVESTORS (${this.unlockedInvestors.size}/${INVESTORS.length})`;
     }
 
     for (const inv of INVESTORS) {
@@ -429,7 +433,38 @@ class CandleRunGame {
   _syncVaultDisplay() {
     this.vault = Math.max(0, Math.floor(Number(this.vault) || 0));
     const el = document.getElementById('vault-pill');
-    if (el) el.textContent = `🏦 VAULT: ${this._formatMoney(this.vault)}`;
+    if (el) el.textContent = `🏦 ${this._formatCompactMoney(this.vault)}`;
+  }
+
+  _getTotalStars() {
+    let sum = 0;
+    for (const lvl of HISTORICAL_LEVELS) {
+      sum += this.levelStars[lvl.id] || (this.completedLevels.has(lvl.id) ? 1 : 0);
+    }
+    return sum;
+  }
+
+  _getTotalMedallions() {
+    return this.collectedStocks.size;
+  }
+
+  _getCollectedSymbolSet() {
+    const syms = new Set();
+    for (const key of this.collectedStocks) {
+      const parts = String(key).split(':');
+      if (parts[1]) syms.add(parts[1]);
+    }
+    return syms;
+  }
+
+  _isChapterUnlocked(ch) {
+    if (!ch || ch.id === 1) return true;
+    return this._getTotalStars() >= ch.unlockStars || this._getTotalMedallions() >= ch.unlockMedallions;
+  }
+
+  _syncStarPill() {
+    const el = document.getElementById('star-progress-pill');
+    if (el) el.textContent = `★ ${this._getTotalStars()} / ${HISTORICAL_LEVELS.length * 3}`;
   }
 
   _renderDailyCard() {
@@ -494,16 +529,72 @@ class CandleRunGame {
   }
 
   _buildLevelSelector() {
+    const tabsEl = document.getElementById('chapter-tabs');
     const grid = document.getElementById('level-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
+    const bannerEl = document.getElementById('chapter-banner');
+    const bannerTitle = document.getElementById('chapter-banner-title');
+    const bannerMech = document.getElementById('chapter-banner-mech');
+    const lockBar = document.getElementById('chapter-lock-bar');
+    if (!grid || !tabsEl) return;
 
-    const sumEl = document.getElementById('stocks-summary');
-    if (sumEl) {
-      sumEl.textContent = `★ HISTORICAL STOCK COLLECTION: ${this.collectedStocks.size} / 30`;
+    this._syncStarPill();
+    const totalStars = this._getTotalStars();
+    const totalMeds = this._getTotalMedallions();
+
+    // 1. Render 5-Chapter Tabbar
+    tabsEl.innerHTML = '';
+    for (const ch of CHAPTERS) {
+      const unlocked = this._isChapterUnlocked(ch);
+      const chLevels = getChapterLevels(ch.id);
+      let chStars = 0;
+      for (const l of chLevels) {
+        chStars += this.levelStars[l.id] || (this.completedLevels.has(l.id) ? 1 : 0);
+      }
+      const tab = document.createElement('button');
+      tab.type = 'button';
+      tab.className = `chapter-tab${ch.id === this.selectedChapterId ? ' active' : ''}${unlocked ? '' : ' locked'}`;
+      tab.style.setProperty('--ch-accent', ch.accent);
+      tab.innerHTML = `
+        <span class="chapter-tab-code">${unlocked ? ch.code : `🔒 ${ch.code}`}</span>
+        <span class="chapter-tab-sub">${unlocked ? `★ ${chStars}/18` : `${ch.unlockStars}★`}</span>
+      `;
+      tab.addEventListener('click', () => {
+        this.selectedChapterId = ch.id;
+        this.selectedMode = 'campaign';
+        this.selectedTab = 'campaign';
+        // Auto-select first level of this chapter if current selected level belongs to another chapter
+        const curLvl = HISTORICAL_LEVELS.find((l) => l.id === this.selectedLevelId);
+        if (!curLvl || curLvl.chapterId !== ch.id) {
+          this.selectedLevelId = chLevels[0].id;
+        }
+        this._buildLevelSelector();
+        this._syncModeUI();
+      });
+      tabsEl.appendChild(tab);
     }
 
-    for (const lvl of HISTORICAL_LEVELS) {
+    // 2. Render Active Chapter Banner + Live Skyline Preview
+    const activeCh = getChapterById(this.selectedChapterId);
+    const chUnlocked = this._isChapterUnlocked(activeCh);
+    this.market.setPreviewChapter(activeCh);
+
+    if (bannerEl) bannerEl.style.setProperty('--ch-accent', activeCh.accent);
+    if (bannerTitle) bannerTitle.textContent = `${activeCh.code} · ${activeCh.name.toUpperCase()} (${activeCh.years})`;
+    if (bannerMech) bannerMech.textContent = activeCh.mechanicsLabel;
+
+    if (lockBar) {
+      if (chUnlocked) {
+        lockBar.classList.add('hidden');
+      } else {
+        lockBar.classList.remove('hidden');
+        lockBar.textContent = `🔒 UNLOCK ${activeCh.code} WITH ${activeCh.unlockStars} ★ OR ${activeCh.unlockMedallions} MEDALLIONS · YOU HAVE ${totalStars} ★ & ${totalMeds} MEDALLIONS`;
+      }
+    }
+
+    // 3. Render the 6 Large Clear Cards for this Chapter
+    grid.innerHTML = '';
+    const chapterLevels = getChapterLevels(activeCh.id);
+    for (const lvl of chapterLevels) {
       const cleared = this.completedLevels.has(lvl.id);
       const stars = this.levelStars[lvl.id] || (cleared ? 1 : 0);
       const starStr = stars > 0 ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : lvl.difficulty;
@@ -515,20 +606,26 @@ class CandleRunGame {
         .join('');
       const bestGhost = this.savedGhosts[lvl.id];
       const timeTag = bestGhost ? ` · ⏱${this._formatTime(bestGhost.time)}` : '';
+      const bossTag = lvl.isBoss ? `<span class="boss-chip">👹 BOSS</span>` : '';
+
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `level-card${lvl.id === this.selectedLevelId ? ' selected' : ''}${cleared ? ' cleared' : ''}`;
+      btn.className = `level-card${lvl.id === this.selectedLevelId ? ' selected' : ''}${cleared ? ' cleared' : ''}${lvl.isBoss ? ' boss-card' : ''}${chUnlocked ? '' : ' locked-lvl'}`;
       btn.dataset.id = String(lvl.id);
       btn.innerHTML = `
         <div class="level-top">
-          <span class="level-year" style="color:${lvl.accent}">${lvl.year}</span>
-          <span class="level-badge">${starStr}</span>
+          <span class="level-year" style="color:${lvl.accent}">${lvl.year}${bossTag}</span>
+          <span class="level-badge">${chUnlocked ? starStr : '🔒'}</span>
         </div>
-        <div class="level-name">${lvl.id}. ${lvl.name}</div>
+        <div class="level-name">${lvl.stage}. ${lvl.name}</div>
         <div class="level-dist">${lvl.distanceGoal}m${timeTag}</div>
         <div class="level-stocks-mini">${stockBadges}</div>
       `;
       btn.addEventListener('click', () => {
+        if (!chUnlocked) {
+          this.sound.hurt();
+          return;
+        }
         this.selectedLevelId = lvl.id;
         this.selectedMode = 'campaign';
         this.selectedTab = 'campaign';
@@ -700,16 +797,37 @@ class CandleRunGame {
   _renderGallery() {
     const grid = document.getElementById('gallery-grid');
     const summary = document.getElementById('gallery-summary');
+    const filterEl = document.getElementById('gallery-chapter-filter');
     if (!grid) return;
 
+    const collectedSyms = this._getCollectedSymbolSet();
     if (summary) {
-      summary.textContent = `★ STOCK MEDALLION VAULT: ${this.collectedStocks.size} / ${STOCK_LIST.length} COLLECTED`;
+      summary.textContent = `★ MEDALLIONS: ${collectedSyms.size} / ${STOCK_LIST.length} (${this.collectedStocks.size}/90 STAGE DROPS)`;
+    }
+
+    if (filterEl) {
+      filterEl.innerHTML = '';
+      const filters = [{ id: 0, label: 'ALL' }, ...CHAPTERS.map((c) => ({ id: c.id, label: c.code }))];
+      for (const f of filters) {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = `filter-pill${this.selectedGalleryChapter === f.id ? ' active' : ''}`;
+        pill.textContent = f.label;
+        pill.addEventListener('click', () => {
+          this.selectedGalleryChapter = f.id;
+          this._renderGallery();
+        });
+        filterEl.appendChild(pill);
+      }
     }
 
     grid.innerHTML = '';
-    for (const st of STOCK_LIST) {
-      const key = `${st.eraId}:${st.sym}`;
-      const got = this.collectedStocks.has(key);
+    const filtered = this.selectedGalleryChapter === 0
+      ? STOCK_LIST
+      : STOCK_LIST.filter((s) => s.chapterId === this.selectedGalleryChapter);
+
+    for (const st of filtered) {
+      const got = collectedSyms.has(st.sym);
       const card = document.createElement('div');
       card.className = `gallery-card${got ? ' collected' : ''}`;
 
@@ -724,10 +842,10 @@ class CandleRunGame {
       meta.innerHTML = `
         <div class="gallery-top">
           <span class="gallery-sym">${st.sym}</span>
-          <span class="gallery-year">${st.year}</span>
+          <span class="gallery-year">${st.year} · CH.${st.chapterId}</span>
         </div>
         <div class="gallery-name">${st.name}</div>
-        <div class="gallery-fact">${got ? st.fact : `Find in ${st.year} Historical Era`}</div>
+        <div class="gallery-fact">${got ? st.fact : `Find in Ch.${st.chapterId} (${st.year})`}</div>
       `;
 
       card.append(canvas, meta);
@@ -736,7 +854,7 @@ class CandleRunGame {
   }
 
   _syncModeUI() {
-    const tabs = ['campaign', 'daily', 'endless', 'shop', 'gallery', 'achievements', 'leaderboard'];
+    const tabs = ['campaign', 'endless', 'daily', 'shop', 'vault', 'leaderboard'];
     for (const t of tabs) {
       const tabEl = document.getElementById(`tab-${t}`);
       const panelEl = document.getElementById(`panel-${t}`);
@@ -744,15 +862,35 @@ class CandleRunGame {
       if (panelEl) panelEl.classList.toggle('hidden', this.selectedTab !== t);
     }
 
+    // Segmented Vault subtabs
+    const subMed = document.getElementById('subtab-medallions');
+    const subBad = document.getElementById('subtab-badges');
+    const panMed = document.getElementById('subpanel-medallions');
+    const panBad = document.getElementById('subpanel-badges');
+    if (subMed) subMed.classList.toggle('active', this.selectedVaultSubtab === 'medallions');
+    if (subBad) subBad.classList.toggle('active', this.selectedVaultSubtab === 'badges');
+    if (panMed) panMed.classList.toggle('hidden', this.selectedVaultSubtab !== 'medallions');
+    if (panBad) panBad.classList.toggle('hidden', this.selectedVaultSubtab !== 'badges');
+
     const btnStart = document.getElementById('btn-start');
     if (this.selectedMode === 'campaign') {
-      const lvl = HISTORICAL_LEVELS.find((l) => l.id === this.selectedLevelId) || HISTORICAL_LEVELS[0];
-      btnStart.textContent = this.timeTrialMode
-        ? `⏱️ TIME TRIAL ${lvl.year}: ${lvl.name.toUpperCase()} ▶`
-        : `PLAY ${lvl.year}: ${lvl.name.toUpperCase()} ▶`;
+      const ch = getChapterById(this.selectedChapterId);
+      const unlocked = this._isChapterUnlocked(ch);
+      btnStart.disabled = !unlocked;
+      if (!unlocked) {
+        btnStart.textContent = `🔒 LOCKED — NEED ${ch.unlockStars}★ OR ${ch.unlockMedallions} MEDALLIONS`;
+      } else {
+        const lvl = HISTORICAL_LEVELS.find((l) => l.id === this.selectedLevelId) || HISTORICAL_LEVELS[0];
+        const bossPrefix = lvl.isBoss ? '👹 ' : '';
+        btnStart.textContent = this.timeTrialMode
+          ? `⏱️ GHOST ${lvl.year}: ${lvl.name.toUpperCase()} ▶`
+          : `PLAY ${bossPrefix}${lvl.year}: ${lvl.name.toUpperCase()} ▶`;
+      }
     } else if (this.selectedMode === 'daily') {
+      btnStart.disabled = false;
       btnStart.textContent = "PLAY TODAY'S DAILY CHALLENGE ▶";
     } else {
+      btnStart.disabled = false;
       btnStart.textContent = 'START ENDLESS MODE ▶';
     }
   }
@@ -770,15 +908,14 @@ class CandleRunGame {
     document.getElementById('btn-timetrial-toggle').addEventListener('click', (e) => {
       this.timeTrialMode = !this.timeTrialMode;
       e.currentTarget.classList.toggle('active', this.timeTrialMode);
-      e.currentTarget.textContent = this.timeTrialMode
-        ? '⏱️ TIME TRIAL (GHOST): ON'
-        : '⏱️ TIME TRIAL (GHOST): OFF';
+      e.currentTarget.textContent = this.timeTrialMode ? '⏱️ GHOST: ON' : '⏱️ GHOST: OFF';
       this._syncModeUI();
     });
 
     document.getElementById('tab-campaign').addEventListener('click', () => {
       this.selectedMode = 'campaign';
       this.selectedTab = 'campaign';
+      this._buildLevelSelector();
       this._syncModeUI();
     });
     document.getElementById('tab-daily').addEventListener('click', () => {
@@ -797,13 +934,19 @@ class CandleRunGame {
       this._renderShop();
       this._syncModeUI();
     });
-    document.getElementById('tab-gallery').addEventListener('click', () => {
-      this.selectedTab = 'gallery';
+    document.getElementById('tab-vault').addEventListener('click', () => {
+      this.selectedTab = 'vault';
+      this._renderGallery();
+      this._renderAchievements();
+      this._syncModeUI();
+    });
+    document.getElementById('subtab-medallions').addEventListener('click', () => {
+      this.selectedVaultSubtab = 'medallions';
       this._renderGallery();
       this._syncModeUI();
     });
-    document.getElementById('tab-achievements').addEventListener('click', () => {
-      this.selectedTab = 'achievements';
+    document.getElementById('subtab-badges').addEventListener('click', () => {
+      this.selectedVaultSubtab = 'badges';
       this._renderAchievements();
       this._syncModeUI();
     });
@@ -849,14 +992,22 @@ class CandleRunGame {
     document.getElementById('btn-replay-victory').addEventListener('click', () => this.startGame());
 
     this.elBtnNextLevel.addEventListener('click', () => {
-      if (this.selectedLevelId < HISTORICAL_LEVELS.length) {
-        this.selectedLevelId++;
-        this._buildLevelSelector();
-        this._syncModeUI();
-        this.startGame();
-      } else {
-        this.returnToMenu();
+      if (this.selectedMode === 'campaign' && this.selectedLevelId < HISTORICAL_LEVELS.length) {
+        const nextLvl = HISTORICAL_LEVELS.find((l) => l.id === this.selectedLevelId + 1);
+        const nextCh = nextLvl ? getChapterById(nextLvl.chapterId) : null;
+        if (nextLvl && nextCh && this._isChapterUnlocked(nextCh)) {
+          this.selectedLevelId = nextLvl.id;
+          this.selectedChapterId = nextCh.id;
+          this._buildLevelSelector();
+          this._syncModeUI();
+          this.startGame();
+          return;
+        }
+        if (nextCh) {
+          this.selectedChapterId = nextCh.id;
+        }
       }
+      this.returnToMenu();
     });
 
     this.elBtnMute.addEventListener('click', () => {
@@ -1076,15 +1227,9 @@ class CandleRunGame {
 
   returnToMenu() {
     this.state = 'menu';
+    this.activeLevel = null;
     this.sound.stopMusic();
-    this.tickerFeed = new LiveTickerFeed((quotes, isLive) => {
-      // Only update top ticker with live prices when in Menu, Endless, or Daily mode!
-      if (!this.activeLevel || this.activeLevel.isDaily) {
-        this._renderLiveTicker(quotes, isLive);
-      }
-    });
     this._setDefaultTicker();
-    this.tickerFeed.start();
     this._buildInvestorSelector();
     this._buildLevelSelector();
     this._renderShop();
@@ -1093,6 +1238,7 @@ class CandleRunGame {
     this._renderAchievements();
     this._renderLeaderboard();
     this._syncVaultDisplay();
+    this._syncStarPill();
     this._syncModeUI();
     this.elHud.classList.add('hidden');
     this.elPause.classList.add('hidden');
@@ -1102,6 +1248,13 @@ class CandleRunGame {
   }
 
   startGame() {
+    if (this.selectedMode === 'campaign') {
+      const ch = getChapterById(this.selectedChapterId);
+      if (!this._isChapterUnlocked(ch)) {
+        this.sound.hurt();
+        return;
+      }
+    }
     this.sound.init();
     this.state = 'playing';
 
@@ -1201,14 +1354,7 @@ class CandleRunGame {
       this.sound.startMusic(isBearishEra ? 'crash' : 'bull');
     } else {
       this.elLevelProgressWrap.classList.add('hidden');
-      this.tickerFeed = new LiveTickerFeed((quotes, isLive) => {
-      // Only update top ticker with live prices when in Menu, Endless, or Daily mode!
-      if (!this.activeLevel || this.activeLevel.isDaily) {
-        this._renderLiveTicker(quotes, isLive);
-      }
-    });
-    this._setDefaultTicker();
-    this.tickerFeed.start();
+      this._setDefaultTicker();
       this._announcePhase(MARKET_PHASES[0], false);
       this.sound.startMusic('bull');
     }
@@ -1524,7 +1670,9 @@ class CandleRunGame {
       bullActive,
       this.time,
       this.activeLevel,
-      progress
+      progress,
+      this.particles,
+      this.sound
     );
 
     // Time Trial Stopwatch & Ghost Recording
@@ -1542,14 +1690,12 @@ class CandleRunGame {
       }
     }
 
-    // Activate Giant Bear Boss for the final ~15-20s gauntlet before the Wall Street Castle!
-    if (this.activeLevel && progress >= 0.68 && !this.boss.active && !this.boss.defeated) {
-      if (this.boss.activate(this.width, this.height)) {
-        this._announceCustomBanner(
-          '🐻 MEGA BEAR BOSS!',
-          'Survive his Put Bombs (JUMP) & Margin Swipes (SLIDE) to reach the Castle!',
-          '#ff3d5a'
-        );
+    // Activate Chapter Finale Boss (Levels 6, 12, 18, 24, 30 & Daily Run) for the final ~15-20s gauntlet!
+    if (this.activeLevel && this.activeLevel.isBoss && progress >= 0.68 && !this.boss.active && !this.boss.defeated) {
+      const bossId = this.activeLevel.bossId || getLevelChapter(this.activeLevel).bossId;
+      if (this.boss.activate(this.width, this.height, bossId)) {
+        const pset = BOSS_PRESETS[bossId] || BOSS_PRESETS.iron_bear;
+        this._announceCustomBanner(`👹 ${pset.name}!`, pset.subtitle, pset.accent);
         this.sound.phaseChange(true);
       }
     }
@@ -1608,6 +1754,12 @@ class CandleRunGame {
         this.particles.shockwave(this.broker.x, bestSurfaceY, '#ffd54f', 58);
         this.particles.addFloatingText(this.broker.x, bestSurfaceY - 46, '▲ SHORT SQUEEZE! ▲', '#ffd54f', 1.1);
         return;
+      }
+
+      // Trigger 0.45s Fragile "Bubble" Candle countdown on contact!
+      if (landedCandle.bubble && !landedCandle.bubbleTriggered) {
+        landedCandle.bubbleTriggered = true;
+        this.particles.burst(this.broker.x, bestSurfaceY, '#00e5ff', 6, 110, 3);
       }
 
       const wasAirborne = !this.broker.grounded && this.broker.vy > 120;
@@ -1935,9 +2087,10 @@ class CandleRunGame {
     this.fireworkTimer = 0;
     this.sound.stopMusic();
 
-    // Defeat the Giant Bear Boss triumphantly at the Castle gates!
-    if (this.boss.defeat(this.particles, this.sound)) {
-      this.score += 5000;
+    // Defeat the Chapter Boss triumphantly at the Castle gates!
+    const bossReward = this.boss.defeat(this.particles, this.sound);
+    if (bossReward > 0) {
+      this.score += bossReward;
     }
 
     this.sound.victoryFanfare();
@@ -2062,10 +2215,15 @@ class CandleRunGame {
 
     if (!lvl.isDaily && lvl.id < HISTORICAL_LEVELS.length) {
       const next = HISTORICAL_LEVELS[lvl.id];
-      this.elBtnNextLevel.textContent = `NEXT: ${next.year} ${next.name.toUpperCase()} ▶`;
+      const nextCh = getChapterById(next.chapterId);
+      if (this._isChapterUnlocked(nextCh)) {
+        this.elBtnNextLevel.textContent = `NEXT: ${next.year} ${next.name.toUpperCase()} ▶`;
+      } else {
+        this.elBtnNextLevel.textContent = `🗺️ ${nextCh.code} NEEDS ${nextCh.unlockStars}★ OR ${nextCh.unlockMedallions} MEDALLIONS`;
+      }
       this.elBtnNextLevel.classList.remove('hidden');
     } else {
-      this.elBtnNextLevel.textContent = '🏦 BACK TO MENU & UPGRADE SHOP';
+      this.elBtnNextLevel.textContent = '🏦 BACK TO CHAPTER MAP & SHOP';
     }
 
     this.elHud.classList.add('hidden');
@@ -2290,7 +2448,7 @@ class CandleRunGame {
     const liveAltitude = this.state === 'playing' || this.state === 'celebrating' ? this.broker.y : null;
     this.market.drawBackground(ctx, this.width, this.height, phase, this.time, this.activeLevel, liveAltitude);
     this.market.drawWorld(ctx, this.time, this.width);
-    this.boss.draw(ctx, this.time);
+    this.boss.draw(ctx, this.time, this.width);
     this._drawGhost(ctx);
 
     const showBroker = this.invulnTimer <= 0 || Math.floor(this.time * 18) % 2 === 0;
