@@ -1,13 +1,13 @@
-import { SoundEngine } from './audio.js?v=26';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=26';
-import { Broker } from './broker.js?v=26';
-import { createTranslator, LANGUAGES } from './i18n.js?v=26';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=26';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=26';
-import { LiveTickerFeed } from './liveTicker.js?v=26';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=26';
-import { ParticleSystem } from './particles.js?v=26';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=26';
+import { SoundEngine } from './audio.js?v=28';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=28';
+import { Broker } from './broker.js?v=28';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=28';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=28';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=28';
+import { LiveTickerFeed } from './liveTicker.js?v=28';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=28';
+import { ParticleSystem } from './particles.js?v=28';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=28';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -54,6 +54,7 @@ const STORAGE_GHOSTS_KEY = 'bull_run_ghosts_v1';
 const STORAGE_GHOST_WINS_KEY = 'bull_run_ghost_wins_v1';
 const STORAGE_LANG_KEY = 'bull_run_lang_v1';
 const STORAGE_DEV_KEY = 'bull_run_dev_v1';
+const STORAGE_INVULN_KEY = 'bull_run_invuln_v1';
 
 // Balanced Store Upgrades: +4% per level -> MAX +20% at Level 5!
 const SHOP_UPGRADES = [
@@ -126,6 +127,7 @@ class CandleRunGame {
     this.lang = localStorage.getItem(STORAGE_LANG_KEY) || 'en';
     this.t = createTranslator(this.lang);
     this.devMode = localStorage.getItem(STORAGE_DEV_KEY) === '1';
+    this.invulnMode = localStorage.getItem(STORAGE_INVULN_KEY) === '1';
     this.selectedInvestorId = localStorage.getItem(STORAGE_INVESTOR_KEY) || 'intern';
     this.selectedMode = 'campaign'; // 'campaign' | 'ghost' | 'daily' | 'endless'
     this.selectedTab = 'campaign';  // 'campaign' | 'ghost' | 'endless' | 'daily' | 'shop' | 'vault' | 'leaderboard'
@@ -405,9 +407,9 @@ class CandleRunGame {
         : `<div class="investor-unlock-tag">🔒 ${this._formatCompactMoney(inv.cost)}</div>`;
 
       info.innerHTML = `
-        <div class="investor-name">${isGhostUnlock && !unlocked ? '???' : inv.name}</div>
-        <div class="investor-title">${isGhostUnlock && !unlocked ? 'Ghost Mode' : inv.title}</div>
-        <div class="investor-perk">${isGhostUnlock && !unlocked ? 'Locked Phantom' : inv.perkLabel}</div>
+        <div class="investor-name">${!unlocked ? '???' : inv.name}</div>
+        <div class="investor-title">${!unlocked ? (isGhostUnlock ? this.t('ghost_locked_sub') : inv.title) : inv.title}</div>
+        <div class="investor-perk">${!unlocked ? (isGhostUnlock ? this.t('ghost_locked_perk') : inv.perkLabel) : inv.perkLabel}</div>
         ${unlockBadge}
       `;
 
@@ -463,7 +465,13 @@ class CandleRunGame {
     return true;
   }
 
+  _canSaveProgression() {
+    // Invulnerable Accessibility Mode disables all unlocks/progression UNLESS Dev Mode is also ON!
+    return !(this.invulnMode && !this.devMode);
+  }
+
   _creditVault(amount) {
+    if (!this._canSaveProgression()) return;
     const gain = Math.floor(Number(amount));
     if (!Number.isFinite(gain) || gain <= 0) return;
     this.vault = Math.max(0, Math.floor(this.vault + gain));
@@ -511,6 +519,8 @@ class CandleRunGame {
     if (medEl) medEl.textContent = `🏅 ${this._getTotalMedallions()}/${HISTORICAL_LEVELS.length * 3}`;
     const devBadge = document.getElementById('dev-active-badge');
     if (devBadge) devBadge.classList.toggle('hidden', !this.devMode);
+    const assistBadge = document.getElementById('assist-active-badge');
+    if (assistBadge) assistBadge.classList.toggle('hidden', !this.invulnMode);
   }
 
   _renderDailyCard() {
@@ -521,11 +531,11 @@ class CandleRunGame {
     if (badge) badge.textContent = `📅 GLOBAL SEED · ${daily.dateKey}`;
     const todayRec = this.dailyRecord[daily.dateKey];
     if (status) {
-      status.textContent = todayRec && todayRec.cleared ? '★ CLEARED TODAY' : 'READY TO TRADE';
+      status.textContent = todayRec && todayRec.cleared ? this.t('daily_cleared') : this.t('daily_ready');
       status.style.color = todayRec && todayRec.cleared ? '#00e676' : '#00d4ff';
     }
     if (best) {
-      best.textContent = `TODAY'S BEST: ${this._formatMoney(todayRec ? todayRec.score : 0)}`;
+      best.textContent = `${this.t('daily_best')}: ${this._formatMoney(todayRec ? todayRec.score : 0)}`;
     }
   }
 
@@ -538,21 +548,23 @@ class CandleRunGame {
       const lvl = this.upgrades[item.id] || 0;
       const isMax = lvl >= item.maxLvl;
       const cost = Math.round(item.baseCost * Math.pow(2.3, lvl));
+      const locName = this.t(`shop_${item.id}_n`);
+      const locDesc = this.t(`shop_${item.id}_d`);
 
       const card = document.createElement('div');
       card.className = 'shop-card';
       card.innerHTML = `
         <div class="shop-icon">${item.icon}</div>
-        <div class="shop-name">${item.name}</div>
+        <div class="shop-name">${locName}</div>
         <div class="shop-lvl">LV. ${lvl} / ${item.maxLvl}</div>
-        <div class="shop-desc">${item.desc}</div>
+        <div class="shop-desc">${locDesc}</div>
       `;
 
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'shop-buy-btn';
       btn.disabled = isMax || this.vault < cost;
-      btn.textContent = isMax ? 'MAXED ★' : this._formatCompactMoney(cost);
+      btn.textContent = isMax ? this.t('maxed') : this._formatCompactMoney(cost);
       btn.addEventListener('click', () => {
         const curLvl = this.upgrades[item.id] || 0;
         if (curLvl >= item.maxLvl) return;
@@ -626,8 +638,8 @@ class CandleRunGame {
     this.market.setPreviewChapter(activeCh);
 
     if (bannerEl) bannerEl.style.setProperty('--ch-accent', activeCh.accent);
-    if (bannerTitle) bannerTitle.textContent = `${activeCh.code} · ${activeCh.name.toUpperCase()} (${activeCh.years})`;
-    if (bannerMech) bannerMech.textContent = activeCh.mechanicsLabel;
+    if (bannerTitle) bannerTitle.textContent = `${activeCh.code} · ${this.t(`ch${activeCh.id}_name`).toUpperCase()} (${activeCh.years})`;
+    if (bannerMech) bannerMech.textContent = this.t(`ch${activeCh.id}_mech`);
     const musicTag = document.getElementById('chapter-music-tag');
     if (musicTag) musicTag.textContent = ERA_MUSIC_LABELS[activeCh.musicStyle] || '🎵 ARCADE';
 
@@ -636,7 +648,13 @@ class CandleRunGame {
         lockBar.classList.add('hidden');
       } else {
         lockBar.classList.remove('hidden');
-        lockBar.textContent = `🔒 UNLOCK ${activeCh.code} WITH ${activeCh.unlockStars} ★ OR ${activeCh.unlockMedallions} MEDALLIONS · YOU HAVE ${totalStars} ★ & ${totalMeds} MEDALLIONS`;
+        lockBar.textContent = this.t('lock_banner', {
+          ch: activeCh.code,
+          s: activeCh.unlockStars,
+          m: activeCh.unlockMedallions,
+          ys: totalStars,
+          ym: totalMeds,
+        });
       }
     }
 
@@ -737,7 +755,13 @@ class CandleRunGame {
         lockBar.classList.add('hidden');
       } else {
         lockBar.classList.remove('hidden');
-        lockBar.textContent = `🔒 UNLOCK ${activeCh.code} WITH ${activeCh.unlockStars} ★ OR ${activeCh.unlockMedallions} MEDALLIONS · YOU HAVE ${totalStars} ★ & ${totalMeds} MEDALLIONS`;
+        lockBar.textContent = this.t('lock_banner', {
+          ch: activeCh.code,
+          s: activeCh.unlockStars,
+          m: activeCh.unlockMedallions,
+          ys: totalStars,
+          ym: totalMeds,
+        });
       }
     }
 
@@ -756,7 +780,7 @@ class CandleRunGame {
           <span class="level-badge" style="color:${beaten ? 'var(--bull)' : 'var(--cyan)'}">${!chUnlocked ? '🔒' : beaten ? this.t('ghost_beaten') : `🎯 ${this._formatTime(par)}`}</span>
         </div>
         <div class="level-name">${lvl.stage}. ${lvl.name}</div>
-        <div class="level-dist">${this.t('ghost_target')}: ${this._formatTime(par)}${pb ? ` · PB ${this._formatTime(pb.time)}` : ''}</div>
+        <div class="level-dist">${this.t('ghost_target')}: ${this._formatTime(par)} · ${this.t('ghost_pb')}: ${pb ? this._formatTime(pb.time) : '—'}</div>
       `;
       btn.addEventListener('click', () => {
         if (!chUnlocked) {
@@ -807,7 +831,7 @@ class CandleRunGame {
     // 1. Endless Mode Top Scores (with pixel-art investor face!)
     endlessEl.innerHTML = '';
     if (this.lbEndless.length === 0) {
-      endlessEl.innerHTML = '<div class="lb-empty">No Endless runs yet — play Endless Mode to claim #1!</div>';
+      endlessEl.innerHTML = `<div class="lb-empty">${this.t('lb_empty')}</div>`;
     } else {
       this.lbEndless.forEach((entry, idx) => {
         const inv = getInvestorById(entry.investorId);
@@ -886,6 +910,7 @@ class CandleRunGame {
   }
 
   _unlockAchievement(achId) {
+    if (!this._canSaveProgression()) return;
     if (this.unlockedAch.has(achId)) return;
     const def = ACHIEVEMENTS.find((a) => a.id === achId);
     if (!def) return;
@@ -897,9 +922,10 @@ class CandleRunGame {
     this._renderAchievements();
     this.sound.alphaGem();
 
+    const loc = translateAchievement(def, this.lang);
     if (this.elAchToast && this.elAchToastIcon && this.elAchToastTitle) {
       this.elAchToastIcon.textContent = def.icon;
-      this.elAchToastTitle.textContent = `${def.name} (+${this._formatCompactMoney(def.reward)})`;
+      this.elAchToastTitle.textContent = `${loc.name} (+${this._formatCompactMoney(def.reward)})`;
       this.elAchToast.classList.remove('hidden');
       this.achToastTimer = 3.4;
     }
@@ -919,20 +945,21 @@ class CandleRunGame {
     if (!grid) return;
 
     if (summary) {
-      summary.textContent = `UNLOCKED: ${this.unlockedAch.size} / ${ACHIEVEMENTS.length} ACHIEVEMENTS`;
+      summary.textContent = this.t('ach_summary', { u: this.unlockedAch.size, t: ACHIEVEMENTS.length });
     }
 
     grid.innerHTML = '';
     for (const a of ACHIEVEMENTS) {
       const done = this.unlockedAch.has(a.id);
+      const loc = translateAchievement(a, this.lang);
       const card = document.createElement('div');
       card.className = `ach-card${done ? ' unlocked' : ''}${a.isPlatinum ? ' platinum' : ''}`;
       card.innerHTML = `
         <div class="ach-icon">${done ? a.icon : a.isPlatinum ? '🏆' : '🔒'}</div>
         <div>
-          <div class="ach-name">${a.name}</div>
-          <div class="ach-desc">${a.desc}</div>
-          <div class="ach-tier">${done ? '✓ UNLOCKED' : `${a.tier} · +${this._formatCompactMoney(a.reward)}`}</div>
+          <div class="ach-name">${loc.name}</div>
+          <div class="ach-desc">${loc.desc}</div>
+          <div class="ach-tier">${done ? this.t('ach_unlocked') : `${loc.tier} · +${this._formatCompactMoney(a.reward)}`}</div>
         </div>
       `;
       grid.appendChild(card);
@@ -949,7 +976,7 @@ class CandleRunGame {
     const canvas = document.getElementById('med-detail-canvas');
     if (canvas) renderStockMedallionCanvas(canvas, sym, got);
     const eraEl = document.getElementById('med-detail-era');
-    if (eraEl) eraEl.textContent = `${details.year} · CH.${details.chapterId} · ${got ? '★ COLLECTED' : '🔒 NOT COLLECTED YET'}`;
+    if (eraEl) eraEl.textContent = `${details.year} · CH.${details.chapterId} · ${got ? this.t('med_collected') : this.t('med_locked')}`;
     const nameEl = document.getElementById('med-detail-name');
     if (nameEl) nameEl.textContent = details.name;
     const symEl = document.getElementById('med-detail-sym');
@@ -957,9 +984,9 @@ class CandleRunGame {
     const moveEl = document.getElementById('med-detail-move');
     if (moveEl) moveEl.textContent = `📈 ${details.move}`;
     const storyEl = document.getElementById('med-detail-story');
-    if (storyEl) storyEl.textContent = details.story;
+    if (storyEl) storyEl.textContent = translateStockStory(details, this.lang, this.t);
     const whereEl = document.getElementById('med-detail-where');
-    if (whereEl) whereEl.textContent = `📍 Found in: ${whereLevels || `Chapter ${details.chapterId}`}`;
+    if (whereEl) whereEl.textContent = this.t('med_found_in', { list: whereLevels || `CH.${details.chapterId}` });
     if (this.elMedallionModal) this.elMedallionModal.classList.remove('hidden');
   }
 
@@ -981,7 +1008,11 @@ class CandleRunGame {
           this._buildInvestorSelector();
           this._buildLevelSelector();
           this._buildGhostSelector();
+          this._renderShop();
           this._renderDailyCard();
+          this._renderGallery();
+          this._renderAchievements();
+          this._renderLeaderboard();
           this._syncModeUI();
         });
         grid.appendChild(btn);
@@ -989,6 +1020,11 @@ class CandleRunGame {
     }
     const audioBtn = document.getElementById('btn-settings-audio');
     if (audioBtn) audioBtn.textContent = this.sound.muted ? this.t('sound_off') : this.t('sound_on');
+    const invulnBtn = document.getElementById('btn-invuln-mode');
+    if (invulnBtn) {
+      invulnBtn.textContent = this.invulnMode ? this.t('invuln_on') : this.t('invuln_off');
+      invulnBtn.classList.toggle('dev-on', this.invulnMode);
+    }
     const devBtn = document.getElementById('btn-dev-mode');
     if (devBtn) {
       devBtn.textContent = this.devMode ? this.t('dev_on') : this.t('dev_off');
@@ -1018,9 +1054,16 @@ class CandleRunGame {
     setTxt('subtab-medallions', 'subtab_medallions');
     setTxt('subtab-badges', 'subtab_badges');
     setTxt('medallion-tap-hint', 'medallion_hint');
+    setTxt('ach-toast-kicker', 'ach_toast_kicker');
+    setTxt('endless-brief-text', 'endless_brief');
+    setTxt('lb-endless-heading', 'lb_endless');
+    setTxt('lb-levels-heading', 'lb_levels');
     setTxt('settings-heading', 'settings_title');
     setTxt('settings-lang-label', 'settings_lang');
     setTxt('settings-audio-label', 'settings_audio');
+    setTxt('settings-audio-sub', 'settings_audio_sub');
+    setTxt('settings-invuln-label', 'settings_invuln');
+    setTxt('settings-invuln-desc', 'settings_invuln_desc');
     setTxt('settings-dev-label', 'settings_dev');
     setTxt('settings-dev-desc', 'dev_desc');
     setTxt('btn-settings-close', 'close');
@@ -1030,6 +1073,7 @@ class CandleRunGame {
     setTxt('tut-tab-1', 'help_tab_pu');
     setTxt('btn-tut-close', 'help_close');
     setTxt('pause-heading', 'paused');
+    setTxt('pause-sub', 'pause_sub');
     setTxt('btn-resume', 'resume');
     setTxt('btn-restart-pause', 'restart');
     setTxt('btn-menu-pause', 'menu_btn');
@@ -1052,12 +1096,16 @@ class CandleRunGame {
 
     const collectedSyms = this._getCollectedSymbolSet();
     if (summary) {
-      summary.textContent = `★ MEDALLIONS: ${collectedSyms.size} / ${STOCK_LIST.length} (${this.collectedStocks.size}/90 STAGE DROPS)`;
+      summary.textContent = this.t('med_summary', {
+        u: collectedSyms.size,
+        t: STOCK_LIST.length,
+        d: this.collectedStocks.size,
+      });
     }
 
     if (filterEl) {
       filterEl.innerHTML = '';
-      const filters = [{ id: 0, label: 'ALL' }, ...CHAPTERS.map((c) => ({ id: c.id, label: c.code }))];
+      const filters = [{ id: 0, label: this.t('all_filter') }, ...CHAPTERS.map((c) => ({ id: c.id, label: c.code }))];
       for (const f of filters) {
         const pill = document.createElement('button');
         pill.type = 'button';
@@ -1095,7 +1143,7 @@ class CandleRunGame {
           <span class="gallery-year">${st.year} · CH.${st.chapterId}</span>
         </div>
         <div class="gallery-name">${st.name}</div>
-        <div class="gallery-fact">${got ? st.fact : `Find in Ch.${st.chapterId} (${st.year})`}</div>
+        <div class="gallery-fact">${got ? translateStockShortFact(st, this.lang, this.t) : this.t('med_find_in', { ch: st.chapterId, y: st.year })}</div>
       `;
 
       card.append(canvas, meta);
@@ -1231,6 +1279,13 @@ class CandleRunGame {
       this.sound.toggleMute();
       this._updateMuteIcon();
       this._renderSettingsModal();
+    });
+    document.getElementById('btn-invuln-mode').addEventListener('click', () => {
+      this.invulnMode = !this.invulnMode;
+      localStorage.setItem(STORAGE_INVULN_KEY, this.invulnMode ? '1' : '0');
+      this._syncStarPill();
+      this._renderSettingsModal();
+      this.sound.shieldSave();
     });
     document.getElementById('btn-dev-mode').addEventListener('click', () => {
       this.devMode = !this.devMode;
@@ -1515,15 +1570,27 @@ class CandleRunGame {
   }
 
   _setTutorialStep(step) {
-    const total = TUTORIAL_PAGES.length;
-    this.tutStep = ((step % total) + total) % total;
-    const page = TUTORIAL_PAGES[this.tutStep];
+    const pages = [
+      [
+        { icon: '⬆️', title: this.t('tut_jump_t'), text: this.t('tut_jump_d') },
+        { icon: '⬇️', title: this.t('tut_slide_t'), text: this.t('tut_slide_d') },
+        { icon: '⚡', title: this.t('tut_dash_t'), text: this.t('tut_dash_d') },
+        { icon: '⭐', title: this.t('tut_stars_t'), text: this.t('tut_stars_d') },
+      ],
+      [
+        { icon: '🐂', title: this.t('tut_bull_t'), text: this.t('tut_bull_d') },
+        { icon: '🛡️', title: this.t('tut_shield_t'), text: this.t('tut_shield_d') },
+        { icon: '🧲', title: this.t('tut_magnet_t'), text: this.t('tut_magnet_d') },
+        { icon: '💎', title: this.t('tut_combo_t'), text: this.t('tut_combo_d') },
+      ],
+    ];
+    this.tutStep = ((step % pages.length) + pages.length) % pages.length;
 
     document.getElementById('tut-tabs').querySelectorAll('.tut-tab').forEach((b) => {
       b.classList.toggle('active', Number(b.dataset.step) === this.tutStep);
     });
 
-    this.elTutBody.innerHTML = `<div class="tut-grid">${page.items
+    this.elTutBody.innerHTML = `<div class="tut-grid">${pages[this.tutStep]
       .map(
         (it) => `<div class="tut-item"><div class="tut-icon">${it.icon}</div><div><h4>${it.title}</h4><p>${it.text}</p></div></div>`
       )
@@ -2159,7 +2226,7 @@ class CandleRunGame {
           this.sound.alphaGem();
           this._vibrate([20, 25, 30]);
           this.runStocks.add(c.symbol);
-          if (this.activeLevel && !this.activeLevel.isDaily) {
+          if (this.activeLevel && !this.activeLevel.isDaily && this._canSaveProgression()) {
             this.collectedStocks.add(`${this.activeLevel.id}:${c.symbol}`);
             localStorage.setItem(STORAGE_STOCKS_KEY, JSON.stringify([...this.collectedStocks]));
             this._unlockAchievement('first_medallion');
@@ -2300,6 +2367,12 @@ class CandleRunGame {
         continue;
       }
 
+      if (this.invulnMode) {
+        o.smashed = true;
+        this.particles.burst(o.x + o.w * 0.5, o.y + o.h * 0.5, '#00d4ff', 10, 180, 3.5);
+        continue;
+      }
+
       if (this.invulnTimer > 0) continue;
 
       if (this.activePowerups.shield > 0) {
@@ -2344,6 +2417,10 @@ class CandleRunGame {
         this.score += Math.round(500 * this._getTotalMultiplier());
         this.sound.smash();
         this.particles.burst(p.x, p.y, '#ff3d5a', 14, 240, 4.5);
+        continue;
+      }
+      if (this.invulnMode) {
+        this.particles.burst(p.x, p.y, '#00d4ff', 10, 180, 3.5);
         continue;
       }
       if (this.invulnTimer > 0) continue;
@@ -2399,7 +2476,14 @@ class CandleRunGame {
 
   _checkLiquidationFloor() {
     if (this.broker.y > this.height - 6) {
-      if (this.activePowerups.shield > 0 || this.activePowerups.bull > 0) {
+      if (this.invulnMode) {
+        this.broker.y = this.height * 0.36;
+        this.broker.vy = -460;
+        this.broker.jumpsUsed = 0;
+        this.sound.shieldSave();
+        this.particles.burst(this.broker.x, this.height - 20, '#00d4ff', 18, 240, 4);
+        this.particles.addFloatingText(this.broker.x + 18, this.height * 0.38, '🛡️ ASSIST RESCUE!', '#00d4ff', 1.15);
+      } else if (this.activePowerups.shield > 0 || this.activePowerups.bull > 0) {
         if (this.activePowerups.shield > 0 && this.activePowerups.bull <= 0) {
           this.activePowerups.shield = 0;
         }
@@ -2501,6 +2585,8 @@ class CandleRunGame {
     const lbl1 = document.getElementById('victory-lbl-1');
     const lbl2 = document.getElementById('victory-lbl-2');
 
+    const canSave = this._canSaveProgression();
+
     // === 1. STANDALONE GHOST TIME TRIAL VICTORY ===
     if (this.ghostModeActive && lvl && !lvl.isDaily) {
       const par = this.ghostParTime;
@@ -2509,7 +2595,7 @@ class CandleRunGame {
       const beatPar = myTime <= par;
       const beatPB = !prevPB || myTime < prevPB.time;
 
-      if (beatPB) {
+      if (canSave && beatPB) {
         this.savedGhosts[lvl.id] = {
           time: myTime,
           investorId: this.broker.investor.id,
@@ -2518,7 +2604,7 @@ class CandleRunGame {
         localStorage.setItem(STORAGE_GHOSTS_KEY, JSON.stringify(this.savedGhosts));
       }
 
-      if (beatPar) {
+      if (canSave && beatPar) {
         this.ghostWins.add(lvl.id);
         localStorage.setItem(STORAGE_GHOST_WINS_KEY, JSON.stringify([...this.ghostWins]));
         this._creditVault(15000);
@@ -2531,7 +2617,7 @@ class CandleRunGame {
         }
       }
 
-      if (kickerEl) kickerEl.textContent = beatPar ? '👻 GHOST TRIAL · RELIC EARNED!' : '👻 GHOST TRIAL · FINISHED';
+      if (kickerEl) kickerEl.textContent = !canSave ? this.t('assist_no_save') : beatPar ? '👻 GHOST TRIAL · RELIC EARNED!' : '👻 GHOST TRIAL · FINISHED';
       if (headingEl) {
         headingEl.textContent = beatPar ? this.t('ghost_win_title') : this.t('ghost_lose_title');
         headingEl.style.color = beatPar ? 'var(--bull)' : 'var(--amber)';
@@ -2539,28 +2625,31 @@ class CandleRunGame {
       if (this.elVictoryStars) {
         this.elVictoryStars.textContent = beatPar ? '👻 ★ 👻' : '⏱️ ⏱️ ⏱️';
       }
+      const bestShown = this.savedGhosts[lvl.id] ? this._formatTime(this.savedGhosts[lvl.id].time) : this._formatTime(myTime);
       const delta = (myTime - par).toFixed(2);
-      this.elVictoryEra.textContent = beatPar
-        ? `${lvl.year} · ${lvl.name.toUpperCase()} — ${this._formatTime(myTime)} vs GHOST ${this._formatTime(par)} (${this.ghostWins.size}/${HISTORICAL_LEVELS.length} BEATEN!)`
-        : `${lvl.year} · ${lvl.name.toUpperCase()} — +${delta}s behind Ghost (${this._formatTime(par)}). Chain Air Dashes ⚡!`;
-      if (lbl1) lbl1.textContent = 'YOUR TIME';
-      if (lbl2) lbl2.textContent = 'GHOST TARGET';
+      this.elVictoryEra.textContent = !canSave
+        ? `${lvl.year} · ${lvl.name.toUpperCase()} — ${this._formatTime(myTime)} · ${this.t('assist_no_save')}`
+        : beatPar
+        ? `${lvl.year} · ${lvl.name.toUpperCase()} — ${this._formatTime(myTime)} vs ${this._formatTime(par)} (${this.t('ghost_pb')}: ${bestShown})`
+        : `${lvl.year} · ${lvl.name.toUpperCase()} — +${delta}s (${this.t('ghost_pb')}: ${bestShown})`;
+      if (lbl1) lbl1.textContent = this.t('stat_your_time');
+      if (lbl2) lbl2.textContent = this.t('stat_ghost_target');
       this.elVictoryScore.textContent = this._formatTime(myTime);
       this.elVictoryCoins.textContent = this._formatTime(par);
       this.elVictorySmashed.textContent = `${this.ghostWins.size}/${HISTORICAL_LEVELS.length}`;
       if (statusValEl) {
-        statusValEl.textContent = beatPar ? '👻 BEATEN!' : 'TRY AGAIN';
-        statusValEl.style.color = beatPar ? 'var(--bull)' : 'var(--amber)';
+        statusValEl.textContent = !canSave ? '🛡️ ASSIST' : beatPar ? this.t('ghost_beaten') : this.t('replay');
+        statusValEl.style.color = !canSave ? 'var(--cyan)' : beatPar ? 'var(--bull)' : 'var(--amber)';
       }
 
       if (lvl.id < HISTORICAL_LEVELS.length) {
         const next = HISTORICAL_LEVELS[lvl.id];
         const nextCh = getChapterById(next.chapterId);
         this.elBtnNextLevel.textContent = this._isChapterUnlocked(nextCh)
-          ? `NEXT GHOST: ${next.year} ${next.name.toUpperCase()} ▶`
-          : `🗺️ BACK TO GHOST MAP`;
+          ? `👻 ${next.year} ${next.name.toUpperCase()} ▶`
+          : `👻 ${this.t('menu_btn')}`;
       } else {
-        this.elBtnNextLevel.textContent = '👻 BACK TO GHOST MAP';
+        this.elBtnNextLevel.textContent = `👻 ${this.t('menu_btn')}`;
       }
       this.elHud.classList.add('hidden');
       this.elVictory.classList.remove('hidden');
@@ -2568,17 +2657,17 @@ class CandleRunGame {
     }
 
     // === 2. CAMPAIGN & DAILY VICTORY ===
-    if (kickerEl) kickerEl.textContent = '🔔 CLOSING BELL · STAGE CLEARED!';
+    if (kickerEl) kickerEl.textContent = !canSave ? this.t('assist_no_save') : this.t('victory_kicker');
     if (headingEl) {
       headingEl.textContent = this.t('victory_title');
       headingEl.style.color = '';
     }
-    if (lbl1) lbl1.textContent = 'PORTFOLIO GAINED';
-    if (lbl2) lbl2.textContent = 'COINS COLLECTED';
+    if (lbl1) lbl1.textContent = this.t('stat_portfolio');
+    if (lbl2) lbl2.textContent = this.t('stat_coins');
 
-    // Daily Challenge Vault Bonus = $10,000!
+    // Daily Challenge Vault Bonus = $10,000! (Skipped if Invulnerable Accessibility without Dev Mode)
     const vaultBonus = lvl.isDaily ? 10000 : 0;
-    this._creditVault(Math.floor(this.score) + vaultBonus);
+    if (canSave) this._creditVault(Math.floor(this.score) + vaultBonus);
 
     // COIN-BASED 3-STAR RATING (Works identically in 1x CASH, 2x MARGIN, and 5x DEGEN Leverage!)
     const totalLevelCoins = Math.max(1, this.market.levelTotalCoins || 40);
@@ -2586,46 +2675,52 @@ class CandleRunGame {
     const coinPct = Math.round(coinRatio * 100);
     const earnedStars = coinRatio >= 0.72 ? 3 : coinRatio >= 0.45 ? 2 : 1;
 
-    if (lvl.isDaily) {
-      const prev = this.dailyRecord[lvl.dateKey];
-      this.dailyRecord[lvl.dateKey] = {
-        cleared: true,
-        score: Math.max(prev ? prev.score : 0, Math.floor(this.score)),
-        investorId: this.broker.investor.id,
-      };
-      localStorage.setItem(STORAGE_DAILY_KEY, JSON.stringify(this.dailyRecord));
-      this._renderDailyCard();
-      this._unlockAchievement('daily_grinder');
-    } else {
-      this.completedLevels.add(lvl.id);
-      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify([...this.completedLevels]));
-      this.levelStars[lvl.id] = Math.max(this.levelStars[lvl.id] || 0, earnedStars);
-      localStorage.setItem(STORAGE_STARS_KEY, JSON.stringify(this.levelStars));
-      this._recordLevelScore(lvl.id, this.score, this.broker.investor.id);
-      this._unlockAchievement('history_maker');
-      if (earnedStars >= 3) this._unlockAchievement('flawless_era');
-      if (this.leverage === 2) this._unlockAchievement('margin_win');
-      if (this.leverage === 5) this._unlockAchievement('degen_win');
-      if (lvl.isBoss && lvl.chapterId) this._unlockAchievement(`ch${lvl.chapterId}_boss`);
-      const totalStars = this._getTotalStars();
-      if (totalStars >= 30) this._unlockAchievement('stars_30');
-      if (totalStars >= 75) this._unlockAchievement('stars_75');
+    if (canSave) {
+      if (lvl.isDaily) {
+        const prev = this.dailyRecord[lvl.dateKey];
+        this.dailyRecord[lvl.dateKey] = {
+          cleared: true,
+          score: Math.max(prev ? prev.score : 0, Math.floor(this.score)),
+          investorId: this.broker.investor.id,
+        };
+        localStorage.setItem(STORAGE_DAILY_KEY, JSON.stringify(this.dailyRecord));
+        this._renderDailyCard();
+        this._unlockAchievement('daily_grinder');
+      } else {
+        this.completedLevels.add(lvl.id);
+        localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify([...this.completedLevels]));
+        this.levelStars[lvl.id] = Math.max(this.levelStars[lvl.id] || 0, earnedStars);
+        localStorage.setItem(STORAGE_STARS_KEY, JSON.stringify(this.levelStars));
+        this._recordLevelScore(lvl.id, this.score, this.broker.investor.id);
+        this._unlockAchievement('history_maker');
+        if (earnedStars >= 3) this._unlockAchievement('flawless_era');
+        if (this.leverage === 2) this._unlockAchievement('margin_win');
+        if (this.leverage === 5) this._unlockAchievement('degen_win');
+        if (lvl.isBoss && lvl.chapterId) this._unlockAchievement(`ch${lvl.chapterId}_boss`);
+        const totalStars = this._getTotalStars();
+        if (totalStars >= 30) this._unlockAchievement('stars_30');
+        if (totalStars >= 75) this._unlockAchievement('stars_75');
+      }
     }
 
     if (this.elVictoryStars) {
-      this.elVictoryStars.textContent = '★ '.repeat(earnedStars).trim() + (earnedStars < 3 ? ' ' + '☆ '.repeat(3 - earnedStars).trim() : '');
+      this.elVictoryStars.textContent = !canSave
+        ? '🛡️ 🛡️ 🛡️'
+        : '★ '.repeat(earnedStars).trim() + (earnedStars < 3 ? ' ' + '☆ '.repeat(3 - earnedStars).trim() : '');
     }
 
     this._renderLeaderboard();
     this._vibrate([30, 40, 60]);
 
-    this.elVictoryEra.textContent = `${lvl.year} · ${lvl.name.toUpperCase()} — ${coinPct}% COINS (+${this._formatMoney(this.score + vaultBonus)} TO VAULT)`;
+    this.elVictoryEra.textContent = !canSave
+      ? `${lvl.year} · ${lvl.name.toUpperCase()} — ${this.t('assist_no_save')}`
+      : `${lvl.year} · ${lvl.name.toUpperCase()} — ${coinPct}% (+${this._formatMoney(this.score + vaultBonus)} VAULT)`;
     this.elVictoryScore.textContent = this._formatMoney(this.score);
     this.elVictoryCoins.textContent = `${this.dividendsCollected} (${coinPct}%)`;
     this.elVictorySmashed.textContent = String(this.wallsSmashed);
     if (statusValEl) {
-      statusValEl.textContent = `★ ${earnedStars}/3 STARS`;
-      statusValEl.style.color = 'var(--bull)';
+      statusValEl.textContent = !canSave ? '🛡️ ASSIST' : `★ ${earnedStars}/3`;
+      statusValEl.style.color = !canSave ? 'var(--cyan)' : 'var(--bull)';
     }
 
     if (!lvl.isDaily && lvl.id < HISTORICAL_LEVELS.length) {
@@ -2653,11 +2748,11 @@ class CandleRunGame {
     this.particles.burst(this.broker.x, this.broker.y - 25, '#ff3d5a', 26, 280, 5);
 
     const finalScore = Math.max(0, Math.floor(this.score));
-    // Bank run earnings into Hedge Fund Vault!
-    this._creditVault(finalScore);
+    const canSave = this._canSaveProgression();
+    if (canSave) this._creditVault(finalScore);
 
     let isNewRecord = false;
-    if (!this.activeLevel) {
+    if (canSave && !this.activeLevel) {
       this._recordEndlessScore(finalScore, this.distance, this.broker.investor.id);
       this._renderLeaderboard();
       if (finalScore > this.bestScore) {
@@ -2666,7 +2761,7 @@ class CandleRunGame {
         localStorage.setItem(STORAGE_BEST_KEY, String(this.bestScore));
         this._syncBestDisplays();
       }
-    } else if (this.activeLevel.isDaily) {
+    } else if (canSave && this.activeLevel && this.activeLevel.isDaily) {
       const prev = this.dailyRecord[this.activeLevel.dateKey];
       if (!prev || finalScore > prev.score) {
         this.dailyRecord[this.activeLevel.dateKey] = {
@@ -2729,14 +2824,17 @@ class CandleRunGame {
         this.elDistance.textContent = `${displayMeters}/${this.activeLevel.distanceGoal}m`;
       }
       if (this.ghostModeActive && !this.activeLevel.isDaily && this.elHudTimer) {
-        this.elHudTimer.textContent = `⏱️ ${this._formatTime(this.runTimer)}`;
+        const pb = this.savedGhosts[this.activeLevel.id];
+        this.elHudTimer.textContent = pb
+          ? `⏱️ ${this._formatTime(this.runTimer)} · ${this.t('ghost_pb')} ${this._formatTime(pb.time)}`
+          : `⏱️ ${this._formatTime(this.runTimer)}`;
         if (this.elHudGhostDelta) {
           const rival = this._getGhostRivalState();
           const diffPx = this.market.scrollOffset - rival.s;
           const ahead = diffPx >= 0;
           this.elHudGhostDelta.textContent = ahead
-            ? `👻 AHEAD (+${Math.round(diffPx / 28)}m)`
-            : `👻 BEHIND (${Math.round(diffPx / 28)}m)`;
+            ? this.t('ghost_ahead', { m: Math.round(diffPx / 28) })
+            : this.t('ghost_behind', { m: Math.round(diffPx / 28) });
           this.elHudGhostDelta.className = `ghost-delta ${ahead ? 'ahead' : 'behind'}`;
         }
       }
@@ -2859,14 +2957,16 @@ class CandleRunGame {
 
     ctx.save();
     ctx.translate(gx, rival.y);
+    // Slightly translucent Ghost rival (alpha 0.48) so it never obscures the player!
     drawGhostCharacter(ctx, {
       sliding: rival.sl,
       time: this.time,
       dashing: rival.dashing,
       scale: 1.04,
       silhouette: false,
-      alpha: 0.78,
+      alpha: 0.48,
     });
+    ctx.globalAlpha = 0.85;
     ctx.fillStyle = '#00e676';
     ctx.font = '900 9px "JetBrains Mono", monospace';
     ctx.textAlign = 'center';

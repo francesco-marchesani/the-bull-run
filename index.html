@@ -12,7 +12,7 @@
   <title>BULL RUN: Wall Street Adventure</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=27" />
+  <link rel="stylesheet" href="style.css?v=28" />
 </head>
 <body>
   <div id="app">
@@ -76,7 +76,7 @@
           <div id="ach-toast" class="ach-toast hidden">
             <span id="ach-toast-icon" class="ach-toast-icon">🏅</span>
             <div>
-              <div class="ach-toast-kicker">ACHIEVEMENT UNLOCKED</div>
+              <div class="ach-toast-kicker" id="ach-toast-kicker">ACHIEVEMENT UNLOCKED</div>
               <div id="ach-toast-title" class="ach-toast-title">First Trade (+$5K)</div>
             </div>
           </div>
@@ -128,11 +128,11 @@
         <div class="terminal-modal start-modal">
           <div class="start-header-bar">
             <div class="brand-compact">
-              <h1 class="game-title">
-                <span class="title-green">BULL RUN</span><span class="title-colon">:</span> <span class="title-white">Wall Street Adventure</span>
-              </h1>
+              <h1 class="game-title"><span class="title-green">BULL</span> <span class="title-white">RUN</span></h1>
+              <span class="title-sub-adventure">Wall Street Adventure</span>
             </div>
             <div class="start-header-right">
+              <span id="assist-active-badge" class="assist-badge hidden">🛡️ ASSIST</span>
               <span id="dev-active-badge" class="dev-badge hidden">DEV</span>
               <div id="star-progress-pill" class="star-pill" title="Stars">★ 0/90</div>
               <div id="medallion-progress-pill" class="med-pill" title="Stock Medallions">🏅 0/90</div>
@@ -233,7 +233,7 @@
           <!-- ENDLESS MODE -->
           <div id="panel-endless" class="mode-panel hidden">
             <div class="endless-brief">
-              <p>Run forever across shifting regimes — <b>Bull</b>, <b>Volatile</b>, <b>Earnings</b>, <b>Flash Crash</b>, and <b>Bear</b>. Smoothly ramps mechanics across Trading Days!</p>
+              <p id="endless-brief-text">Run forever across shifting regimes — Bull, Volatile, Earnings, Flash Crash, and Bear!</p>
               <div class="legend-grid">
                 <div class="legend-item"><span class="pu-dot bull">🐂</span><div><b>Bull Rush</b><small>Unstoppable surge</small></div></div>
                 <div class="legend-item"><span class="pu-dot shield">🛡️</span><div><b>Stop-Loss</b><small>Saves 1 hit/fall</small></div></div>
@@ -248,11 +248,11 @@
           <div id="panel-leaderboard" class="mode-panel hidden">
             <div class="leaderboard-grid">
               <div class="lb-box">
-                <div class="lb-heading">♾️ ENDLESS TOP PORTFOLIOS</div>
+                <div class="lb-heading" id="lb-endless-heading">♾️ ENDLESS TOP PORTFOLIOS</div>
                 <div id="lb-endless-list" class="lb-list"></div>
               </div>
               <div class="lb-box">
-                <div class="lb-heading">📜 CAMPAIGN BESTS</div>
+                <div class="lb-heading" id="lb-levels-heading">📜 CAMPAIGN BESTS</div>
                 <div id="lb-levels-list" class="lb-list"></div>
               </div>
             </div>
@@ -288,15 +288,23 @@
           <div class="settings-section settings-row-box">
             <div>
               <div class="section-label" id="settings-audio-label" style="margin-bottom:2px">AUDIO &amp; MUSIC</div>
-              <div class="settings-sub">Era-specific soundtracks (Jazz, 80s Synth, Techno, Electro, Quantum)</div>
+              <div class="settings-sub" id="settings-audio-sub">Era-specific soundtracks (Jazz, 80s Synth, Techno, Electro, Quantum)</div>
             </div>
             <button id="btn-settings-audio" class="btn-secondary" type="button">🔊 SOUND: ON</button>
+          </div>
+
+          <div class="settings-section settings-row-box assist-box">
+            <div>
+              <div class="section-label" id="settings-invuln-label" style="margin-bottom:2px;color:var(--cyan)">ACCESSIBILITY: INVULNERABLE</div>
+              <div class="settings-sub" id="settings-invuln-desc">No damage &amp; auto-rescue from falls. Progression (★/Medallions/Achievements) is disabled unless Dev Mode is ON.</div>
+            </div>
+            <button id="btn-invuln-mode" class="btn-secondary" type="button">🛡️ INVULNERABLE: OFF</button>
           </div>
 
           <div class="settings-section settings-row-box dev-box">
             <div>
               <div class="section-label" id="settings-dev-label" style="margin-bottom:2px;color:var(--amber)">DEVELOPER MODE</div>
-              <div class="settings-sub" id="settings-dev-desc">Instantly unlock all 5 Chapters (30 Levels) for testing</div>
+              <div class="settings-sub" id="settings-dev-desc">Instantly unlock all 5 Chapters (30 Levels) &amp; allow progression with Invulnerable ON</div>
             </div>
             <button id="btn-dev-mode" class="btn-secondary" type="button">🔧 DEV MODE: OFF</button>
           </div>
@@ -351,7 +359,7 @@
         <div class="terminal-modal compact-modal">
           <div class="modal-tag">TRADING HALT</div>
           <h2 class="modal-heading" id="pause-heading">MARKET PAUSED</h2>
-          <p class="modal-desc">Catch your breath and check your positions.</p>
+          <p class="modal-desc" id="pause-sub">Catch your breath and check your positions.</p>
           <div class="modal-actions vertical">
             <button id="btn-resume" class="btn-primary" type="button">RESUME ▶</button>
             <button id="btn-restart-pause" class="btn-secondary" type="button">RESTART RUN</button>
@@ -444,6 +452,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=27"></script>
+  <script type="module" src="js/game.js?v=28"></script>
 </body>
 </html>

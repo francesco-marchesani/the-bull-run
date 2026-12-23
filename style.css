@@ -1822,8 +1822,34 @@ html, body {
 }
 
 .brand-compact .game-title {
-  font-size: 28px;
-  margin-bottom: 2px;
+  font-size: 30px;
+  line-height: 0.96;
+  margin-bottom: 1px;
+}
+
+.title-sub-adventure {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #cbd5e1;
+  text-transform: uppercase;
+}
+
+.assist-badge {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 900;
+  color: #041522;
+  background: var(--cyan);
+  padding: 3px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.06em;
+}
+
+.settings-row-box.assist-box {
+  border-color: rgba(0, 212, 255, 0.4);
+  background: rgba(0, 212, 255, 0.06);
 }
 
 .title-sub {
@@ -2098,7 +2124,8 @@ html, body {
     -webkit-overflow-scrolling: touch;
   }
   .start-header-bar { flex-wrap: wrap; gap: 6px; }
-  .brand-compact .game-title { font-size: 18px; }
+  .brand-compact .game-title { font-size: 24px; }
+  .title-sub-adventure { font-size: 10px; letter-spacing: 0.12em; }
   .investor-carousel { -webkit-overflow-scrolling: touch; padding-bottom: 6px; margin-bottom: 8px; }
   .investor-carousel .investor-card { flex: 0 0 112px; padding: 7px 6px; }
   .mode-tabs.six-tabs, .mode-tabs.seven-nav {

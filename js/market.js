@@ -1,7 +1,7 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=26';
-import { drawStockMedallion } from './stocks.js?v=26';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=28';
+import { drawStockMedallion } from './stocks.js?v=28';
 
 /**
  * Computes a coherent, challenging Crash-Bandicoot-style Ghost Target Par Time for any level.
@@ -136,6 +136,7 @@ export class MarketWorld {
     this.lastSurfaceY = 360;
     this.safeCandlesLeft = 6;
     this.nextPowerupIn = 15;
+    this.lastDroneCandle = -10;
     this.finishPalace = null;
     this.isDeterministicLevel = false;
     this.isGhostMode = false;
@@ -218,6 +219,7 @@ export class MarketWorld {
     this.candleCount = 0;
     this.safeCandlesLeft = 5;
     this.nextPowerupIn = 15;
+    this.lastDroneCandle = -10;
     this.finishPalace = null;
     this.totalLevelPixels = 0;
     this.levelTotalCoins = 0;
@@ -300,9 +302,11 @@ export class MarketWorld {
         ((progress >= 0.30 && progress <= 0.43) || (progress >= 0.58 && progress <= 0.69));
 
       let gap = 4;
-      if (rand() < levelConfig.gapChance) {
-        const minGap = 52;
-        const maxGap = Math.min(144, 80 + levelConfig.baseSpeed * 0.13);
+      // In fork zones, keep the lower floor steadier (fewer gaps) while the upper sky route has tighter gaps & skill hazards!
+      const effGapChance = inForkZone ? levelConfig.gapChance * 0.45 : levelConfig.gapChance;
+      if (rand() < effGapChance) {
+        const minGap = 50;
+        const maxGap = Math.min(136, 76 + levelConfig.baseSpeed * 0.12);
         gap = minGap + rand() * (maxGap - minGap);
       }
 
@@ -371,13 +375,17 @@ export class MarketWorld {
       };
       this.candles.push(candle);
 
-      // HIGH / LOW SPLIT-PATH FORK (Chapters 4 & 5): Spawn elevated sky-candle right above lower candle!
+      // HIGH / LOW SPLIT-PATH FORK (Chapters 4 & 5): Balanced Risk/Reward!
+      // High Route = narrower sky platforms with jump gaps, occasional 0.45s Bubble or well-spaced Wall/Drone, + extra loot!
+      // Low Route = steadier wider candles with reduced hazard rate!
       let upperCandle = null;
       if (inForkZone && !isForkEntrance) {
-        const upperY = Math.max(150, nextY - 126);
+        const upperY = Math.max(148, nextY - 126);
+        const upperW = Math.max(76, Math.round(candle.w * 0.72));
+        const upperIsBubble = feat.bubbleCandles && this.candleCount % 3 === 0;
         upperCandle = {
-          x: candle.x + 6,
-          w: Math.max(104, candle.w - 10),
+          x: candle.x + Math.round((candle.w - upperW) * 0.5),
+          w: upperW,
           topY: upperY,
           baseTopY: upperY,
           bodyH: 30,
@@ -386,22 +394,40 @@ export class MarketWorld {
           bullish: true,
           volume: 0.7,
           isUpperPath: true,
+          bubble: upperIsBubble,
+          bubbleTriggered: false,
+          bubbleTimer: 0,
+          bubbleMax: 0.45,
+          collapsed: false,
+          fallVy: 0,
         };
         this.candles.push(upperCandle);
 
-        // Rich bonus Dividends + occasional Bear Drone on the high risk/reward Sky Route!
-        this._spawnCoinRow(upperCandle.x + 18, upperCandle.topY - 28, 3, 28);
-        if (feat.drones && rand() < 0.35) {
-          this.obstacles.push({
-            type: 'drone',
-            x: upperCandle.x + upperCandle.w * 0.65,
-            y: upperCandle.topY - 44,
-            baseY: upperCandle.topY - 44,
-            w: 32,
-            h: 22,
-            phase: rand() * Math.PI * 2,
-            smashed: false,
-          });
+        // Rich bonus loot on the riskier Sky Route + balanced hazard (small wall or well-spaced drone)
+        this._spawnCoinRow(upperCandle.x + 12, upperCandle.topY - 28, 3, 24);
+        if (!upperIsBubble) {
+          if (feat.drones && this.candleCount - this.lastDroneCandle >= 4 && rand() < 0.38) {
+            this.lastDroneCandle = this.candleCount;
+            this.obstacles.push({
+              type: 'drone',
+              x: upperCandle.x + upperCandle.w * 0.65,
+              y: upperCandle.topY - 44,
+              baseY: upperCandle.topY - 44,
+              w: 32,
+              h: 22,
+              phase: rand() * Math.PI * 2,
+              smashed: false,
+            });
+          } else if (rand() < 0.34) {
+            this.obstacles.push({
+              type: 'wall',
+              x: upperCandle.x + upperCandle.w * 0.5 - 10,
+              y: upperCandle.topY - 40,
+              w: 20,
+              h: 40,
+              smashed: false,
+            });
+          }
         }
       }
 
@@ -413,9 +439,10 @@ export class MarketWorld {
         this._spawnCoinRow(candle.x + candle.w * 0.32, nextY - 124, 3, 28);
       }
 
-      // Obstacles (never on moving, bounce, or fragile bubble candles so every jump is crisp & fair!)
+      // Obstacles (never on moving, bounce, or fragile bubble candles; lighter on lower floor during fork zones!)
       let spawnedObstacle = false;
-      if (!isMoving && !isBounce && !isBubble && w >= 112 && rand() < levelConfig.obstacleChance) {
+      const effObsChance = inForkZone ? levelConfig.obstacleChance * 0.55 : levelConfig.obstacleChance;
+      if (!isMoving && !isBounce && !isBubble && w >= 112 && rand() < effObsChance) {
         spawnedObstacle = this._spawnObstacleForCandle(candle, feat, levelConfig.chapterId, inForkZone);
       }
 
@@ -653,7 +680,10 @@ export class MarketWorld {
     const pool = ['wall'];
     if (candle.w >= 115) pool.push('laser');
     if (feat.bearTraps) pool.push('spike');
-    if (feat.drones && !inForkZone) pool.push('drone');
+    // Strict cooldown: at least 4 candles between any two Bear Drones (never bunched together!)
+    if (feat.drones && !inForkZone && this.candleCount - this.lastDroneCandle >= 4) {
+      pool.push('drone');
+    }
 
     const pick = pool[Math.floor(rand() * pool.length)];
 
@@ -703,7 +733,8 @@ export class MarketWorld {
       return true;
     }
 
-    // Flying Bear Drone (Ch.4 & Ch.5!)
+    // Flying Bear Drone (Ch.4 & Ch.5! Strictly spaced!)
+    this.lastDroneCandle = this.candleCount;
     this.obstacles.push({
       type: 'drone',
       x: cx + 36,

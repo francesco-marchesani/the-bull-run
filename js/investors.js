@@ -1468,21 +1468,78 @@ export function drawGhostCharacter(ctx, opts = {}) {
 
 export function renderInvestorPortrait(canvas, investor, locked = false) {
   const ctx = canvas.getContext('2d');
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
-  ctx.save();
-  const scale = Math.min(canvas.width / 68, canvas.height / 98);
-  ctx.translate(canvas.width * 0.52, canvas.height - 6);
-  if (investor.isGhost && locked) {
-    drawGhostCharacter(ctx, { time: 0, scale, silhouette: true });
-  } else {
-    drawInvestorCelShaded(ctx, investor, {
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+  const scale = Math.min(w / 68, h / 98);
+
+  if (locked) {
+    if (investor.isGhost) {
+      ctx.save();
+      ctx.translate(w * 0.52, h - 6);
+      drawGhostCharacter(ctx, { time: 0, scale, silhouette: true });
+      ctx.restore();
+      return;
+    }
+
+    // Render exact character shape onto an offscreen canvas, then silhouette-fill solid black + outline + bold "?"!
+    const off = document.createElement('canvas');
+    off.width = w;
+    off.height = h;
+    const octx = off.getContext('2d');
+    octx.translate(w * 0.52, h - 6);
+    drawInvestorCelShaded(octx, investor, {
       runCycle: 0.35,
       sliding: false,
       grounded: false,
       time: 0,
       scale,
     });
+
+    // Subtle slate rim silhouette
+    const rim = document.createElement('canvas');
+    rim.width = w;
+    rim.height = h;
+    const rctx = rim.getContext('2d');
+    rctx.drawImage(off, 0, 0);
+    rctx.globalCompositeOperation = 'source-in';
+    rctx.fillStyle = '#475569';
+    rctx.fillRect(0, 0, w, h);
+
+    // Pure black inner silhouette
+    octx.setTransform(1, 0, 0, 1, 0, 0);
+    octx.globalCompositeOperation = 'source-in';
+    octx.fillStyle = '#070b12';
+    octx.fillRect(0, 0, w, h);
+
+    ctx.save();
+    for (const [ox, oy] of [[-1.5, 0], [1.5, 0], [0, -1.5], [0, 1.5]]) {
+      ctx.drawImage(rim, ox, oy);
+    }
+    ctx.drawImage(off, 0, 0);
+
+    // Crisp glowing "?" centered on the locked investor silhouette!
+    ctx.fillStyle = '#e2e8f0';
+    ctx.strokeStyle = '#070b12';
+    ctx.lineWidth = 4;
+    ctx.font = '900 32px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.strokeText('?', w * 0.5, h * 0.52);
+    ctx.fillText('?', w * 0.5, h * 0.52);
+    ctx.restore();
+    return;
   }
+
+  ctx.save();
+  ctx.translate(w * 0.52, h - 6);
+  drawInvestorCelShaded(ctx, investor, {
+    runCycle: 0.35,
+    sliding: false,
+    grounded: false,
+    time: 0,
+    scale,
+  });
   ctx.restore();
 }
 
