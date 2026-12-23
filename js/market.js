@@ -1,7 +1,19 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=25';
-import { drawStockMedallion } from './stocks.js?v=25';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=26';
+import { drawStockMedallion } from './stocks.js?v=26';
+
+/**
+ * Computes a coherent, challenging Crash-Bandicoot-style Ghost Target Par Time for any level.
+ * Assumes skilled Air-Dash chaining (~13.5% faster than base cruise speed), so dashing is essential!
+ */
+export function computeGhostParTime(levelConfig) {
+  if (!levelConfig) return 45;
+  const approxPixels = levelConfig.distanceGoal * 28 + 115;
+  const cruiseSpeed = levelConfig.baseSpeed + 32;
+  const dashChallengeSpeed = cruiseSpeed * 1.135;
+  return +(approxPixels / Math.max(180, dashChallengeSpeed)).toFixed(2);
+}
 
 function createSeededRng(seed) {
   let a = seed >>> 0;
@@ -123,9 +135,11 @@ export class MarketWorld {
     this.candleCount = 0;
     this.lastSurfaceY = 360;
     this.safeCandlesLeft = 6;
-    this.nextPowerupIn = 8;
+    this.nextPowerupIn = 15;
     this.finishPalace = null;
     this.isDeterministicLevel = false;
+    this.isGhostMode = false;
+    this.levelTotalCoins = 0;
     this.totalLevelPixels = 0;
     this.activeChapter = CHAPTERS[0];
     this.previewChapter = CHAPTERS[0];
@@ -195,7 +209,7 @@ export class MarketWorld {
     }
   }
 
-  reset(viewWidth, viewHeight, levelConfig = null, startX = 200) {
+  reset(viewWidth, viewHeight, levelConfig = null, startX = 200, ghostMode = false) {
     this.candles = [];
     this.obstacles = [];
     this.collectibles = [];
@@ -203,9 +217,11 @@ export class MarketWorld {
     this.scrollOffset = 0;
     this.candleCount = 0;
     this.safeCandlesLeft = 5;
-    this.nextPowerupIn = 8;
+    this.nextPowerupIn = 15;
     this.finishPalace = null;
     this.totalLevelPixels = 0;
+    this.levelTotalCoins = 0;
+    this.isGhostMode = !!ghostMode;
 
     if (levelConfig) {
       this.isDeterministicLevel = true;
@@ -404,9 +420,10 @@ export class MarketWorld {
       }
 
       this.nextPowerupIn--;
-      if (this.nextPowerupIn <= 0) {
+      if (!this.isGhostMode && this.nextPowerupIn <= 0) {
         this._spawnPowerup(upperCandle || candle, spawnedObstacle && !upperCandle);
-        this.nextPowerupIn = 11 + Math.floor(rand() * 5);
+        // Rarer, more strategic power-ups!
+        this.nextPowerupIn = 18 + Math.floor(rand() * 7);
       } else if (!spawnedObstacle && rand() < 0.74) {
         if (rand() < 0.14) {
           this.collectibles.push({
@@ -424,14 +441,17 @@ export class MarketWorld {
         }
       }
 
-      // Spawn the 3 Iconic Historical Stock Medallions at ~24%, ~54%, ~80%
-      if (nextStockIdx < stockList.length && progress >= stockMilestones[nextStockIdx]) {
+      // Spawn the 3 Iconic Historical Stock Medallions (SKIPPED in Ghost Mode; placed in trickier high-skill arcs!)
+      if (!this.isGhostMode && nextStockIdx < stockList.length && progress >= stockMilestones[nextStockIdx]) {
         const sym = stockList[nextStockIdx];
         const host = upperCandle || candle;
+        // High-altitude jump / dash / gap challenge placement so 100% completion feels rewarding!
+        const trickX = gap > 50 ? candle.x - gap * 0.48 : host.x + host.w * 0.56;
+        const trickY = Math.max(96, host.topY - (upperCandle ? 96 : spawnedObstacle ? 132 : 122));
         this.collectibles.push({
-          x: host.x + host.w * 0.5,
-          y: host.topY - (spawnedObstacle && !upperCandle ? 108 : 74),
-          r: 27,
+          x: trickX,
+          y: trickY,
+          r: 25,
           type: 'stock',
           symbol: sym,
           stockIndex: nextStockIdx,
@@ -473,6 +493,10 @@ export class MarketWorld {
 
     this._spawnCoinRow(runwayCandle.x + 20, runwayY - 30, 3, 26);
     this.totalLevelPixels = Math.max(1, this.finishPalace.flagX - startX);
+    this.levelTotalCoins = Math.max(
+      1,
+      this.collectibles.filter((c) => c.type !== 'stock').length
+    );
   }
 
   _getUpProbability(phase, levelConfig, progress, bullRushActive) {
@@ -594,7 +618,8 @@ export class MarketWorld {
       this.nextPowerupIn--;
       if (this.nextPowerupIn <= 0) {
         this._spawnPowerup(candle, spawnedObstacle);
-        this.nextPowerupIn = 10 + Math.floor(Math.random() * 5);
+        // Rarer, more impactful power-ups in Endless too!
+        this.nextPowerupIn = 17 + Math.floor(Math.random() * 7);
       } else if (!spawnedObstacle && Math.random() < 0.76) {
         if (Math.random() < (phase.id === 'earnings' ? 0.24 : 0.12)) {
           this.collectibles.push({
@@ -831,8 +856,7 @@ export class MarketWorld {
     return matches;
   }
 
-  drawBackground(ctx, w, h, phase, time, levelConfig = null, brokerY = null) {
-    const axisW = w < 680 ? 46 : 64;
+  drawBackground(ctx, w, h, phase, time, levelConfig = null) {
     const ch = levelConfig ? getLevelChapter(levelConfig) : this.previewChapter;
     const theme = ch ? ch.theme : DEFAULT_THEME;
 
@@ -848,10 +872,78 @@ export class MarketWorld {
     ctx.fillStyle = levelConfig ? theme.horizonTint : phase.bgTint;
     ctx.fillRect(0, h * 0.35, w, h * 0.65);
 
-    // Chapter 5 Neural Aurora Wave
-    if (theme.ambient === 'neural_aurora') {
+    // Era-Specific Sky Landmarks (Distinct per Macro-Historical Period!)
+    if (theme.style === 'art_deco') {
+      // Ch.1 (1929–1969): Sweeping Golden Art Deco Searchlights across Manhattan!
       ctx.save();
-      ctx.globalAlpha = 0.16;
+      for (let b = 0; b < 3; b++) {
+        const bx = w * (0.2 + b * 0.3);
+        const angle = Math.sin(time * 0.55 + b * 2.1) * 0.38;
+        ctx.save();
+        ctx.translate(bx, h);
+        ctx.rotate(angle);
+        const beam = ctx.createLinearGradient(0, 0, 0, -h * 0.9);
+        beam.addColorStop(0, 'rgba(255, 213, 79, 0.11)');
+        beam.addColorStop(1, 'rgba(255, 213, 79, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(-18, 0);
+        ctx.lineTo(-95, -h * 0.9);
+        ctx.lineTo(95, -h * 0.9);
+        ctx.lineTo(18, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    } else if (theme.style === 'crt_monolith') {
+      // Ch.2 (1973–1994): Iconic 1980s Synthwave Striped Retro Sun!
+      ctx.save();
+      const sunX = w * 0.52;
+      const sunY = h * 0.44;
+      const sunR = Math.min(w, h) * 0.16;
+      const sunGrad = ctx.createLinearGradient(sunX, sunY - sunR, sunX, sunY + sunR);
+      sunGrad.addColorStop(0, 'rgba(255, 213, 79, 0.24)');
+      sunGrad.addColorStop(0.55, 'rgba(255, 112, 67, 0.22)');
+      sunGrad.addColorStop(1, 'rgba(233, 30, 99, 0.18)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = theme.skyMid;
+      for (let s = 0; s < 5; s++) {
+        const sy = sunY + sunR * (0.1 + s * 0.17);
+        ctx.fillRect(sunX - sunR, sy, sunR * 2, 2 + s * 1.4);
+      }
+      ctx.restore();
+    } else if (theme.style === 'dotcom_glass') {
+      // Ch.3 (1995–2008): Glowing Cyber Dot-Com Orbit Rings & "@" Network Nodes!
+      ctx.save();
+      ctx.strokeStyle = 'rgba(0, 229, 255, 0.14)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.34, w * 0.28, h * 0.08, -0.12, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.34, w * 0.22, h * 0.06, 0.14, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    } else if (theme.style === 'neon_billboard') {
+      // Ch.4 (2010–2021): Distant Launching Moon Rockets & Glowing Crescent Moon!
+      ctx.save();
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.18)';
+      ctx.beginPath();
+      ctx.arc(w * 0.82, h * 0.2, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = theme.skyTop;
+      ctx.beginPath();
+      ctx.arc(w * 0.82 + 12, h * 0.2 - 6, 30, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    } else if (theme.ambient === 'neural_aurora') {
+      // Ch.5 (2022–2026): Quantum AI Neural Aurora & Constellation Lattice!
+      ctx.save();
+      ctx.globalAlpha = 0.18;
       const aur = ctx.createLinearGradient(0, h * 0.08, w, h * 0.42);
       aur.addColorStop(0, '#00e676');
       aur.addColorStop(0.5, '#00e5ff');
@@ -889,11 +981,11 @@ export class MarketWorld {
       ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(levelConfig.year, (w - axisW) * 0.5, h * 0.36);
+      ctx.fillText(levelConfig.year, w * 0.5, h * 0.36);
       ctx.restore();
     }
 
-    // 2. Far Era Skyline Layer (Art Deco stepped crowns, 80s monoliths, glass towers, quantum spires!)
+    // 2. Far Era Skyline Layer (Art Deco stepped crowns, 80s Twin Towers, glass towers, quantum spires!)
     ctx.save();
     const farSpan = 2100;
     const farShift = (this.scrollOffset * 0.04) % farSpan;
@@ -906,7 +998,6 @@ export class MarketWorld {
         const top = h - b.h - 20;
         ctx.fillRect(bx, top, b.w, b.h + 20);
         if (theme.style === 'art_deco' && b.stepped) {
-          // Art Deco tiered Chrysler crown!
           ctx.fillRect(bx + b.w * 0.18, top - 16, b.w * 0.64, 16);
           ctx.fillRect(bx + b.w * 0.36, top - 30, b.w * 0.28, 14);
         }
@@ -935,13 +1026,11 @@ export class MarketWorld {
         ctx.fillStyle = theme.rimColor;
         ctx.fillRect(bx, by, b.w, 2.5);
 
-        // Ch.5 Quantum Server Vertical Neon Strip
         if (theme.style === 'quantum_spires') {
           ctx.fillStyle = i % 2 === 0 ? 'rgba(0, 230, 118, 0.24)' : 'rgba(0, 229, 255, 0.22)';
           ctx.fillRect(bx + b.w * 0.5 - 1.5, by + 6, 3, b.h - 14);
         }
 
-        // Ch.4 Neon Meme Rooftop Billboards!
         if (theme.style === 'neon_billboard' && b.sign) {
           ctx.fillStyle = 'rgba(179, 136, 255, 0.22)';
           ctx.strokeStyle = 'rgba(216, 180, 254, 0.55)';
@@ -954,7 +1043,6 @@ export class MarketWorld {
           ctx.fillText(b.sign, bx + b.w * 0.5, by - 7);
         }
 
-        // Lit Windows
         let idx = 0;
         for (let r = 0; r < b.winRows; r++) {
           for (let c = 0; c < b.winCols; c++) {
@@ -970,10 +1058,9 @@ export class MarketWorld {
     }
     ctx.restore();
 
-    // 4. Era-Specific Ambient Motion Layer (Zero-cost lightweight shapes!)
+    // 4. Era-Specific Ambient Motion Layer
     ctx.save();
     if (theme.ambient === 'ticker_tape') {
-      // Ch.1 Floating Golden Wall Street Ticker-Tape Ribbons
       ctx.fillStyle = 'rgba(255, 213, 79, 0.16)';
       for (let i = 0; i < this.ambientProps.length; i++) {
         const p = this.ambientProps[i];
@@ -982,25 +1069,22 @@ export class MarketWorld {
         ctx.fillRect(px, py, p.size * 1.4, 2.5);
       }
     } else if (theme.ambient === 'crt_scan') {
-      // Ch.2 Subtle 1980s CRT Terminal Scanlines
       ctx.fillStyle = 'rgba(255, 112, 67, 0.03)';
       for (let y = 0; y < h; y += 6) {
-        ctx.fillRect(0, y, w - axisW, 2);
+        ctx.fillRect(0, y, w, 2);
       }
     } else if (theme.ambient === 'data_packets') {
-      // Ch.3 Rising Cyan Dot-Com Data Packets
       ctx.fillStyle = 'rgba(0, 229, 255, 0.22)';
       for (let i = 0; i < this.ambientProps.length; i++) {
         const p = this.ambientProps[i];
-        const px = ((p.x - this.scrollOffset * 0.12) % (w - axisW) + (w - axisW)) % (w - axisW);
+        const px = ((p.x - this.scrollOffset * 0.12) % w + w) % w;
         const py = h - ((p.y + time * p.speed * 1.3) % h);
         ctx.fillRect(px, py, 3, p.size);
       }
     } else if (theme.ambient === 'rocket_sparks') {
-      // Ch.4 Rising Ultraviolet / Gold Rocket Embers
       for (let i = 0; i < this.ambientProps.length; i++) {
         const p = this.ambientProps[i];
-        const px = ((p.x - this.scrollOffset * 0.18 + Math.sin(time * 2 + p.phase) * 18) % (w - axisW) + (w - axisW)) % (w - axisW);
+        const px = ((p.x - this.scrollOffset * 0.18 + Math.sin(time * 2 + p.phase) * 18) % w + w) % w;
         const py = h - ((p.y + time * p.speed * 1.5) % h);
         ctx.fillStyle = i % 2 === 0 ? 'rgba(240, 171, 252, 0.28)' : 'rgba(255, 213, 79, 0.26)';
         ctx.beginPath();
@@ -1010,19 +1094,19 @@ export class MarketWorld {
     }
     ctx.restore();
 
-    // 5. Financial Terminal Grid
+    // 5. Financial Terminal Grid (Full-Width — Right Price Bar Removed!)
     const gridSize = 56;
     const offsetX = -(this.scrollOffset * 0.5) % gridSize;
     ctx.strokeStyle = theme.gridColor;
     ctx.lineWidth = 1;
     ctx.beginPath();
-    for (let x = offsetX; x < w - axisW; x += gridSize) {
+    for (let x = offsetX; x < w; x += gridSize) {
       ctx.moveTo(x, 0);
       ctx.lineTo(x, h);
     }
     for (let y = 0; y < h; y += gridSize) {
       ctx.moveTo(0, y);
-      ctx.lineTo(w - axisW, y);
+      ctx.lineTo(w, y);
     }
     ctx.stroke();
 
@@ -1057,53 +1141,14 @@ export class MarketWorld {
       const c = this.candles[i];
       if (c.isUpperPath || c.collapsed) continue;
       if (c.x + c.w < -20) continue;
-      if (c.x > w - axisW + 20) break;
+      if (c.x > w + 20) break;
       const vh = c.volume * 58;
       ctx.fillStyle = c.bullish ? 'rgba(0, 230, 118, 0.13)' : 'rgba(255, 61, 90, 0.13)';
       ctx.fillRect(c.x + 4, h - vh, Math.max(8, c.w - 8), vh);
     }
     ctx.restore();
 
-    // 8. Right-side Live Price Axis (Adaptive Width for Mobile!)
-    ctx.save();
-    ctx.fillStyle = 'rgba(8, 13, 22, 0.78)';
-    ctx.fillRect(w - axisW, 0, axisW, h);
-    ctx.strokeStyle = 'rgba(100, 140, 190, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(w - axisW, 0);
-    ctx.lineTo(w - axisW, h);
-    ctx.stroke();
-
-    ctx.font = `${w < 680 ? 9 : 10}px "JetBrains Mono", monospace`;
-    ctx.fillStyle = '#6f85a6';
-    ctx.textAlign = 'right';
-    for (let y = 56; y < h - 30; y += gridSize) {
-      const price = (800 - (y / h) * 650).toFixed(0);
-      ctx.fillText(`$${price}`, w - 5, y + 3);
-    }
-
-    if (brokerY !== null && brokerY > 40 && brokerY < h - 30) {
-      const livePrice = (800 - (brokerY / h) * 650).toFixed(1);
-      ctx.strokeStyle = 'rgba(0, 230, 118, 0.22)';
-      ctx.setLineDash([4, 6]);
-      ctx.beginPath();
-      ctx.moveTo(0, brokerY);
-      ctx.lineTo(w - axisW, brokerY);
-      ctx.stroke();
-      ctx.setLineDash([]);
-
-      ctx.fillStyle = '#00e676';
-      ctx.beginPath();
-      ctx.roundRect(w - axisW + 2, brokerY - 9, axisW - 4, 18, 4);
-      ctx.fill();
-      ctx.fillStyle = '#051a0e';
-      ctx.font = `900 ${w < 680 ? 8 : 9}px "JetBrains Mono", monospace`;
-      ctx.textAlign = 'center';
-      ctx.fillText(`$${livePrice}`, w - axisW * 0.5, brokerY + 3);
-    }
-    ctx.restore();
-
-    // 9. Liquidation Floor Warning Line
+    // 8. Liquidation Floor Warning Line (Full-Width!)
     const liqY = h - 22;
     ctx.save();
     ctx.strokeStyle = 'rgba(255, 61, 90, 0.45)';
@@ -1111,7 +1156,7 @@ export class MarketWorld {
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, liqY);
-    ctx.lineTo(w - axisW, liqY);
+    ctx.lineTo(w, liqY);
     ctx.stroke();
     ctx.fillStyle = 'rgba(255, 61, 90, 0.58)';
     ctx.font = '700 10px "JetBrains Mono", monospace';

@@ -57,6 +57,60 @@ export const STOCK_CATALOG = {
   PLTR: { sym: 'PLTR', name: 'Palantir',         chapterId: 5, year: '2025', bg: '#0f172a', ring: '#e2e8f0', fg: '#ffffff', icon: 'orb',      fact: 'AI data platform breakout star of 2024–2026.' },
 };
 
+export const STOCK_EXTRA = {
+  GE:   { sector: 'Industrials', move: '-48% (1929)', story: 'Founded by Thomas Edison, General Electric remained in the Dow Jones Industrial Average for over a century, embodying American electrification.' },
+  USX:  { sector: 'Materials', move: '-39% (1929)', story: 'Formed by J.P. Morgan and Andrew Carnegie in 1901, U.S. Steel became history\'s first $1B corporation and built the Manhattan skyline.' },
+  RCA:  { sector: 'Media / Radio', move: '-89% (1929–32)', story: 'The ultimate Roaring Twenties growth stock—soaring 500% on radio mania before crashing nearly 90% in the Great Depression.' },
+  KO:   { sector: 'Consumer Staples', move: '+32% (1933)', story: 'IPO\'d in 1919 at $40; a single share with reinvested dividends grew into millions, becoming Warren Buffett\'s flagship long-term holding.' },
+  F:    { sector: 'Automotive', move: 'New Deal Rebound', story: 'Henry Ford\'s moving assembly line revolutionized manufacturing and helped launch the modern American consumer economy.' },
+  GM:   { sector: 'Automotive', move: '+65% (1954)', story: 'In the 1950s post-war boom, General Motors became the first U.S. company to earn $1 billion in net income in a single year.' },
+  BA:   { sector: 'Aerospace', move: '+49% (1945)', story: 'Transitioned from wartime aviation to commercial jet dominance with the 707 and 747, shrinking the globe.' },
+  IBM:  { sector: 'Mainframe Tech', move: '+46% (1954)', story: '"Big Blue" dominated corporate computing for decades—the undisputed crown jewel of the Nifty Fifty era.' },
+  MCD:  { sector: 'Consumer / Food', move: '+55% (1969)', story: 'Ray Kroc turned a burger stand into a global real-estate and franchising empire, roaring through the 1960s.' },
+  XOM:  { sector: 'Energy', move: 'Oil +300% (1973)', story: 'As the 1973 OPEC oil embargo shook global markets, integrated oil majors became vital inflation hedges.' },
+  CVX:  { sector: 'Energy', move: '1970s Oil Boom', story: 'Born from Standard Oil of California, Chevron thrived through the energy shocks and paid steady dividends.' },
+  GOLD: { sector: 'Precious Metal', move: '+126% (1979)', story: 'After the U.S. left the gold standard in 1971, gold surged from $35/oz to $850/oz amid 1970s stagflation.' },
+  BRK:  { sector: 'Conglomerate', move: '+82% (1979)', story: 'Warren Buffett & Charlie Munger transformed a struggling textile mill into the greatest compounding vehicle in history.' },
+  AAPL: { sector: 'Consumer Tech', move: 'IPO $22 (1980)', story: 'Went public in December 1980 creating 300 millionaires overnight—and survived near-bankruptcy to top $3 trillion.' },
+  JNJ:  { sector: 'Healthcare', move: '+28% (1980)', story: 'One of only two AAA-rated U.S. corporations, known for resilient medical devices, pharma, and 60+ years of dividend hikes.' },
+  PG:   { sector: 'Consumer Staples', move: '+19% (1980)', story: 'Household brands gave Procter & Gamble pricing power during double-digit Volcker-era inflation.' },
+  WMT:  { sector: 'Retail', move: '+134% (1982)', story: 'Sam Walton\'s logistics and barcode revolution made Walmart one of the greatest compounding stocks of the 1980s.' },
+  DIS:  { sector: 'Entertainment', move: '-29% (1987)', story: 'Hit hard on Black Monday, Disney bounced back with its 1990s animation renaissance and global theme parks.' },
+  MSFT: { sector: 'Software', move: '+44% (1995)', story: 'Windows 95 and Office put a Microsoft PC on every desk, fueling the historic 1990s tech bull market.' },
+  INTC: { sector: 'Semiconductors', move: '+77% (1995)', story: 'Moore\'s Law and the "Intel Inside" campaign made Pentium processors the engine of the PC revolution.' },
+  CSCO: { sector: 'Networking', move: '+112% (1995)', story: 'Briefly the world\'s most valuable company at the March 2000 peak, building the core routers of the early Internet.' },
+  AMZN: { sector: 'E-Commerce / Cloud', move: '-90% (2000–02)', story: 'Survived a brutal 90% Dot-Com crash by focusing on customer obsession, Prime, and inventing AWS cloud computing.' },
+  YHOO: { sector: 'Internet Portal', move: '-95% (2000–02)', story: 'The iconic front door of the 1990s Web—valued at $125B at peak Dot-Com euphoria before the bubble burst.' },
+  EBAY: { sector: 'E-Commerce', move: '-68% (2000)', story: 'One of the first profitable Dot-Com marketplaces, turning online peer-to-peer auctions into a global phenomenon.' },
+  GOOG: { sector: 'Internet / AI', move: '+126% (2004)', story: 'Its August 2004 Dutch-auction IPO at $85 launched one of the most dominant advertising and AI empires ever built.' },
+  JPM:  { sector: 'Banking', move: '-32% (2008)', story: 'While rivals collapsed in 2008, JPMorgan\'s fortress balance sheet allowed it to acquire Bear Stearns and Washington Mutual.' },
+  GS:   { sector: 'Investment Bank', move: '-61% (2008)', story: 'Icon of Wall Street dealmaking that secured a historic $5B preferred investment from Warren Buffett at the height of 2008.' },
+  NFLX: { sector: 'Streaming', move: '+298% (2013)', story: 'Pivoted from mailed DVDs to global streaming—becoming the #1 performing S&P 500 stock of the entire 2010s decade.' },
+  META: { sector: 'Social / AI', move: '+105% (2013)', story: 'Overcame a rocky 2012 IPO by mastering mobile ads, acquiring Instagram & WhatsApp, and scaling open-weight AI.' },
+  TSLA: { sector: 'EV & Robotics', move: '+743% (2020)', story: 'From near-insolvency in "production hell" to a historic +743% rally in 2020 that electrified the auto industry.' },
+  BTC:  { sector: 'Digital Asset', move: '$20K→$108K ATH', story: 'Born from the 2008 financial crisis whitepaper, Bitcoin grew from cypherpunk code into a trillion-dollar ETF asset class.' },
+  ZM:   { sector: 'Cloud Video', move: '+396% (2020)', story: 'Became a global verb overnight during 2020 lockdowns, jumping from 10M to 300M daily meeting participants.' },
+  MRNA: { sector: 'Biotech', move: '+434% (2020)', story: 'Validated mRNA vaccine technology in record time during the 2020 pandemic, catapulting into the S&P 500.' },
+  GME:  { sector: 'Meme / Retail', move: '+1625% (Jan 2021)', story: 'Retail traders vs. 140% short interest sparked the most dramatic short squeeze in modern Wall Street history.' },
+  AMC:  { sector: 'Cinema / Meme', move: '+1183% (2021)', story: 'Saved from pandemic bankruptcy by millions of passionate retail investors calling themselves "Apes".' },
+  DOGE: { sector: 'Meme Crypto', move: '+12,000% (2021)', story: 'Started in 2013 as a Shiba Inu joke, surged into the top 10 global crypto assets during 2021 retail mania.' },
+  NVDA: { sector: 'AI Chips', move: '+239% (\'23) +171% (\'24)', story: 'Jensen Huang\'s CUDA ecosystem turned gaming GPUs into the indispensable picks-and-shovels of the global AI revolution.' },
+  AMD:  { sector: 'Semiconductors', move: '+128% (2023)', story: 'Under Lisa Su, staged one of tech\'s greatest comebacks from $2/share to a premier AI & datacenter chipmaker.' },
+  ORCL: { sector: 'Enterprise Cloud', move: 'AI Cloud Surge', story: 'Reinvented its 1970s database empire into a massive hyperscale GPU cloud infrastructure provider.' },
+  TSM:  { sector: 'Foundry', move: '+92% (2024)', story: 'Taiwan Semiconductor manufactures the overwhelming majority of the world\'s leading-edge AI and smartphone silicon.' },
+  AVGO: { sector: 'AI Silicon', move: '+108% (2024)', story: 'Crossed $1 trillion valuation by designing custom AI XPUs and high-speed networking switches for tech giants.' },
+  ETH:  { sector: 'Smart Contracts', move: 'Spot ETFs (2024)', story: 'Pioneered programmable smart contracts and DeFi, earning U.S. spot ETF approval on Wall Street in 2024.' },
+  COIN: { sector: 'Crypto Exchange', move: 'Direct Listing \'21', story: 'The first major publicly traded U.S. crypto exchange and custodian for Wall Street\'s Bitcoin & Ethereum ETFs.' },
+  V:    { sector: 'Payments', move: '+22% (2024)', story: 'Processes hundreds of billions of global transactions yearly with ~50% net margins—a classic toll-bridge compounder.' },
+  PLTR: { sector: 'AI Software', move: '+340% (2024)', story: 'Joined the S&P 500 in 2024 as its AIP platform drove explosive enterprise and defense AI adoption.' },
+};
+
+export function getStockDetails(sym) {
+  const base = STOCK_CATALOG[sym] || { sym, name: sym, chapterId: 1, year: '—', fact: '' };
+  const extra = STOCK_EXTRA[sym] || { sector: 'Equities', move: 'Historic Era', story: base.fact };
+  return { ...base, ...extra };
+}
+
 export const STOCK_LIST = Object.values(STOCK_CATALOG);
 
 const INK = '#070c17';

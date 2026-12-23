@@ -232,7 +232,7 @@ export const INVESTORS = [
     title: 'Capitol Alpha',
     perkLabel: '+35% Yield & +25% Fever Timing',
     accent: '#34d399',
-    cost: 9500000,
+    cost: 10000000,
     gender: 'f',
     faceShape: 'refined',
     palette: {
@@ -265,7 +265,7 @@ export const INVESTORS = [
     title: 'All Weather',
     perkLabel: 'Free Stop-Loss Shield & +20% Gains',
     accent: '#00d4ff',
-    cost: 14000000,
+    cost: 25000000,
     gender: 'm',
     faceShape: 'angular',
     palette: {
@@ -297,7 +297,7 @@ export const INVESTORS = [
     title: 'The Oracle',
     perkLabel: '+40% Yield, +30% Gains & Shield!',
     accent: '#00e676',
-    cost: 20000000,
+    cost: 100000000,
     gender: 'm',
     faceShape: 'round_elder',
     palette: {
@@ -323,6 +323,37 @@ export const INVESTORS = [
     elderLines: true,
     warmSmile: true,
   },
+  {
+    id: 'ghost',
+    name: 'Ghost',
+    title: 'Phantom Trader',
+    perkLabel: '+20% Dash & Spectral Speed',
+    accent: '#00e676',
+    cost: 0,
+    unlockType: 'ghost_trials',
+    isGhost: true,
+    gender: 'm',
+    faceShape: 'youth',
+    palette: {
+      hair: '#e2f8ff',
+      hairHi: '#ffffff',
+      hairShadow: '#7dd3fc',
+      skin: '#e2f8ff',
+      skinShadow: '#93c5fd',
+      jacket: '#d8f3ff',
+      jacketShadow: '#7dd3fc',
+      shirt: '#ffffff',
+      tie: '#00e676',
+      pants: '#7dd3fc',
+      shoe: '#0a0f1d',
+      glasses: '#00e676',
+      prop: '#00e676',
+    },
+    hairStyle: 'ghost',
+    hasGlasses: false,
+    hasTie: true,
+    hasSuitJacket: false,
+  },
 ];
 
 export function getInvestorById(id) {
@@ -346,6 +377,11 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
     celebrating = false,
     scale = 1,
   } = opts;
+
+  if (investor.isGhost) {
+    drawGhostCharacter(ctx, { sliding, time, dashing, celebrating, scale, silhouette: false });
+    return;
+  }
 
   const pal = investor.palette;
   ctx.save();
@@ -1315,20 +1351,138 @@ function _drawSculptedHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, dashi
   ctx.restore();
 }
 
-export function renderInvestorPortrait(canvas, investor) {
+export function drawGhostCharacter(ctx, opts = {}) {
+  const { sliding = false, time = 0, dashing = false, scale = 1, silhouette = false, alpha = 1 } = opts;
+  const hover = Math.sin(time * 7) * 4;
+  const wave = Math.sin(time * 12) * 3.5;
+
+  ctx.save();
+  ctx.scale(scale, scale);
+  ctx.globalAlpha = alpha;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  if (sliding) {
+    ctx.translate(0, -14);
+    ctx.rotate(-0.42);
+  } else {
+    ctx.translate(0, -10 + hover);
+    if (dashing) ctx.rotate(0.18);
+  }
+
+  // Soft spectral halo (skipped in black locked silhouette)
+  if (!silhouette) {
+    ctx.fillStyle = 'rgba(0, 230, 118, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(0, -30, 26, 34, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Classic wavy ghost sheet silhouette!
+  ctx.beginPath();
+  ctx.moveTo(-20, -24);
+  ctx.bezierCurveTo(-22, -62, 22, -62, 20, -24);
+  ctx.lineTo(22, -4 + wave * 0.4);
+  ctx.quadraticCurveTo(14, 6 - wave * 0.5, 7, -3);
+  ctx.quadraticCurveTo(0, 7 + wave * 0.6, -7, -3);
+  ctx.quadraticCurveTo(-15, 6 - wave * 0.5, -22, -4);
+  ctx.closePath();
+
+  if (silhouette) {
+    ctx.fillStyle = '#070b12';
+    ctx.fill();
+    ctx.strokeStyle = '#334155';
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Big bold '?' question mark inside black ghost silhouette!
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = '900 28px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('?', 0, -29);
+    ctx.restore();
+    return;
+  }
+
+  // Translucent spectral icy-white ghost body with cel-shade rim
+  const gGrad = ctx.createLinearGradient(-18, -58, 18, 2);
+  gGrad.addColorStop(0, '#f8feff');
+  gGrad.addColorStop(0.65, '#c7f2ff');
+  gGrad.addColorStop(1, '#7dd3fc');
+  ctx.fillStyle = gGrad;
+  ctx.fill();
+
+  ctx.save();
+  ctx.clip();
+  ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+  ctx.fillRect(-24, -62, 16, 74);
+  ctx.restore();
+
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.stroke();
+
+  // Little floating ghost arms
+  ctx.fillStyle = '#e0f7ff';
+  ctx.beginPath();
+  ctx.ellipse(17, -25, 7, 4.5, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Wall Street Green Silk Tie fluttering on the Ghost!
+  ctx.fillStyle = '#00e676';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(4, -22);
+  ctx.quadraticCurveTo(-5, -16 + wave * 0.4, -14, -10 + wave);
+  ctx.lineTo(-10, -6 + wave);
+  ctx.quadraticCurveTo(-2, -11 + wave * 0.4, 7, -19);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Iconic Glowing Dollar-Sign ($) Eyes!!
+  ctx.fillStyle = '#06130c';
+  ctx.beginPath();
+  ctx.ellipse(-2, -37, 5.5, 7.2, 0, 0, Math.PI * 2);
+  ctx.ellipse(10.5, -37, 5.5, 7.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#00e676';
+  ctx.font = '900 12px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('$', -2, -36.5);
+  ctx.fillText('$', 10.5, -36.5);
+
+  // Cheeky ghostly grin
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 1.8;
+  ctx.beginPath();
+  ctx.arc(4.5, -27, 4.5, 0.15, Math.PI - 0.15);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+export function renderInvestorPortrait(canvas, investor, locked = false) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
-  // Generous headroom so hair & hats are NEVER clipped on any of the 10 investors!
   const scale = Math.min(canvas.width / 68, canvas.height / 98);
   ctx.translate(canvas.width * 0.52, canvas.height - 6);
-  drawInvestorCelShaded(ctx, investor, {
-    runCycle: 0.35,
-    sliding: false,
-    grounded: false,
-    time: 0,
-    scale,
-  });
+  if (investor.isGhost && locked) {
+    drawGhostCharacter(ctx, { time: 0, scale, silhouette: true });
+  } else {
+    drawInvestorCelShaded(ctx, investor, {
+      runCycle: 0.35,
+      sliding: false,
+      grounded: false,
+      time: 0,
+      scale,
+    });
+  }
   ctx.restore();
 }
 
@@ -1350,14 +1504,19 @@ export function renderInvestorFaceIcon(canvas, investor, alive = true) {
   ctx.arc(w * 0.5, h * 0.5, w * 0.46, 0, Math.PI * 2);
   ctx.fill();
 
-  const scale = w / 36;
-  _drawSculptedHead(ctx, investor, investor.palette, w * 0.52, h * 0.58, {
-    time: 0,
-    vy: 0,
-    dashing: false,
-    celebrating: false,
-    scale,
-  });
+  if (investor.isGhost) {
+    ctx.translate(w * 0.5, h * 0.92);
+    drawGhostCharacter(ctx, { time: 0, scale: w / 64, silhouette: false });
+  } else {
+    const scale = w / 36;
+    _drawSculptedHead(ctx, investor, investor.palette, w * 0.52, h * 0.58, {
+      time: 0,
+      vy: 0,
+      dashing: false,
+      celebrating: false,
+      scale,
+    });
+  }
 
   ctx.restore();
 

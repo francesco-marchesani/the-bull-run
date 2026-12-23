@@ -299,15 +299,86 @@ export class GiantBearBoss {
       );
     }
 
-    // Singularity rotating quantum ring behind boss 5!
-    if (pset.id === 'singularity_bear') {
+    // Era-Specific Special Silhouettes & Animated Accessories behind/around each Bear Boss!
+    if (pset.id === 'iron_bear') {
+      // Rotating Art Deco Brass Shoulder Gears + Steam Puffs!
+      for (const gx of [-56, 56]) {
+        ctx.save();
+        ctx.translate(gx, 4);
+        ctx.rotate(time * (gx < 0 ? 2.6 : -2.6));
+        ctx.fillStyle = '#d97706';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let t = 0; t < 8; t++) {
+          const a1 = (t * Math.PI) / 4;
+          const a2 = a1 + Math.PI / 8;
+          ctx.lineTo(Math.cos(a1) * 18, Math.sin(a1) * 18);
+          ctx.lineTo(Math.cos(a2) * 12, Math.sin(a2) * 12);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+        ctx.restore();
+      }
+      // Rising steam puffs
+      ctx.fillStyle = 'rgba(255, 248, 225, 0.35)';
+      for (let s = 0; s < 3; s++) {
+        const st = (time * 1.4 + s * 0.33) % 1;
+        ctx.beginPath();
+        ctx.arc(46 + st * 14, -42 - st * 32, 6 + st * 7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    } else if (pset.id === 'subprime_bear') {
+      // Orbiting Shattered Toxic CDO Glass Shards!
+      for (let k = 0; k < 4; k++) {
+        const ang = time * 2.4 + (k * Math.PI) / 2;
+        const sx = Math.cos(ang) * 72;
+        const sy = Math.sin(ang) * 44;
+        ctx.fillStyle = k % 2 === 0 ? '#00e5ff' : '#ff3d5a';
+        ctx.strokeStyle = INK;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - 9);
+        ctx.lineTo(sx + 7, sy);
+        ctx.lineTo(sx, sy + 9);
+        ctx.lineTo(sx - 7, sy);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+    } else if (pset.id === 'overlord_bear') {
+      // Twin Neon Shoulder Rocket Pods!
+      for (const sx of [-60, 44]) {
+        ctx.fillStyle = '#3b0764';
+        ctx.strokeStyle = '#d946ef';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.roundRect(sx, -20, 16, 36, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ff1744';
+        ctx.fillRect(sx + 4, -14, 8, 6);
+        ctx.fillRect(sx + 4, 2, 8, 6);
+      }
+    } else if (pset.id === 'singularity_bear') {
+      // Dual Counter-Rotating Quantum AI Halos!
       ctx.save();
       ctx.rotate(time * 2.2);
       ctx.strokeStyle = '#00e676';
       ctx.lineWidth = 3;
       ctx.setLineDash([14, 10]);
       ctx.beginPath();
-      ctx.arc(0, 0, 68, 0, Math.PI * 2);
+      ctx.arc(0, 0, 72, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+      ctx.save();
+      ctx.rotate(-time * 3.1);
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 2.2;
+      ctx.setLineDash([8, 12]);
+      ctx.beginPath();
+      ctx.arc(0, 0, 62, 0, Math.PI * 2);
       ctx.stroke();
       ctx.setLineDash([]);
       ctx.restore();

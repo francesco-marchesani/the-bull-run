@@ -12,6 +12,7 @@ export const CHAPTERS = [
     unlockMedallions: 0,
     mechanicsLabel: 'BASICS: Candles · JUMP ↑ Walls · SLIDE ↓ Margin Calls',
     accent: '#f5b041',
+    musicStyle: 'jazz_20s',
     bossId: 'iron_bear',
     bossName: 'IRON BEAR 1929',
     theme: {
@@ -48,6 +49,7 @@ export const CHAPTERS = [
     unlockMedallions: 10,
     mechanicsLabel: 'NEW: ▲ LIVE ▼ Moving Candles + Steel Bear Traps',
     accent: '#ff7043',
+    musicStyle: 'synth_80s',
     bossId: 'algo_bear',
     bossName: 'BLACK MONDAY ALGO',
     theme: {
@@ -84,6 +86,7 @@ export const CHAPTERS = [
     unlockMedallions: 22,
     mechanicsLabel: 'NEW: Fragile 0.45s BUBBLE Candles + ▲ SQUEEZE ▲ Pads',
     accent: '#00d4ff',
+    musicStyle: 'techno_00s',
     bossId: 'subprime_bear',
     bossName: 'SUBPRIME LEVIATHAN',
     theme: {
@@ -120,6 +123,7 @@ export const CHAPTERS = [
     unlockMedallions: 36,
     mechanicsLabel: 'NEW: Flying Bear Drones (Stomp!) + High/Low Split Paths',
     accent: '#b388ff',
+    musicStyle: 'electro_10s',
     bossId: 'overlord_bear',
     bossName: 'HEDGE FUND OVERLORD',
     theme: {
@@ -156,6 +160,7 @@ export const CHAPTERS = [
     unlockMedallions: 50,
     mechanicsLabel: 'FULL MIX: All Hazards · Max Speed · Singularity Boss',
     accent: '#00e676',
+    musicStyle: 'quantum_20s',
     bossId: 'singularity_bear',
     bossName: 'SINGULARITY APEX BEAR',
     theme: {
