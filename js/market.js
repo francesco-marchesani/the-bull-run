@@ -221,15 +221,26 @@ export class MarketWorld {
       const bullish = nextY < this.lastSurfaceY;
 
       const bodyH = Math.max(58, Math.abs(nextY - this.lastSurfaceY) + 48 + rand() * 60);
+      // 22% of candles after the opening become live MOVING CANDLES that rise (green) & fall (red)!
+      const isMoving = this.candleCount > 7 && gap < 95 && rand() < 0.22;
+      const isBounce = !isMoving && this.candleCount > 6 && rand() < 0.09;
       const candle = {
         x: cursor + gap,
         w,
         topY: nextY,
+        baseTopY: nextY,
         bodyH,
         wickTop: nextY - (12 + rand() * 28),
         wickBottom: nextY + bodyH + (16 + rand() * 42),
+        wickTopOffset: 12 + rand() * 28,
+        wickBotOffset: 16 + rand() * 42,
         bullish,
         volume: 0.28 + rand() * 0.72,
+        moving: isMoving,
+        moveAmp: isMoving ? 24 + rand() * 18 : 0,
+        moveFreq: isMoving ? 1.9 + rand() * 0.85 : 0,
+        movePhase: rand() * Math.PI * 2,
+        bouncePad: isBounce,
       };
       this.candles.push(candle);
 
@@ -237,8 +248,13 @@ export class MarketWorld {
         this._spawnGapArc(cursor, this.lastSurfaceY, candle.x, candle.topY);
       }
 
+      // Bonus high-altitude dividend arc above Bounce Pads!
+      if (isBounce) {
+        this._spawnCoinRow(candle.x + candle.w * 0.35, nextY - 125, 3, 28);
+      }
+
       let spawnedObstacle = false;
-      if (w >= 112 && rand() < levelConfig.obstacleChance) {
+      if (!isMoving && !isBounce && w >= 112 && rand() < levelConfig.obstacleChance) {
         spawnedObstacle = this._spawnObstacleForCandle(candle, MARKET_PHASES[0], Math.ceil(levelConfig.id / 2));
       }
 
@@ -384,15 +400,25 @@ export class MarketWorld {
       const bullish = nextY < this.lastSurfaceY;
 
       const bodyH = Math.max(58, Math.abs(nextY - this.lastSurfaceY) + 48 + Math.random() * 65);
+      const isMoving = this.safeCandlesLeft <= 0 && !bullRushActive && gap < 95 && Math.random() < 0.20;
+      const isBounce = !isMoving && this.safeCandlesLeft <= 0 && Math.random() < 0.09;
       const candle = {
         x: cursor + gap,
         w,
         topY: nextY,
+        baseTopY: nextY,
         bodyH,
         wickTop: nextY - (12 + Math.random() * 30),
         wickBottom: nextY + bodyH + (16 + Math.random() * 44),
+        wickTopOffset: 12 + Math.random() * 30,
+        wickBotOffset: 16 + Math.random() * 44,
         bullish,
         volume: 0.28 + Math.random() * 0.72,
+        moving: isMoving,
+        moveAmp: isMoving ? 24 + Math.random() * 18 : 0,
+        moveFreq: isMoving ? 1.9 + Math.random() * 0.85 : 0,
+        movePhase: Math.random() * Math.PI * 2,
+        bouncePad: isBounce,
       };
       this.candles.push(candle);
 
@@ -400,11 +426,14 @@ export class MarketWorld {
       if (gap > 45) {
         this._spawnGapArc(cursor, this.lastSurfaceY, candle.x, candle.topY);
       }
+      if (isBounce) {
+        this._spawnCoinRow(candle.x + candle.w * 0.35, nextY - 125, 3, 28);
+      }
 
-      // Spawn obstacles (easier in Endless, tailored in Historical levels)
+      // Spawn obstacles (never on moving or bounce candles so platforming stays crisp & fair!)
       let spawnedObstacle = false;
       const effObsChance = Math.min(0.55, obsBaseChance + (day - 1) * 0.03);
-      if (this.safeCandlesLeft <= 0 && w >= 110 && Math.random() < effObsChance) {
+      if (!isMoving && !isBounce && this.safeCandlesLeft <= 0 && w >= 110 && Math.random() < effObsChance) {
         spawnedObstacle = this._spawnObstacleForCandle(candle, phase, day);
       }
 
@@ -555,8 +584,19 @@ export class MarketWorld {
     this.scrollOffset += dx;
 
     for (let i = this.candles.length - 1; i >= 0; i--) {
-      this.candles[i].x -= dx;
-      if (this.candles[i].x + this.candles[i].w < -160) {
+      const c = this.candles[i];
+      c.x -= dx;
+      // Live Moving Candlesticks rise (GREEN) & fall (RED) smoothly in real time!
+      if (c.moving) {
+        const prevTopY = c.topY;
+        const offset = Math.sin(time * c.moveFreq + c.movePhase) * c.moveAmp;
+        c.topY = c.baseTopY + offset;
+        c.dy = c.topY - prevTopY;
+        c.bullish = c.dy <= 0; // moving up = GREEN, moving down = RED!
+        c.wickTop = c.topY - (c.wickTopOffset || 20);
+        c.wickBottom = c.topY + c.bodyH + (c.wickBotOffset || 26);
+      }
+      if (c.x + c.w < -160) {
         this.candles.splice(i, 1);
       }
     }
@@ -772,6 +812,26 @@ export class MarketWorld {
       ctx.strokeStyle = '#070c17';
       ctx.lineWidth = 2.4;
       ctx.stroke();
+
+      // Visual indicator for Live Moving Candles (▲ / ▼) and Short-Squeeze Bounce Pads!
+      if (c.moving) {
+        ctx.fillStyle = '#070c17';
+        ctx.font = '900 11px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(isBull ? '▲ LIVE ▲' : '▼ LIVE ▼', centerX, c.topY + 19);
+      } else if (c.bouncePad) {
+        ctx.fillStyle = '#ffd54f';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(centerX - 30, c.topY - 7, 60, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#070c17';
+        ctx.font = '900 8px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲ SQUEEZE ▲', centerX, c.topY + 1);
+      }
       ctx.restore();
     }
 
@@ -869,10 +929,10 @@ export class MarketWorld {
         }
 
         ctx.shadowBlur = 0;
-        ctx.fillStyle = '#fff';
-        ctx.font = '800 8px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#ffd54f';
+        ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('SELL', o.x + o.w * 0.5, o.y - 5);
+        ctx.fillText('DASH ⚡', o.x + o.w * 0.5, o.y - 6);
       } else if (o.type === 'laser') {
         ctx.shadowColor = '#ff1744';
         ctx.shadowBlur = 16;
@@ -889,10 +949,10 @@ export class MarketWorld {
 
         ctx.shadowBlur = 0;
         ctx.fillStyle = '#ffd6dd';
-        ctx.font = '800 8px "JetBrains Mono", monospace';
+        ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('MARGIN CALL', o.x + o.w * 0.5, o.y + 10);
+        ctx.fillText('SLIDE ↓', o.x + o.w * 0.5, o.y + 10);
       } else if (o.type === 'spike') {
         ctx.shadowColor = '#ff3d5a';
         ctx.shadowBlur = 10;

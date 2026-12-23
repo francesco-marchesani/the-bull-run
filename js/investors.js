@@ -743,20 +743,22 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.fill();
     ctx.stroke();
   } else if (investor.hairStyle === 'buffett') {
+    // Warren & Charlie: Distinct high forehead with fluffy white side/back hair & thin top wisps
     ctx.beginPath();
-    ctx.moveTo(2, -10.5);
-    ctx.quadraticCurveTo(-3, -15 + hairBounce * 0.4, -9, -12 + wind * 0.4);
-    ctx.lineTo(-14, -9 + wind * 0.6);
-    ctx.lineTo(-11, -4);
-    ctx.lineTo(-15, -1 - wind * 0.4);
-    ctx.quadraticCurveTo(-11, 5, -6, 3);
-    ctx.quadraticCurveTo(-5, -5, 2, -10.5);
+    ctx.moveTo(0, -10.5);
+    ctx.quadraticCurveTo(-5, -13.5 + hairBounce * 0.3, -10, -10.5 + wind * 0.35);
+    ctx.quadraticCurveTo(-15, -7 + wind * 0.5, -13, -1);
+    ctx.quadraticCurveTo(-14, 4, -8, 4);
+    ctx.quadraticCurveTo(-6, 1, -5, -4);
+    ctx.quadraticCurveTo(-4, -8, 0, -10.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+    ctx.strokeStyle = pal.hairShadow;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(2, -10.5);
-    ctx.quadraticCurveTo(6, -13 + hairBounce * 0.5, 8.5, -9.5);
+    ctx.moveTo(-2, -10.2);
+    ctx.quadraticCurveTo(3, -12.4 + hairBounce * 0.3, 7.5, -9.2);
     ctx.stroke();
   } else if (investor.hairStyle === 'dalio') {
     ctx.beginPath();
@@ -776,21 +778,30 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.quadraticCurveTo(-3, -12, -10, -8);
     ctx.stroke();
   } else if (investor.hairStyle === 'bob') {
-    // Nancy: Polished chin-length bob + pearl earring!
+    // Nancy: Voluminous tailored chestnut bob with side-swept fringe & pearl earring
     ctx.beginPath();
-    ctx.moveTo(9.5, -5.5);
-    ctx.quadraticCurveTo(10.5, -13.5, 1.5, -14.5 + hairBounce * 0.3);
-    ctx.quadraticCurveTo(-9.5, -15, -13.5, -5);
-    ctx.quadraticCurveTo(-14, 4, -8, 7 + wind * 0.3);
-    ctx.quadraticCurveTo(-5, 5, -5, -1);
-    ctx.quadraticCurveTo(-2, -6, 9.5, -5.5);
+    ctx.moveTo(9.8, -5.0);
+    ctx.quadraticCurveTo(10.5, -14.2, 1.0, -14.8 + hairBounce * 0.3);
+    ctx.quadraticCurveTo(-10.5, -15.2, -14.2, -4.5);
+    ctx.quadraticCurveTo(-14.8, 5.5, -7.8, 8.5 + wind * 0.25);
+    ctx.quadraticCurveTo(-4.8, 6.0, -4.8, -0.5);
+    ctx.quadraticCurveTo(-1.5, -6.2, 9.8, -5.0);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
-    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.arc(-4.5, 3.8, 1.8, 0, Math.PI * 2);
+    ctx.moveTo(-6, -11);
+    ctx.quadraticCurveTo(1, -13, 6, -9.5);
+    ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(-4.6, 4.2, 2.0, 0, Math.PI * 2);
     ctx.fill();
+    ctx.stroke();
   } else if (investor.hairStyle === 'wood') {
     ctx.beginPath();
     ctx.moveTo(10, -4.5);
@@ -832,13 +843,15 @@ export function renderInvestorPortrait(canvas, investor) {
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
-  ctx.translate(canvas.width * 0.52, canvas.height - 5);
+  // Generous headroom so hair & head are NEVER clipped on any character!
+  const scale = Math.min(canvas.width / 66, canvas.height / 92);
+  ctx.translate(canvas.width * 0.52, canvas.height - 6);
   drawInvestorCelShaded(ctx, investor, {
-    runCycle: 0.45,
+    runCycle: 0.35,
     sliding: false,
     grounded: false,
     time: 0,
-    scale: 0.82,
+    scale,
   });
   ctx.restore();
 }

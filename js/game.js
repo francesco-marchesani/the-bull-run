@@ -1,9 +1,9 @@
-import { SoundEngine } from './audio.js?v=9';
-import { Broker } from './broker.js?v=9';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=9';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=9';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=9';
-import { ParticleSystem } from './particles.js?v=9';
+import { SoundEngine } from './audio.js?v=10';
+import { Broker } from './broker.js?v=10';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=10';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=10';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=10';
+import { ParticleSystem } from './particles.js?v=10';
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
 const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';
@@ -250,8 +250,8 @@ class CandleRunGame {
       card.style.setProperty('--inv-accent', inv.accent);
 
       const portrait = document.createElement('canvas');
-      portrait.width = 48;
-      portrait.height = 54;
+      portrait.width = 76;
+      portrait.height = 88;
       portrait.className = 'investor-canvas';
       renderInvestorPortrait(portrait, inv);
 
@@ -1193,15 +1193,15 @@ class CandleRunGame {
     let landedCandle = null;
 
     for (const c of overlapping) {
-      // Case 1: Falling or running onto candle top (generous 28px sweep tolerance)
-      const landingOnTop = this.broker.vy >= 0 && prevY <= c.topY + 28 && this.broker.y >= c.topY - 5;
+      // Case 1: Falling or running onto candle top (generous 32px sweep tolerance for moving candles!)
+      const landingOnTop = this.broker.vy >= 0 && prevY <= c.topY + 32 && this.broker.y >= c.topY - 8;
 
-      // Case 2: Grounded (or coyote time) stepping smoothly up onto an adjacent higher green candle (up to 44px step!)
+      // Case 2: Grounded (or coyote time) stepping smoothly up onto an adjacent higher or rising candle
       const autoStepUp =
         (this.broker.grounded || this.broker.coyoteTimer > 0) &&
         this.broker.vy >= -40 &&
-        this.broker.y >= c.topY &&
-        this.broker.y - c.topY <= 44;
+        this.broker.y >= c.topY - 8 &&
+        this.broker.y - c.topY <= 48;
 
       if (landingOnTop || autoStepUp) {
         if (bestSurfaceY === null || c.topY < bestSurfaceY) {
@@ -1212,6 +1212,21 @@ class CandleRunGame {
     }
 
     if (landedCandle !== null) {
+      // Short-Squeeze Bounce Pad launches the broker skyward!
+      if (landedCandle.bouncePad) {
+        this.broker.y = bestSurfaceY - 2;
+        this.broker.vy = -860;
+        this.broker.grounded = false;
+        this.broker.jumpsUsed = 1;
+        this.broker.squashX = 0.78;
+        this.broker.squashY = 1.28;
+        this.sound.doubleJump();
+        this._vibrate(18);
+        this.particles.shockwave(this.broker.x, bestSurfaceY, '#ffd54f', 58);
+        this.particles.addFloatingText(this.broker.x, bestSurfaceY - 46, '▲ SHORT SQUEEZE! ▲', '#ffd54f', 1.1);
+        return;
+      }
+
       const wasAirborne = !this.broker.grounded && this.broker.vy > 120;
       this.broker.y = bestSurfaceY;
       this.broker.vy = 0;
