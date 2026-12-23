@@ -5,15 +5,15 @@ A fast-paced, cel-shaded side-scrolling endless runner where you sprint across l
 ## Features
 - **10 Playable Wall Street Investors (1 Starter + 9 Progressive Unlockables in Cel-Shading)**:
   1. **Intern** (*Coffee Runner* — Starter, `$0`): +5% Hustle Earnings
-  2. **Retail** (*Reddit Ape* — `$25K`): +10% Dividends & Close Calls
-  3. **Quant** (*Algo Wizard* — `$75K`): +15% Dash & +10% Fever
-  4. **Cathie** (*Disruptor* — `$200K`): +25% Dash & Bull Rush
-  5. **Michael** (*Big Short* — `$500K`): +35% Wall Smash & +20% Bear
-  6. **Mellody** (*Boardroom Boss* — `$900K`): +25% Yield & +15% Gains
-  7. **Charlie** (*The Partner* — `$1.8M`): +30% Close Call & +25% Yield
-  8. **Nancy** (*Capitol Alpha* — `$3.2M`): +35% Yield & +25% Fever Timing
-  9. **Ray** (*All Weather* — `$5.5M`): Free Stop-Loss Shield & +20% Gains
-  10. **Warren** (*The Oracle* — `$10M`, ~4–5 hrs of play): +40% Yield, +30% Gains & Free Stop-Loss Shield!
+  2. **Retail** (*Reddit Ape* — `$60K`): +10% Dividends & Close Calls
+  3. **Quant** (*Algo Wizard* — `$220K`): +15% Dash & +10% Fever
+  4. **Cathie** (*Disruptor* — `$650K`): +25% Dash & Bull Rush
+  5. **Michael** (*Big Short* — `$1.6M`): +35% Wall Smash & +20% Bear
+  6. **Mellody** (*Boardroom Boss* — `$3.2M`): +25% Yield & +15% Gains
+  7. **Charlie** (*The Partner* — `$5.8M`): +30% Close Call & +25% Yield
+  8. **Nancy** (*Capitol Alpha* — `$9.5M`): +35% Yield & +25% Fever Timing
+  9. **Ray** (*All Weather* — `$14M`): Free Stop-Loss Shield & +20% Gains
+  10. **Warren** (*The Oracle* — `$20M`, ~20h full-completion economy): +40% Yield, +30% Gains & Free Stop-Loss Shield!
 - **12 Achievements (`🏅 BADGES`)**: From quick early wins (*First Trade*, *Wall Breaker*) to legendary milestones (*Century Master*, *Oracle of Omaha*) with Vault cash rewards and live toast popups.
 - **10 Deterministic Historical Eras (1929–2025)** with authentic chart patterns, 3-Star ratings (`★ ★ ★`), and a triumphant **Wall Street Castle (`WALL ST`)** finale with flag-raising, fireworks, and Closing Bell fanfare.
 - **Daily Market Challenge**: Global deterministic seed (`YYYY-MM-DD`) so everyone runs the same chart each day.

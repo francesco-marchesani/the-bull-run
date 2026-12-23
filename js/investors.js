@@ -35,7 +35,7 @@ export const INVESTORS = [
     title: 'Reddit Ape',
     perkLabel: '+10% Dividends & Close Calls',
     accent: '#22c55e',
-    cost: 25000,
+    cost: 60000,
     palette: {
       hair: '#3b2416',
       hairShadow: '#24140b',
@@ -63,7 +63,7 @@ export const INVESTORS = [
     title: 'Algo Wizard',
     perkLabel: '+15% Dash & +10% Fever',
     accent: '#06b6d4',
-    cost: 75000,
+    cost: 220000,
     palette: {
       hair: '#1e293b',
       hairShadow: '#0f172a',
@@ -91,7 +91,7 @@ export const INVESTORS = [
     title: 'Disruptor',
     perkLabel: '+25% Dash & Bull Rush',
     accent: '#b388ff',
-    cost: 200000,
+    cost: 650000,
     palette: {
       hair: '#9c4a2d',
       hairShadow: '#632915',
@@ -119,7 +119,7 @@ export const INVESTORS = [
     title: 'Big Short',
     perkLabel: '+35% Smash & +20% Bear',
     accent: '#ff3d5a',
-    cost: 500000,
+    cost: 1600000,
     palette: {
       hair: '#5c3a21',
       hairShadow: '#361f10',
@@ -147,7 +147,7 @@ export const INVESTORS = [
     title: 'Boardroom Boss',
     perkLabel: '+25% Yield & +15% Gains',
     accent: '#f472b6',
-    cost: 900000,
+    cost: 3200000,
     palette: {
       hair: '#1c1917',
       hairShadow: '#0c0a09',
@@ -175,7 +175,7 @@ export const INVESTORS = [
     title: 'The Partner',
     perkLabel: '+30% Close Call & +25% Yield',
     accent: '#a78bfa',
-    cost: 1800000,
+    cost: 5800000,
     palette: {
       hair: '#e2e8f0',
       hairShadow: '#94a3b8',
@@ -203,7 +203,7 @@ export const INVESTORS = [
     title: 'Capitol Alpha',
     perkLabel: '+35% Yield & +25% Fever Timing',
     accent: '#34d399',
-    cost: 3200000,
+    cost: 9500000,
     palette: {
       hair: '#5c3a21',         // polished chestnut bob!
       hairShadow: '#361f10',
@@ -231,7 +231,7 @@ export const INVESTORS = [
     title: 'All Weather',
     perkLabel: 'Free Stop-Loss Shield & +20% Gains',
     accent: '#00d4ff',
-    cost: 5500000,
+    cost: 14000000,
     palette: {
       hair: '#cbd5e1',
       hairShadow: '#7e8fa6',
@@ -259,7 +259,7 @@ export const INVESTORS = [
     title: 'The Oracle',
     perkLabel: '+40% Yield, +30% Gains & Shield!',
     accent: '#00e676',
-    cost: 10000000, // 4–5 hours of play — Ultimate Legend!
+    cost: 20000000, // Ultimate Legend — ~20h total 100% completion economy!
     palette: {
       hair: '#f1f5f9',
       hairShadow: '#cbd5e1',

@@ -1,9 +1,9 @@
-import { SoundEngine } from './audio.js?v=8';
-import { Broker } from './broker.js?v=8';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=8';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=8';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=8';
-import { ParticleSystem } from './particles.js?v=8';
+import { SoundEngine } from './audio.js?v=9';
+import { Broker } from './broker.js?v=9';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=9';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=9';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=9';
+import { ParticleSystem } from './particles.js?v=9';
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
 const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';
@@ -19,11 +19,11 @@ const STORAGE_ONBOARD_KEY = 'bull_run_onboarded_v1';
 const STORAGE_ACH_KEY = 'bull_run_achievements_v1';
 
 const SHOP_UPGRADES = [
-  { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+15% dividend & alpha value', baseCost: 15000, maxLvl: 5 },
-  { id: 'magnet', icon: '🧲', name: 'QE Magnet', desc: '+1.5s magnet & wider pull', baseCost: 12000, maxLvl: 5 },
-  { id: 'bull', icon: '🐂', name: 'Bull Rush', desc: '+1.2s unstoppable surge', baseCost: 16000, maxLvl: 5 },
-  { id: 'dash', icon: '⚡', name: 'Dip Dash', desc: 'Faster Dash recharge', baseCost: 14000, maxLvl: 5 },
-  { id: 'fever', icon: '🚀', name: 'Fever Surge', desc: '+15% faster Fever charge', baseCost: 18000, maxLvl: 5 },
+  { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+15% dividend & alpha value', baseCost: 150000, maxLvl: 5 },
+  { id: 'magnet', icon: '🧲', name: 'QE Magnet', desc: '+1.5s magnet & wider pull', baseCost: 120000, maxLvl: 5 },
+  { id: 'bull', icon: '🐂', name: 'Bull Rush', desc: '+1.2s unstoppable surge', baseCost: 160000, maxLvl: 5 },
+  { id: 'dash', icon: '⚡', name: 'Dip Dash', desc: 'Faster Dash recharge', baseCost: 140000, maxLvl: 5 },
+  { id: 'fever', icon: '🚀', name: 'Fever Surge', desc: '+15% faster Fever charge', baseCost: 180000, maxLvl: 5 },
 ];
 
 const ACHIEVEMENTS = [
@@ -38,7 +38,7 @@ const ACHIEVEMENTS = [
   { id: 'fund_manager', icon: '👔', name: 'Fund Manager', desc: 'Unlock 5 Investors', tier: 'HARD', reward: 100000 },
   { id: 'millionaire', icon: '💎', name: 'Millionaire Sprint', desc: 'Hit $1,000,000 in a single run', tier: 'HARD', reward: 250000 },
   { id: 'century_master', icon: '👑', name: 'Century Master', desc: 'Clear all 10 Historical Eras', tier: 'LEGEND', reward: 500000 },
-  { id: 'oracle_omaha', icon: '🐂', name: 'Oracle of Omaha', desc: 'Unlock Warren ($10M)', tier: 'LEGEND', reward: 1000000 },
+  { id: 'oracle_omaha', icon: '🐂', name: 'Oracle of Omaha', desc: 'Unlock Warren ($20M)', tier: 'LEGEND', reward: 1000000 },
 ];
 
 const DEFAULT_TICKERS = [
@@ -329,7 +329,7 @@ class CandleRunGame {
     for (const item of SHOP_UPGRADES) {
       const lvl = this.upgrades[item.id] || 0;
       const isMax = lvl >= item.maxLvl;
-      const cost = Math.round(item.baseCost * Math.pow(2.2, lvl));
+      const cost = Math.round(item.baseCost * Math.pow(2.3, lvl));
 
       const card = document.createElement('div');
       card.className = 'shop-card';
@@ -344,7 +344,7 @@ class CandleRunGame {
       btn.type = 'button';
       btn.className = 'shop-buy-btn';
       btn.disabled = isMax || this.vault < cost;
-      btn.textContent = isMax ? 'MAXED ★' : this._formatMoney(cost);
+      btn.textContent = isMax ? 'MAXED ★' : this._formatCompactMoney(cost);
       btn.addEventListener('click', () => {
         if (isMax || this.vault < cost) return;
         this.vault -= cost;
