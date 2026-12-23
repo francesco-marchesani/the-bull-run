@@ -1,0 +1,1762 @@
+import { SoundEngine } from './audio.js?v=6';
+import { Broker } from './broker.js?v=6';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=6';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=6';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=6';
+import { ParticleSystem } from './particles.js?v=6';
+
+const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
+const STORAGE_INVESTOR_KEY = 'candle_run_investor_v1';
+const STORAGE_COMPLETED_KEY = 'candle_run_completed_levels_v1';
+const STORAGE_STARS_KEY = 'candle_run_stars_v1';
+const STORAGE_LB_ENDLESS_KEY = 'candle_run_lb_endless_v1';
+const STORAGE_LB_LEVELS_KEY = 'candle_run_lb_levels_v1';
+const STORAGE_VAULT_KEY = 'bull_run_vault_v1';
+const STORAGE_UPGRADES_KEY = 'bull_run_upgrades_v1';
+const STORAGE_UNLOCKED_KEY = 'bull_run_unlocked_v1';
+const STORAGE_DAILY_KEY = 'bull_run_daily_v1';
+const STORAGE_ONBOARD_KEY = 'bull_run_onboarded_v1';
+
+const SHOP_UPGRADES = [
+  { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+15% dividend & alpha value', baseCost: 4000, maxLvl: 5 },
+  { id: 'magnet', icon: '🧲', name: 'QE Magnet', desc: '+1.5s magnet & wider pull', baseCost: 3500, maxLvl: 5 },
+  { id: 'bull', icon: '🐂', name: 'Bull Rush', desc: '+1.2s unstoppable surge', baseCost: 4500, maxLvl: 5 },
+  { id: 'dash', icon: '⚡', name: 'Dip Dash', desc: 'Faster Dash recharge', baseCost: 4000, maxLvl: 5 },
+  { id: 'fever', icon: '🚀', name: 'Fever Surge', desc: '+15% faster Fever charge', baseCost: 5000, maxLvl: 5 },
+];
+
+const MISSION_TEMPLATES = [
+  { id: 'coins', label: (g) => `Collect ${g} Dividends`, goal: 15, reward: 2500 },
+  { id: 'smash', label: (g) => `Smash ${g} Obstacles`, goal: 2, reward: 3000 },
+  { id: 'combo', label: (g) => `Hit ${g}.0x Multiplier`, goal: 3, reward: 2500 },
+  { id: 'fever', label: () => `Trigger TO THE MOON Fever`, goal: 1, reward: 4000 },
+  { id: 'dist', label: (g) => `Sprint ${g}m in One Run`, goal: 300, reward: 3500 },
+];
+
+const DEFAULT_TICKERS = [
+  { sym: 'SPY', price: 598.42, chg: '+1.42%' },
+  { sym: 'NVDA', price: 148.90, chg: '+4.85%' },
+  { sym: 'AAPL', price: 241.15, chg: '+0.94%' },
+  { sym: 'TSLA', price: 389.20, chg: '-2.61%' },
+  { sym: 'MSFT', price: 452.70, chg: '+1.18%' },
+  { sym: 'GME', price: 34.50, chg: '+18.40%' },
+  { sym: 'BTC', price: 104250, chg: '+3.72%' },
+  { sym: 'AMZN', price: 226.80, chg: '+1.65%' },
+  { sym: 'VIX', price: 19.40, chg: '+8.12%' },
+  { sym: 'GOLD', price: 2714.0, chg: '+0.55%' },
+];
+
+class CandleRunGame {
+  constructor() {
+    this.canvas = document.getElementById('game-canvas');
+    this.ctx = this.canvas.getContext('2d');
+
+    this.sound = new SoundEngine();
+    this.broker = new Broker();
+    this.market = new MarketWorld();
+    this.particles = new ParticleSystem();
+
+    // Persistent selections & progression
+    this.selectedInvestorId = localStorage.getItem(STORAGE_INVESTOR_KEY) || 'buffett';
+    this.selectedMode = 'campaign'; // 'campaign' | 'daily' | 'endless'
+    this.selectedTab = 'campaign';  // 'campaign' | 'daily' | 'endless' | 'shop' | 'leaderboard'
+    this.selectedLevelId = 1;
+    this.completedLevels = new Set(JSON.parse(localStorage.getItem(STORAGE_COMPLETED_KEY) || '[]'));
+    this.levelStars = JSON.parse(localStorage.getItem(STORAGE_STARS_KEY) || '{}');
+    this.lbEndless = JSON.parse(localStorage.getItem(STORAGE_LB_ENDLESS_KEY) || '[]');
+    this.lbLevels = JSON.parse(localStorage.getItem(STORAGE_LB_LEVELS_KEY) || '{}');
+    this.vault = Number(localStorage.getItem(STORAGE_VAULT_KEY) || 0);
+    this.upgrades = JSON.parse(localStorage.getItem(STORAGE_UPGRADES_KEY) || '{"yield":0,"magnet":0,"bull":0,"dash":0,"fever":0}');
+    this.unlockedInvestors = new Set(JSON.parse(localStorage.getItem(STORAGE_UNLOCKED_KEY) || '["buffett","dalio","wood","burry"]'));
+    this.dailyRecord = JSON.parse(localStorage.getItem(STORAGE_DAILY_KEY) || '{}');
+    this.hasOnboarded = localStorage.getItem(STORAGE_ONBOARD_KEY) === '1';
+    this.onboardTimer = 0;
+
+    if (!this.unlockedInvestors.has(this.selectedInvestorId)) {
+      this.selectedInvestorId = 'buffett';
+    }
+    this.broker.setInvestor(getInvestorById(this.selectedInvestorId));
+
+    // DOM elements
+    this.elHud = document.getElementById('hud');
+    this.elScore = document.getElementById('hud-score');
+    this.elCombo = document.getElementById('hud-combo');
+    this.elDistance = document.getElementById('hud-distance');
+    this.elPhaseCard = document.getElementById('phase-card');
+    this.elPhase = document.getElementById('hud-phase');
+    this.elDay = document.getElementById('hud-day');
+    this.elBest = document.getElementById('hud-best');
+    this.elDashFill = document.getElementById('dash-bar-fill');
+    this.elFeverCard = document.getElementById('fever-card');
+    this.elFeverFill = document.getElementById('fever-bar-fill');
+    this.elFeverPct = document.getElementById('hud-fever-pct');
+    this.elMissionText = document.getElementById('hud-mission-text');
+    this.elVictoryStars = document.getElementById('victory-stars');
+    this.elPowerups = document.getElementById('active-powerups');
+    this.elPhaseBanner = document.getElementById('phase-banner');
+    this.elPhaseBannerTitle = document.getElementById('phase-banner-title');
+    this.elPhaseBannerSub = document.getElementById('phase-banner-sub');
+
+    this.elLevelProgressWrap = document.getElementById('level-progress-wrap');
+    this.elLevelProgressTitle = document.getElementById('level-progress-title');
+    this.elLevelProgressPct = document.getElementById('level-progress-pct');
+    this.elLevelProgressFill = document.getElementById('level-progress-fill');
+    this.elLivesCard = document.getElementById('lives-card');
+    this.elLivesHearts = document.getElementById('hud-lives');
+
+    this.elStart = document.getElementById('screen-start');
+    this.elStartBest = document.getElementById('start-high-score');
+    this.elPause = document.getElementById('screen-pause');
+    this.elGameOver = document.getElementById('screen-gameover');
+    this.elGameOverReason = document.getElementById('gameover-reason');
+    this.elNewRecord = document.getElementById('new-record-badge');
+    this.elStatScore = document.getElementById('stat-score');
+    this.elStatBest = document.getElementById('stat-best');
+    this.elStatDistance = document.getElementById('stat-distance');
+    this.elStatCoins = document.getElementById('stat-coins');
+    this.elStatSmashed = document.getElementById('stat-smashed');
+    this.elStatDays = document.getElementById('stat-days');
+
+    this.elVictory = document.getElementById('screen-victory');
+    this.elVictoryEra = document.getElementById('victory-era');
+    this.elVictoryScore = document.getElementById('victory-score');
+    this.elVictoryCoins = document.getElementById('victory-coins');
+    this.elVictorySmashed = document.getElementById('victory-smashed');
+    this.elBtnNextLevel = document.getElementById('btn-next-level');
+
+    this.elBtnMute = document.getElementById('btn-mute');
+    this.elBtnPause = document.getElementById('btn-pause');
+    this.elTouchControls = document.getElementById('touch-controls');
+
+    // Game State
+    this.state = 'menu'; // 'menu' | 'playing' | 'paused' | 'celebrating' | 'gameover' | 'victory'
+    this.width = 1280;
+    this.height = 720;
+    this.time = 0;
+    this.lastFrameTime = 0;
+
+    this.activeLevel = null; // null in Endless, level object in Campaign
+    this.maxLives = 3;
+    this.lives = 3;
+    this.fever = 0;      // 0..100
+    this.feverTimer = 0; // > 0 when TO THE MOON FEVER is active!
+    this.hurtVignette = 0;
+    this.missionIdx = 0;
+    this.missionProgress = 0;
+    this.celebrateTimer = 0;
+    this.fireworkTimer = 0;
+    this.score = 0;
+    this.bestScore = Number(localStorage.getItem(STORAGE_BEST_KEY) || 0);
+    this.distance = 0;
+    this.dividendsCollected = 0;
+    this.wallsSmashed = 0;
+    this.combo = 1;
+    this.comboTimer = 0;
+
+    this.phaseIndex = 0;
+    this.phaseTimer = 0;
+    this.phaseDuration = 24;
+    this.marketDay = 1;
+    this.bannerTimer = 0;
+
+    this.baseSpeed = 295;
+    this.currentSpeed = 295;
+    this.invulnTimer = 0;
+    this.shakeTimer = 0;
+    this.shakeMagnitude = 0;
+    this.hitstopTimer = 0;
+
+    this.activePowerups = {
+      bull: 0,
+      shield: 0,
+      magnet: 0,
+      diamond: 0,
+      coffee: 0,
+    };
+
+    this._setDefaultTicker();
+    this._buildInvestorSelector();
+    this._buildLevelSelector();
+    this._renderShop();
+    this._renderDailyCard();
+    this._renderLeaderboard();
+    this._syncVaultDisplay();
+    this._bindEvents();
+    this._resize();
+    this._updateMuteIcon();
+    this._syncBestDisplays();
+
+    // Scenic showcase behind menu
+    this.market.reset(this.width, this.height);
+    const startCandle = this.market.findCandleUnder(this.width * 0.22) || this.market.candles[1];
+    this.broker.reset(Math.round(this.width * 0.22), startCandle ? startCandle.topY : this.height * 0.64);
+
+    requestAnimationFrame((ts) => this._loop(ts));
+  }
+
+  _setDefaultTicker() {
+    const track = document.getElementById('ticker-track');
+    const html = DEFAULT_TICKERS.map((s) => {
+      const cls = s.chg.startsWith('+') ? 'ticker-up' : 'ticker-down';
+      return `<span class="ticker-item"><span class="ticker-sym">${s.sym}</span><span>$${s.price}</span><span class="${cls}">${s.chg}</span></span>`;
+    }).join('');
+    track.innerHTML = html + html;
+  }
+
+  _setHistoricalTicker(level) {
+    const track = document.getElementById('ticker-track');
+    const items = level.tickers.map((t) => {
+      const isDown = t.includes('-') || t.includes('$0.00');
+      const cls = isDown ? 'ticker-down' : 'ticker-up';
+      return `<span class="ticker-item"><span class="ticker-sym">[${level.year}]</span><span class="${cls}">${t}</span></span>`;
+    }).join('');
+    track.innerHTML = items + items + items + items;
+  }
+
+  _buildInvestorSelector() {
+    const grid = document.getElementById('investor-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    for (const inv of INVESTORS) {
+      const unlocked = !inv.cost || this.unlockedInvestors.has(inv.id);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.className = `investor-card${inv.id === this.selectedInvestorId ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
+      card.dataset.id = inv.id;
+      card.style.setProperty('--inv-accent', inv.accent);
+
+      const portrait = document.createElement('canvas');
+      portrait.width = 54;
+      portrait.height = 60;
+      portrait.className = 'investor-canvas';
+      renderInvestorPortrait(portrait, inv);
+
+      const info = document.createElement('div');
+      info.className = 'investor-info';
+      info.innerHTML = `
+        <div class="investor-name">${inv.name}</div>
+        <div class="investor-title">${inv.title}</div>
+        <div class="investor-perk">${inv.perkLabel}</div>
+        ${unlocked ? '' : `<div class="investor-unlock-tag">🔒 ${this._formatMoney(inv.cost)}</div>`}
+      `;
+
+      card.appendChild(portrait);
+      card.appendChild(info);
+
+      card.addEventListener('click', () => {
+        if (!this.unlockedInvestors.has(inv.id) && inv.cost > 0) {
+          if (this.vault >= inv.cost) {
+            this.vault -= inv.cost;
+            this.unlockedInvestors.add(inv.id);
+            localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
+            localStorage.setItem(STORAGE_UNLOCKED_KEY, JSON.stringify([...this.unlockedInvestors]));
+            this.selectedInvestorId = inv.id;
+            localStorage.setItem(STORAGE_INVESTOR_KEY, inv.id);
+            this.broker.setInvestor(inv);
+            this.sound.powerup();
+            this._syncVaultDisplay();
+            this._buildInvestorSelector();
+            this._renderShop();
+          } else {
+            this.sound.hurt();
+          }
+          return;
+        }
+        this.selectedInvestorId = inv.id;
+        localStorage.setItem(STORAGE_INVESTOR_KEY, inv.id);
+        this.broker.setInvestor(inv);
+        grid.querySelectorAll('.investor-card').forEach((c) => {
+          c.classList.toggle('selected', c.dataset.id === inv.id);
+        });
+      });
+
+      grid.appendChild(card);
+    }
+  }
+
+  _syncVaultDisplay() {
+    const el = document.getElementById('vault-pill');
+    if (el) el.textContent = `🏦 VAULT: ${this._formatMoney(this.vault)}`;
+  }
+
+  _renderDailyCard() {
+    const daily = getDailyChallengeLevel();
+    const badge = document.getElementById('daily-date-badge');
+    const status = document.getElementById('daily-status-pill');
+    const best = document.getElementById('daily-best-text');
+    if (badge) badge.textContent = `📅 GLOBAL SEED · ${daily.dateKey}`;
+    const todayRec = this.dailyRecord[daily.dateKey];
+    if (status) {
+      status.textContent = todayRec && todayRec.cleared ? '★ CLEARED TODAY' : 'READY TO TRADE';
+      status.style.color = todayRec && todayRec.cleared ? '#00e676' : '#00d4ff';
+    }
+    if (best) {
+      best.textContent = `TODAY'S BEST: ${this._formatMoney(todayRec ? todayRec.score : 0)}`;
+    }
+  }
+
+  _renderShop() {
+    const grid = document.getElementById('shop-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    for (const item of SHOP_UPGRADES) {
+      const lvl = this.upgrades[item.id] || 0;
+      const isMax = lvl >= item.maxLvl;
+      const cost = Math.round(item.baseCost * Math.pow(1.65, lvl));
+
+      const card = document.createElement('div');
+      card.className = 'shop-card';
+      card.innerHTML = `
+        <div class="shop-icon">${item.icon}</div>
+        <div class="shop-name">${item.name}</div>
+        <div class="shop-lvl">LV. ${lvl} / ${item.maxLvl}</div>
+        <div class="shop-desc">${item.desc}</div>
+      `;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'shop-buy-btn';
+      btn.disabled = isMax || this.vault < cost;
+      btn.textContent = isMax ? 'MAXED ★' : this._formatMoney(cost);
+      btn.addEventListener('click', () => {
+        if (isMax || this.vault < cost) return;
+        this.vault -= cost;
+        this.upgrades[item.id] = lvl + 1;
+        localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
+        localStorage.setItem(STORAGE_UPGRADES_KEY, JSON.stringify(this.upgrades));
+        this.sound.powerup();
+        this._syncVaultDisplay();
+        this._renderShop();
+        this._buildInvestorSelector();
+      });
+
+      card.appendChild(btn);
+      grid.appendChild(card);
+    }
+  }
+
+  _buildLevelSelector() {
+    const grid = document.getElementById('level-grid');
+    if (!grid) return;
+    grid.innerHTML = '';
+
+    for (const lvl of HISTORICAL_LEVELS) {
+      const cleared = this.completedLevels.has(lvl.id);
+      const stars = this.levelStars[lvl.id] || (cleared ? 1 : 0);
+      const starStr = stars > 0 ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : lvl.difficulty;
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `level-card${lvl.id === this.selectedLevelId ? ' selected' : ''}${cleared ? ' cleared' : ''}`;
+      btn.dataset.id = String(lvl.id);
+      btn.innerHTML = `
+        <div class="level-top">
+          <span class="level-year" style="color:${lvl.accent}">${lvl.year}</span>
+          <span class="level-badge">${starStr}</span>
+        </div>
+        <div class="level-name">${lvl.id}. ${lvl.name}</div>
+        <div class="level-dist">${lvl.distanceGoal}m</div>
+      `;
+      btn.addEventListener('click', () => {
+        this.selectedLevelId = lvl.id;
+        this.selectedMode = 'campaign';
+        this.selectedTab = 'campaign';
+        this._syncModeUI();
+        grid.querySelectorAll('.level-card').forEach((c) => {
+          c.classList.toggle('selected', Number(c.dataset.id) === lvl.id);
+        });
+      });
+      grid.appendChild(btn);
+    }
+  }
+
+  _recordEndlessScore(score, distance, investorId) {
+    if (score <= 0) return;
+    this.lbEndless.push({
+      score: Math.floor(score),
+      distance: Math.floor(distance),
+      investorId,
+    });
+    this.lbEndless.sort((a, b) => b.score - a.score);
+    this.lbEndless = this.lbEndless.slice(0, 8);
+    localStorage.setItem(STORAGE_LB_ENDLESS_KEY, JSON.stringify(this.lbEndless));
+  }
+
+  _recordLevelScore(levelId, score, investorId) {
+    const prev = this.lbLevels[levelId];
+    const cleanScore = Math.floor(score);
+    if (!prev || cleanScore > prev.score) {
+      this.lbLevels[levelId] = {
+        score: cleanScore,
+        investorId,
+      };
+      localStorage.setItem(STORAGE_LB_LEVELS_KEY, JSON.stringify(this.lbLevels));
+    }
+  }
+
+  _renderLeaderboard() {
+    const endlessEl = document.getElementById('lb-endless-list');
+    const levelsEl = document.getElementById('lb-levels-list');
+    if (!endlessEl || !levelsEl) return;
+
+    // 1. Endless Mode Top Scores (with pixel-art investor face!)
+    endlessEl.innerHTML = '';
+    if (this.lbEndless.length === 0) {
+      endlessEl.innerHTML = '<div class="lb-empty">No Endless runs yet — play Endless Mode to claim #1!</div>';
+    } else {
+      this.lbEndless.forEach((entry, idx) => {
+        const inv = getInvestorById(entry.investorId);
+        const row = document.createElement('div');
+        row.className = 'lb-row';
+
+        const rank = document.createElement('span');
+        rank.className = 'lb-rank';
+        rank.textContent = `#${idx + 1}`;
+
+        const face = document.createElement('canvas');
+        face.width = 24;
+        face.height = 24;
+        face.className = 'lb-face';
+        renderInvestorFaceIcon(face, inv, true);
+
+        const meta = document.createElement('div');
+        meta.className = 'lb-meta';
+        meta.innerHTML = `<span class="lb-name">${inv.name}</span><span class="lb-sub">${entry.distance}m</span>`;
+
+        const sc = document.createElement('span');
+        sc.className = 'lb-score';
+        sc.textContent = this._formatMoney(entry.score);
+
+        row.append(rank, face, meta, sc);
+        endlessEl.appendChild(row);
+      });
+    }
+
+    // 2. Historical Eras Best Scores (with pixel-art investor face!)
+    levelsEl.innerHTML = '';
+    for (const lvl of HISTORICAL_LEVELS) {
+      const rec = this.lbLevels[lvl.id];
+      const row = document.createElement('div');
+      row.className = 'lb-row';
+
+      const yearSpan = document.createElement('span');
+      yearSpan.className = 'lb-rank';
+      yearSpan.style.width = '36px';
+      yearSpan.style.color = lvl.accent;
+      yearSpan.textContent = lvl.year;
+      row.appendChild(yearSpan);
+
+      if (rec) {
+        const inv = getInvestorById(rec.investorId);
+        const face = document.createElement('canvas');
+        face.width = 24;
+        face.height = 24;
+        face.className = 'lb-face';
+        renderInvestorFaceIcon(face, inv, true);
+        row.appendChild(face);
+
+        const meta = document.createElement('div');
+        meta.className = 'lb-meta';
+        meta.innerHTML = `<span class="lb-name">${lvl.name}</span><span class="lb-sub">· ${inv.name}</span>`;
+        row.appendChild(meta);
+
+        const sc = document.createElement('span');
+        sc.className = 'lb-score';
+        sc.textContent = this._formatMoney(rec.score);
+        row.appendChild(sc);
+      } else {
+        const meta = document.createElement('div');
+        meta.className = 'lb-meta';
+        meta.innerHTML = `<span class="lb-name" style="opacity:0.55">${lvl.name}</span>`;
+        row.appendChild(meta);
+
+        const sc = document.createElement('span');
+        sc.className = 'lb-sub';
+        sc.textContent = '—';
+        row.appendChild(sc);
+      }
+
+      levelsEl.appendChild(row);
+    }
+  }
+
+  _syncModeUI() {
+    const tabs = ['campaign', 'daily', 'endless', 'shop', 'leaderboard'];
+    for (const t of tabs) {
+      const tabEl = document.getElementById(`tab-${t}`);
+      const panelEl = document.getElementById(`panel-${t}`);
+      if (tabEl) tabEl.classList.toggle('active', this.selectedTab === t);
+      if (panelEl) panelEl.classList.toggle('hidden', this.selectedTab !== t);
+    }
+
+    const btnStart = document.getElementById('btn-start');
+    if (this.selectedMode === 'campaign') {
+      const lvl = HISTORICAL_LEVELS.find((l) => l.id === this.selectedLevelId) || HISTORICAL_LEVELS[0];
+      btnStart.textContent = `PLAY ${lvl.year}: ${lvl.name.toUpperCase()} ▶`;
+    } else if (this.selectedMode === 'daily') {
+      btnStart.textContent = "PLAY TODAY'S DAILY CHALLENGE ▶";
+    } else {
+      btnStart.textContent = 'START ENDLESS MODE ▶';
+    }
+  }
+
+  _bindEvents() {
+    window.addEventListener('resize', () => this._resize());
+
+    document.getElementById('tab-campaign').addEventListener('click', () => {
+      this.selectedMode = 'campaign';
+      this.selectedTab = 'campaign';
+      this._syncModeUI();
+    });
+    document.getElementById('tab-daily').addEventListener('click', () => {
+      this.selectedMode = 'daily';
+      this.selectedTab = 'daily';
+      this._renderDailyCard();
+      this._syncModeUI();
+    });
+    document.getElementById('tab-endless').addEventListener('click', () => {
+      this.selectedMode = 'endless';
+      this.selectedTab = 'endless';
+      this._syncModeUI();
+    });
+    document.getElementById('tab-shop').addEventListener('click', () => {
+      this.selectedTab = 'shop';
+      this._renderShop();
+      this._syncModeUI();
+    });
+    document.getElementById('tab-leaderboard').addEventListener('click', () => {
+      this.selectedTab = 'leaderboard';
+      this._renderLeaderboard();
+      this._syncModeUI();
+    });
+
+    document.getElementById('btn-share-victory').addEventListener('click', (e) => this._sharePnLCard(e.currentTarget));
+    document.getElementById('btn-share-gameover').addEventListener('click', (e) => this._sharePnLCard(e.currentTarget));
+
+    document.getElementById('btn-start').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-resume').addEventListener('click', () => this.togglePause());
+    document.getElementById('btn-restart-pause').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-menu-pause').addEventListener('click', () => this.returnToMenu());
+    document.getElementById('btn-retry').addEventListener('click', () => this.startGame());
+    document.getElementById('btn-menu-gameover').addEventListener('click', () => this.returnToMenu());
+    document.getElementById('btn-menu-victory').addEventListener('click', () => this.returnToMenu());
+    document.getElementById('btn-replay-victory').addEventListener('click', () => this.startGame());
+
+    this.elBtnNextLevel.addEventListener('click', () => {
+      if (this.selectedLevelId < HISTORICAL_LEVELS.length) {
+        this.selectedLevelId++;
+        this._buildLevelSelector();
+        this._syncModeUI();
+        this.startGame();
+      } else {
+        this.returnToMenu();
+      }
+    });
+
+    this.elBtnMute.addEventListener('click', () => {
+      this.sound.toggleMute();
+      this._updateMuteIcon();
+    });
+
+    this.elBtnPause.addEventListener('click', () => {
+      if (this.state === 'playing' || this.state === 'paused') {
+        this.togglePause();
+      }
+    });
+
+    // Keyboard Controls
+    window.addEventListener('keydown', (e) => {
+      if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowRight'].includes(e.code)) {
+        e.preventDefault();
+      }
+
+      if (e.code === 'KeyM') {
+        this.sound.toggleMute();
+        this._updateMuteIcon();
+        return;
+      }
+
+      if (e.code === 'KeyP' || e.code === 'Escape') {
+        if (this.state === 'playing' || this.state === 'paused') {
+          this.togglePause();
+        }
+        return;
+      }
+
+      if (this.state === 'gameover' && (e.code === 'Space' || e.code === 'Enter')) {
+        this.startGame();
+        return;
+      }
+
+      if (this.state !== 'playing') return;
+
+      if ((e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') && !e.repeat) {
+        this.broker.requestJump(this.sound, this.particles);
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        this.broker.startSlide(this.sound, this.particles);
+      } else if (
+        (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyD' || e.code === 'ArrowRight' || e.code === 'KeyE') &&
+        !e.repeat
+      ) {
+        this.broker.triggerDash(this.sound, this.particles, this.activePowerups.diamond > 0);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') {
+        this.broker.releaseJump();
+      } else if (e.code === 'ArrowDown' || e.code === 'KeyS') {
+        this.broker.endSlide();
+      }
+    });
+
+    // Touch controls
+    const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+    if (isTouch) {
+      this.elTouchControls.classList.remove('hidden');
+    }
+
+    const bindTouch = (id, onDown, onUp = null) => {
+      const btn = document.getElementById(id);
+      if (!btn) return;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        if (this.state === 'playing') onDown();
+      });
+      if (onUp) {
+        btn.addEventListener('pointerup', (e) => {
+          e.preventDefault();
+          onUp();
+        });
+        btn.addEventListener('pointercancel', () => onUp());
+      }
+    };
+
+    bindTouch(
+      'touch-jump',
+      () => this.broker.requestJump(this.sound, this.particles),
+      () => this.broker.releaseJump()
+    );
+    bindTouch(
+      'touch-slide',
+      () => this.broker.startSlide(this.sound, this.particles),
+      () => this.broker.endSlide()
+    );
+    bindTouch('touch-dash', () =>
+      this.broker.triggerDash(this.sound, this.particles, this.activePowerups.diamond > 0)
+    );
+
+    // Mobile-First Full-Canvas Swipe Gestures (Swipe Up/Tap = Jump, Swipe Down = Slide, Swipe Right = Dash)
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let swipeHandled = false;
+    this.canvas.addEventListener('touchstart', (e) => {
+      if (this.state !== 'playing' || !e.touches.length) return;
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+      swipeHandled = false;
+    }, { passive: true });
+
+    this.canvas.addEventListener('touchmove', (e) => {
+      if (this.state !== 'playing' || swipeHandled || !e.touches.length) return;
+      const dx = e.touches[0].clientX - touchStartX;
+      const dy = e.touches[0].clientY - touchStartY;
+      if (Math.abs(dx) > 34 && dx > Math.abs(dy)) {
+        swipeHandled = true;
+        this.broker.triggerDash(this.sound, this.particles, this.activePowerups.diamond > 0);
+      } else if (dy > 34 && dy > Math.abs(dx)) {
+        swipeHandled = true;
+        this.broker.startSlide(this.sound, this.particles);
+      } else if (dy < -30 && -dy > Math.abs(dx)) {
+        swipeHandled = true;
+        this.broker.requestJump(this.sound, this.particles);
+      }
+    }, { passive: true });
+
+    this.canvas.addEventListener('touchend', () => {
+      if (this.state !== 'playing') return;
+      if (!swipeHandled) {
+        this.broker.requestJump(this.sound, this.particles);
+      }
+      this.broker.endSlide();
+    }, { passive: true });
+
+    this._syncModeUI();
+  }
+
+  _resize() {
+    const rect = this.canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    this.width = Math.max(320, Math.floor(rect.width));
+    this.height = Math.max(360, Math.floor(rect.height));
+    this.canvas.width = Math.floor(this.width * dpr);
+    this.canvas.height = Math.floor(this.height * dpr);
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.broker.baseX = Math.round(Math.min(260, Math.max(110, this.width * 0.22)));
+  }
+
+  _updateMuteIcon() {
+    this.elBtnMute.textContent = this.sound.muted ? '🔇' : '🔊';
+  }
+
+  _syncBestDisplays() {
+    const formatted = this._formatMoney(this.bestScore);
+    this.elBest.textContent = formatted;
+    this.elStartBest.textContent = `ENDLESS ALL-TIME HIGH: ${formatted}`;
+  }
+
+  _formatMoney(val) {
+    return '$' + Math.floor(val).toLocaleString('en-US');
+  }
+
+  returnToMenu() {
+    this.state = 'menu';
+    this.sound.stopMusic();
+    this._setDefaultTicker();
+    this._buildInvestorSelector();
+    this._buildLevelSelector();
+    this._renderShop();
+    this._renderDailyCard();
+    this._renderLeaderboard();
+    this._syncVaultDisplay();
+    this._syncModeUI();
+    this.elHud.classList.add('hidden');
+    this.elPause.classList.add('hidden');
+    this.elGameOver.classList.add('hidden');
+    this.elVictory.classList.add('hidden');
+    this.elStart.classList.remove('hidden');
+  }
+
+  startGame() {
+    this.sound.init();
+    this.state = 'playing';
+
+    const investor = getInvestorById(this.selectedInvestorId);
+    this.broker.setInvestor(investor);
+
+    this.activeLevel =
+      this.selectedMode === 'campaign'
+        ? HISTORICAL_LEVELS.find((l) => l.id === this.selectedLevelId) || HISTORICAL_LEVELS[0]
+        : this.selectedMode === 'daily'
+        ? getDailyChallengeLevel()
+        : null;
+
+    this.score = 0;
+    this.lives = this.maxLives;
+    this.fever = 0;
+    this.feverTimer = 0;
+    this.hurtVignette = 0;
+    this.missionIdx = 0;
+    this.missionProgress = 0;
+    this.celebrateTimer = 0;
+    this.fireworkTimer = 0;
+    this.distance = 0;
+    this.dividendsCollected = 0;
+    this.wallsSmashed = 0;
+    // Jordan ("The Wolf") starts with 2.0x Combo!
+    this.combo = investor.id === 'wolf' ? 2.0 : 1;
+    this.comboTimer = investor.id === 'wolf' ? 6.0 : 0;
+
+    // Zero-text interactive onboarding prompts on first run
+    this.onboardTimer = !this.hasOnboarded ? 9.5 : 0;
+    if (!this.hasOnboarded) {
+      this.hasOnboarded = true;
+      localStorage.setItem(STORAGE_ONBOARD_KEY, '1');
+    }
+
+    this.phaseIndex = 0;
+    this.phaseTimer = 0;
+    this.marketDay = 1;
+    // Easier Endless base speed (295) vs level-tailored speed
+    this.baseSpeed = this.activeLevel ? this.activeLevel.baseSpeed : 295;
+    this.currentSpeed = this.baseSpeed;
+    this.invulnTimer = 0;
+    this.shakeTimer = 0;
+    this.hitstopTimer = 0;
+
+    // Passive starting power-ups: Ray Dalio = Stop-Loss Shield, Jerome Powell = QE Magnet!
+    const magnetDur = 8.5 + (this.upgrades.magnet || 0) * 1.5;
+    this.activePowerups = {
+      bull: 0,
+      shield: investor.id === 'dalio' ? 999 : 0,
+      magnet: investor.id === 'powell' ? magnetDur : 0,
+      diamond: 0,
+      coffee: 0,
+    };
+
+    this.particles.clear();
+    const startX = Math.round(Math.min(260, Math.max(110, this.width * 0.22)));
+    this.market.reset(this.width, this.height, this.activeLevel, startX);
+
+    const firstCandle = this.market.findCandleUnder(startX) || this.market.candles[0];
+    this.broker.reset(startX, firstCandle ? firstCandle.topY : this.height * 0.64);
+
+    this.elStart.classList.add('hidden');
+    this.elPause.classList.add('hidden');
+    this.elGameOver.classList.add('hidden');
+    this.elVictory.classList.add('hidden');
+    this.elHud.classList.remove('hidden');
+
+    if (this.activeLevel) {
+      this.elLevelProgressWrap.classList.remove('hidden');
+      this.elLevelProgressTitle.textContent = `${this.activeLevel.year} · ${this.activeLevel.name.toUpperCase()}`;
+      this._setHistoricalTicker(this.activeLevel);
+      this._announceCustomBanner(
+        `${this.activeLevel.year} — ${this.activeLevel.name.toUpperCase()}`,
+        this.activeLevel.subtitle,
+        this.activeLevel.accent
+      );
+      const isBearishEra = ['crash_steps', 'sudden_crash', 'bear_grind'].includes(this.activeLevel.trendPattern);
+      this.sound.startMusic(isBearishEra ? 'crash' : 'bull');
+    } else {
+      this.elLevelProgressWrap.classList.add('hidden');
+      this._setDefaultTicker();
+      this._announcePhase(MARKET_PHASES[0], false);
+      this.sound.startMusic('bull');
+    }
+
+    this._updateLivesHud();
+    this._updateHud();
+  }
+
+  _updateLivesHud() {
+    if (!this.elLivesHearts) return;
+    const inv = this.broker.investor;
+    this.elLivesHearts.innerHTML = '';
+    for (let i = 0; i < this.maxLives; i++) {
+      const alive = i < this.lives;
+      const slot = document.createElement('div');
+      slot.className = `life-face-slot${alive ? '' : ' lost'}`;
+      slot.style.setProperty('--life-accent', inv.accent);
+
+      const faceCanvas = document.createElement('canvas');
+      faceCanvas.width = 26;
+      faceCanvas.height = 26;
+      faceCanvas.className = 'life-face-canvas';
+      renderInvestorFaceIcon(faceCanvas, inv, alive);
+
+      slot.appendChild(faceCanvas);
+      this.elLivesHearts.appendChild(slot);
+    }
+    if (this.elLivesCard) {
+      this.elLivesCard.classList.toggle('low-lives', this.lives === 1);
+    }
+  }
+
+  togglePause() {
+    if (this.state === 'playing') {
+      this.state = 'paused';
+      this.elPause.classList.remove('hidden');
+      this.sound.stopMusic();
+    } else if (this.state === 'paused') {
+      this.state = 'playing';
+      this.elPause.classList.add('hidden');
+      this.lastFrameTime = performance.now();
+      this.sound.startMusic(MARKET_PHASES[this.phaseIndex].id);
+    }
+  }
+
+  _announceCustomBanner(title, sub, color) {
+    this.elPhaseBannerTitle.textContent = title;
+    this.elPhaseBannerTitle.style.color = color;
+    this.elPhaseBanner.style.borderColor = color;
+    this.elPhaseBannerSub.textContent = sub;
+    this.elPhaseBanner.classList.remove('hidden');
+    this.bannerTimer = 3.4;
+
+    this.elPhase.textContent = this.activeLevel ? `${this.activeLevel.year} ERA` : title;
+    this.elPhase.style.color = color;
+  }
+
+  _announcePhase(phase, playSound = true) {
+    this._announceCustomBanner(phase.name, phase.subtitle, phase.color);
+    this.elPhaseCard.className = `hud-card phase-card ${phase.id}`;
+    this.sound.setPhase(phase.id);
+    if (playSound) {
+      this.sound.phaseChange(phase.isDanger);
+    }
+  }
+
+  _triggerShake(magnitude = 8, duration = 0.22) {
+    this.shakeMagnitude = Math.max(this.shakeMagnitude, magnitude);
+    this.shakeTimer = Math.max(this.shakeTimer, duration);
+  }
+
+  _vibrate(pattern) {
+    if (typeof navigator !== 'undefined' && navigator.vibrate) {
+      try { navigator.vibrate(pattern); } catch (_) {}
+    }
+  }
+
+  _getTotalMultiplier() {
+    const phase = MARKET_PHASES[this.phaseIndex];
+    const phaseMult = this.activeLevel ? 1.25 : phase.scoreMult;
+    const diamondMult = this.activePowerups.diamond > 0 ? 2 : 1;
+    const bullMult = this.activePowerups.bull > 0 ? 2 : 1;
+    const feverMult = this.feverTimer > 0 ? 2 : 1;
+    const wolfMult = this.broker.investor.id === 'wolf' ? 1.25 : 1.0;
+    const burryBonus =
+      this.broker.investor.id === 'burry' && (phase.isDanger || (this.activeLevel && this.activeLevel.trendPattern.includes('crash')))
+        ? 1.2
+        : 1.0;
+    return this.combo * phaseMult * diamondMult * bullMult * feverMult * wolfMult * burryBonus;
+  }
+
+  _addFever(amount) {
+    if (this.feverTimer > 0) return;
+    const feverUpgradeMult = 1 + (this.upgrades.fever || 0) * 0.15;
+    const powellMult = this.broker.investor.id === 'powell' ? 1.25 : 1.0;
+    this.fever = Math.min(100, this.fever + amount * feverUpgradeMult * powellMult);
+    if (this.fever >= 100) {
+      this.fever = 100;
+      this.feverTimer = 5.5;
+      this.sound.feverStart();
+      this._vibrate([25, 30, 40]);
+      this._triggerShake(9, 0.25);
+      this.particles.shockwave(this.broker.x, this.broker.y - 28, '#ffd54f', 75);
+      this.particles.dollarBurst(this.broker.x, this.broker.y - 36, 14, '#ffd54f');
+      this.particles.addFloatingText(this.width * 0.5, this.height * 0.28, '🚀 TO THE MOON FEVER! 2x', '#ffd54f', 1.4);
+      this._advanceMission('fever', 1);
+    }
+  }
+
+  _advanceMission(type, amount = 1, absoluteVal = null) {
+    const m = MISSION_TEMPLATES[this.missionIdx % MISSION_TEMPLATES.length];
+    if (m.id !== type) return;
+    this.missionProgress = absoluteVal !== null ? Math.max(this.missionProgress, absoluteVal) : this.missionProgress + amount;
+    if (this.missionProgress >= m.goal) {
+      this.score += m.reward;
+      this.sound.alphaGem();
+      this.particles.dollarBurst(this.broker.x, this.broker.y - 45, 10, '#ffd54f');
+      this.particles.addFloatingText(
+        this.width * 0.5,
+        this.height * 0.35,
+        `🎯 MISSION CLEAR! +$${m.reward.toLocaleString()}`,
+        '#ffe082',
+        1.25
+      );
+      this.missionIdx++;
+      this.missionProgress = 0;
+    }
+  }
+
+  _loop(ts) {
+    const rawDt = this.lastFrameTime ? (ts - this.lastFrameTime) / 1000 : 0.016;
+    this.lastFrameTime = ts;
+    const dt = Math.min(rawDt, 0.05);
+
+    if (this.state === 'menu') {
+      this.time += dt;
+      this.market.update(dt, 125, this.width, this.height, MARKET_PHASES[0], 1, false, this.time);
+      const under = this.market.findCandleUnder(this.broker.baseX);
+      if (under) {
+        this.broker.y += (under.topY - this.broker.y) * Math.min(1, dt * 8);
+      }
+      this.broker.grounded = true;
+      this.broker.runCycle += dt * 6;
+      this._render();
+    } else if (this.state === 'playing') {
+      this._update(dt);
+      this._render();
+    } else if (this.state === 'celebrating') {
+      this._updateCelebration(dt);
+      this._render();
+    } else {
+      this._render();
+    }
+
+    requestAnimationFrame((nextTs) => this._loop(nextTs));
+  }
+
+  _update(dt) {
+    this.time += dt;
+
+    if (this.hitstopTimer > 0) {
+      this.hitstopTimer -= dt;
+      return;
+    }
+
+    if (this.shakeTimer > 0) {
+      this.shakeTimer -= dt;
+      if (this.shakeTimer <= 0) this.shakeMagnitude = 0;
+    }
+
+    if (this.invulnTimer > 0) {
+      this.invulnTimer -= dt;
+    }
+
+    if (this.hurtVignette > 0) {
+      this.hurtVignette = Math.max(0, this.hurtVignette - dt * 2.2);
+    }
+
+    if (this.onboardTimer > 0) {
+      this.onboardTimer = Math.max(0, this.onboardTimer - dt);
+    }
+
+    // Apply Shop Dash Cooldown upgrade
+    if (this.broker.dashCooldown > 0 && (this.upgrades.dash || 0) > 0) {
+      this.broker.dashCooldown = Math.max(0, this.broker.dashCooldown - dt * this.upgrades.dash * 0.14);
+    }
+
+    if (this.feverTimer > 0) {
+      this.feverTimer = Math.max(0, this.feverTimer - dt);
+      this.fever = (this.feverTimer / 5.5) * 100;
+      if (Math.random() < 0.35) {
+        this.particles.dollarBurst(this.broker.x - 10, this.broker.y - 30, 1, '#ffd54f');
+      }
+    }
+
+    if (this.bannerTimer > 0) {
+      this.bannerTimer -= dt;
+      if (this.bannerTimer <= 0) {
+        this.elPhaseBanner.classList.add('hidden');
+      }
+    }
+
+    // Combo decay
+    if (this.comboTimer > 0) {
+      this.comboTimer -= dt;
+      if (this.comboTimer <= 0) {
+        this.combo = Math.max(1, +(this.combo - 0.5).toFixed(1));
+        this.comboTimer = this.combo > 1 ? 2.8 : 0;
+      }
+    }
+
+    // Update Power-Up timers
+    for (const key of ['bull', 'magnet', 'diamond', 'coffee']) {
+      if (this.activePowerups[key] > 0) {
+        this.activePowerups[key] = Math.max(0, this.activePowerups[key] - dt);
+      }
+    }
+
+    // Endless Mode Market Regime Cycling
+    if (!this.activeLevel) {
+      this.phaseTimer += dt;
+      if (this.phaseTimer >= this.phaseDuration) {
+        this.phaseTimer = 0;
+        this.phaseIndex = (this.phaseIndex + 1) % MARKET_PHASES.length;
+        if (this.phaseIndex === 0) {
+          this.marketDay++;
+          this.particles.addFloatingText(
+            this.width * 0.5,
+            this.height * 0.3,
+            `TRADING DAY ${this.marketDay}!`,
+            '#ffb300',
+            1.35
+          );
+        }
+        this._announcePhase(MARKET_PHASES[this.phaseIndex], true);
+      }
+    }
+
+    const phase = MARKET_PHASES[this.phaseIndex];
+    const progress = this.activeLevel
+      ? Math.min(1, this.market.scrollOffset / Math.max(1, this.market.totalLevelPixels))
+      : 0;
+
+    // Gentle speed curve in Endless Mode; tailored speed in Historical Levels
+    let targetSpeed;
+    if (this.activeLevel) {
+      targetSpeed = this.activeLevel.baseSpeed + progress * 65;
+    } else {
+      const distRamp = Math.min(155, this.distance * 0.048);
+      const dayBonus = (this.marketDay - 1) * 20;
+      targetSpeed = (this.baseSpeed + distRamp + dayBonus) * phase.speedMult;
+    }
+
+    if (this.activePowerups.bull > 0 || this.feverTimer > 0) targetSpeed *= 1.18;
+    if (this.broker.isDashing()) targetSpeed *= 1.45;
+    if (this.activePowerups.coffee > 0) targetSpeed *= 0.72;
+
+    this.currentSpeed += (targetSpeed - this.currentSpeed) * Math.min(1, dt * 6);
+
+    // Distance & score
+    const stepMeters = (this.currentSpeed * dt) / 28;
+    this.distance += stepMeters;
+    this.score += stepMeters * 18 * this._getTotalMultiplier();
+    this._advanceMission('dist', 0, Math.floor(this.distance));
+    this._advanceMission('combo', 0, Math.floor(this._getTotalMultiplier()));
+
+    // Check if the player reached the Grand Wall Street Castle Flagpole!
+    if (this.activeLevel) {
+      const fp = this.market.finishPalace;
+      if (fp && this.broker.x >= fp.flagX - 8) {
+        this._startCelebration();
+        return;
+      }
+    }
+
+    // Update Market & Broker
+    const bullActive = this.activePowerups.bull > 0;
+    this.market.update(
+      dt,
+      this.currentSpeed,
+      this.width,
+      this.height,
+      phase,
+      this.marketDay,
+      bullActive,
+      this.time,
+      this.activeLevel,
+      progress
+    );
+
+    const prevY = this.broker.update(dt, this.currentSpeed, this.sound, this.particles, this.activePowerups);
+    this._resolveCandleLanding(prevY);
+    this._resolveCollectibles(dt);
+    this._resolvePowerups();
+    this._resolveObstacles();
+    this._checkLiquidationFloor();
+
+    this.particles.update(dt, this.currentSpeed);
+    this._updateHud();
+  }
+
+  /**
+   * Rock-solid candlestick landing & auto-step-up so the player NEVER falls off or clips through a valid candle!
+   */
+  _resolveCandleLanding(prevY) {
+    const overlapping = this.market.findCandlesUnderRange(this.broker.x - 14, this.broker.x + 14);
+
+    let bestSurfaceY = null;
+    let landedCandle = null;
+
+    for (const c of overlapping) {
+      // Case 1: Falling or running onto candle top (generous 28px sweep tolerance)
+      const landingOnTop = this.broker.vy >= 0 && prevY <= c.topY + 28 && this.broker.y >= c.topY - 5;
+
+      // Case 2: Grounded (or coyote time) stepping smoothly up onto an adjacent higher green candle (up to 44px step!)
+      const autoStepUp =
+        (this.broker.grounded || this.broker.coyoteTimer > 0) &&
+        this.broker.vy >= -40 &&
+        this.broker.y >= c.topY &&
+        this.broker.y - c.topY <= 44;
+
+      if (landingOnTop || autoStepUp) {
+        if (bestSurfaceY === null || c.topY < bestSurfaceY) {
+          bestSurfaceY = c.topY;
+          landedCandle = c;
+        }
+      }
+    }
+
+    if (landedCandle !== null) {
+      const wasAirborne = !this.broker.grounded && this.broker.vy > 120;
+      this.broker.y = bestSurfaceY;
+      this.broker.vy = 0;
+      this.broker.grounded = true;
+      this.broker.jumpsUsed = 0;
+      this.broker.coyoteTimer = 0.14;
+
+      if (wasAirborne) {
+        this.broker.squashX = 1.22;
+        this.broker.squashY = 0.8;
+        this.particles.burst(this.broker.x, this.broker.y, landedCandle.bullish ? '#00e676' : '#ff3d5a', 6, 95, 3);
+      }
+      return;
+    }
+
+    // Left the candle edge -> activate generous coyote time
+    if (this.broker.grounded) {
+      this.broker.grounded = false;
+      this.broker.coyoteTimer = 0.14;
+    }
+  }
+
+  _resolveCollectibles(dt) {
+    const magnetOn = this.activePowerups.magnet > 0;
+    const magnetRadius = 270 + (this.upgrades.magnet || 0) * 35;
+    const bx = this.broker.x;
+    const by = this.broker.y - (this.broker.sliding ? 15 : 30);
+    const buffettBonus = this.broker.investor.id === 'buffett' ? 1.2 : 1.0;
+    const yieldMult = 1 + (this.upgrades.yield || 0) * 0.15;
+
+    for (let i = this.market.collectibles.length - 1; i >= 0; i--) {
+      const c = this.market.collectibles[i];
+      const dx = bx - c.x;
+      const dy = by - c.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (magnetOn && dist < magnetRadius) {
+        const pull = 840 * dt;
+        c.x += (dx / Math.max(1, dist)) * pull;
+        c.y += (dy / Math.max(1, dist)) * pull;
+      }
+
+      if (dist < (this.broker.sliding ? 32 : 36)) {
+        this.market.collectibles.splice(i, 1);
+        this.dividendsCollected++;
+        this.combo = Math.min(5, +(this.combo + 0.25).toFixed(2));
+        this.comboTimer = 4.0;
+        this._vibrate(8);
+
+        if (c.type === 'alpha') {
+          const payout = Math.round(500 * this._getTotalMultiplier() * buffettBonus * yieldMult);
+          this.score += payout;
+          this._addFever(18);
+          this._advanceMission('coins', 3);
+          this.sound.alphaGem();
+          this.particles.burst(c.x, c.y, '#00d4ff', 14, 210, 4);
+          this.particles.addFloatingText(c.x, c.y - 12, `+$${payout} α`, '#00d4ff', 1.15);
+        } else {
+          const payout = Math.round(100 * this._getTotalMultiplier() * buffettBonus * yieldMult);
+          this.score += payout;
+          this._addFever(6);
+          this._advanceMission('coins', 1);
+          this.sound.coin(Math.round(this.combo * 2));
+          this.particles.dollarBurst(c.x, c.y, 4, '#ffc107');
+          this.particles.addFloatingText(c.x, c.y - 10, `+$${payout}`, '#ffd54f', 0.85);
+        }
+      }
+    }
+  }
+
+  _resolvePowerups() {
+    const bx = this.broker.x;
+    const by = this.broker.y - (this.broker.sliding ? 15 : 30);
+    const isCathie = this.broker.investor.id === 'wood';
+
+    for (let i = this.market.powerups.length - 1; i >= 0; i--) {
+      const p = this.market.powerups[i];
+      const dist = Math.hypot(bx - p.x, by - p.y);
+      if (dist < 42) {
+        this.market.powerups.splice(i, 1);
+        let dur = p.duration;
+        if (p.id === 'bull') dur = (dur + (this.upgrades.bull || 0) * 1.2) * (isCathie ? 1.25 : 1.0);
+        if (p.id === 'magnet') dur += (this.upgrades.magnet || 0) * 1.5;
+        this.activePowerups[p.id] = dur;
+        this.sound.powerup();
+        this._vibrate([15, 20, 15]);
+        this.particles.burst(p.x, p.y, p.color, 20, 260, 4.5);
+        this.particles.addFloatingText(p.x, p.y - 18, `${p.icon} ${p.label}!`, p.color, 1.2);
+      }
+    }
+  }
+
+  _resolveObstacles() {
+    const hb = this.broker.getHitbox();
+    const smashing = this.broker.isDashing() || this.activePowerups.bull > 0 || this.feverTimer > 0;
+    const burrySmashMult = this.broker.investor.id === 'burry' ? 1.35 : 1.0;
+
+    for (let i = this.market.obstacles.length - 1; i >= 0; i--) {
+      const o = this.market.obstacles[i];
+      const overlap =
+        hb.x < o.x + o.w - 4 &&
+        hb.x + hb.w > o.x + 4 &&
+        hb.y < o.y + o.h - 4 &&
+        hb.y + hb.h > o.y + 4;
+
+      // Close-Call / Near-Miss reward when cleanly dodging an obstacle!
+      if (!overlap && !o.nearMissed && o.x + o.w < hb.x && o.x + o.w > hb.x - 28) {
+        const vertClose = Math.abs((hb.y + hb.h * 0.5) - (o.y + o.h * 0.5)) < 85;
+        if (vertClose) {
+          o.nearMissed = true;
+          const bonus = Math.round(250 * this._getTotalMultiplier());
+          this.score += bonus;
+          this._addFever(12);
+          this.sound.closeCall();
+          this.particles.addFloatingText(this.broker.x, this.broker.y - 78, `CLOSE CALL! +$${bonus}`, '#00d4ff', 0.95);
+        }
+      }
+
+      if (!overlap) continue;
+
+      if (smashing) {
+        o.smashed = true;
+        this.wallsSmashed++;
+        const bonus = Math.round(450 * this._getTotalMultiplier() * burrySmashMult);
+        this.score += bonus;
+        this._addFever(14);
+        this._advanceMission('smash', 1);
+        this.sound.smash();
+        this._triggerShake(10, 0.22);
+        this.hitstopTimer = 0.032;
+        this.particles.burst(o.x + o.w * 0.5, o.y + o.h * 0.5, '#ff3d5a', 20, 310, 5.5);
+        this.particles.dollarBurst(o.x + o.w * 0.5, o.y, 7, '#00e676');
+        const label = o.type === 'wall' ? `RESISTANCE BROKEN! +$${bonus}` : `SMASHED! +$${bonus}`;
+        this.particles.addFloatingText(o.x, o.y - 16, label, '#00e676', 1.15);
+        continue;
+      }
+
+      if (this.invulnTimer > 0) continue;
+
+      if (this.activePowerups.shield > 0) {
+        this.activePowerups.shield = 0;
+        this.invulnTimer = 1.2;
+        o.smashed = true;
+        this.sound.shieldSave();
+        this._triggerShake(9, 0.25);
+        this.particles.burst(this.broker.x, this.broker.y - 28, '#00d4ff', 24, 280, 5);
+        this.particles.addFloatingText(this.broker.x, this.broker.y - 70, '🛡️ STOP-LOSS TRIGGERED!', '#00d4ff', 1.25);
+        continue;
+      }
+
+      const reasons = {
+        wall: 'LIQUIDATED · HIT RED RESISTANCE WALL',
+        laser: 'LIQUIDATED · MARGIN CALLED',
+        spike: 'LIQUIDATED · CAUGHT IN A BEAR TRAP',
+        drone: 'LIQUIDATED · INTERCEPTED BY BEAR DRONE',
+      };
+      o.smashed = true;
+      this._takeDamage(reasons[o.type] || 'LIQUIDATED · MARKET CRASH', false);
+      return;
+    }
+  }
+
+  _takeDamage(reason, isFall) {
+    this.lives = Math.max(0, this.lives - 1);
+    this._updateLivesHud();
+
+    if (this.lives <= 0) {
+      this._gameOver(reason);
+      return;
+    }
+
+    this.invulnTimer = 1.65;
+    this.hurtVignette = 1.0;
+    this._vibrate(45);
+    this.sound.hurt();
+    this._triggerShake(11, 0.28);
+    this.particles.burst(this.broker.x, this.broker.y - 28, '#ff3d5a', 18, 250, 4.5);
+
+    if (isFall) {
+      this.broker.y = this.height * 0.4;
+      this.broker.vy = -440;
+      this.broker.jumpsUsed = 0;
+      this.particles.addFloatingText(
+        this.broker.x + 20,
+        this.height * 0.38,
+        `BAILOUT! -1 ♥ (${this.lives} LEFT)`,
+        '#ff6e7f',
+        1.2
+      );
+    } else {
+      this.particles.addFloatingText(
+        this.broker.x,
+        this.broker.y - 72,
+        `-1 ♥ (${this.lives} LEFT)`,
+        '#ff3d5a',
+        1.2
+      );
+    }
+  }
+
+  _checkLiquidationFloor() {
+    if (this.broker.y > this.height - 6) {
+      if (this.activePowerups.shield > 0 || this.activePowerups.bull > 0) {
+        if (this.activePowerups.shield > 0 && this.activePowerups.bull <= 0) {
+          this.activePowerups.shield = 0;
+        }
+        this.invulnTimer = 1.3;
+        this.broker.y = this.height * 0.4;
+        this.broker.vy = -440;
+        this.broker.jumpsUsed = 0;
+        this.sound.shieldSave();
+        this._triggerShake(10, 0.25);
+        this.particles.burst(this.broker.x, this.height - 20, '#00d4ff', 26, 320, 5);
+        this.particles.addFloatingText(this.broker.x + 20, this.height * 0.4, '🛡️ STOP-LOSS RESCUE!', '#00d4ff', 1.3);
+      } else {
+        this._takeDamage('LIQUIDATED · FELL BELOW SUPPORT FLOOR', true);
+      }
+    }
+  }
+
+  _startCelebration() {
+    this.state = 'celebrating';
+    this.broker.celebrating = true;
+    this.celebrateTimer = 2.8;
+    this.fireworkTimer = 0;
+    this.sound.stopMusic();
+    this.sound.victoryFanfare();
+
+    if (this.activeLevel) {
+      this.distance = this.activeLevel.distanceGoal;
+      this._updateHud();
+    }
+
+    const fp = this.market.finishPalace;
+    const fx = fp ? fp.flagX : this.broker.x;
+    const fy = fp ? fp.y - 120 : this.broker.y - 80;
+    this.particles.dollarBurst(fx, fy, 16, '#00e676');
+    this.particles.burst(fx, fy, '#ffd54f', 26, 320, 5);
+    this.particles.addFloatingText(
+      this.width * 0.5,
+      this.height * 0.26,
+      '🔔 CLOSING BELL! ERA CONQUERED! 🔔',
+      '#ffd54f',
+      1.45
+    );
+  }
+
+  _updateCelebration(dt) {
+    this.time += dt;
+    this.celebrateTimer -= dt;
+
+    const fp = this.market.finishPalace;
+    if (fp) {
+      fp.flagRaise = Math.min(1, fp.flagRaise + dt * 1.15);
+
+      const doorCenterX = fp.palaceX + fp.w * 0.5;
+      if (this.broker.x < doorCenterX) {
+        this.broker.x = Math.min(doorCenterX, this.broker.x + 175 * dt);
+        this.broker.runCycle += dt * 14;
+      }
+      this.broker.y = fp.y - Math.abs(Math.sin(this.time * 9)) * 22;
+      this.broker.grounded = true;
+      this.broker.sliding = false;
+      this.broker.flipAngle = 0;
+    }
+
+    this.fireworkTimer -= dt;
+    if (this.fireworkTimer <= 0) {
+      this.fireworkTimer = 0.36;
+      const colors = ['#00e676', '#ffd54f', '#00d4ff', '#ff3d5a', '#b388ff'];
+      const col = colors[Math.floor(Math.random() * colors.length)];
+      const rx = (fp ? fp.palaceX : this.width * 0.45) + (Math.random() - 0.2) * 260;
+      const ry = this.height * (0.14 + Math.random() * 0.24);
+      this.particles.burst(rx, ry, col, 24, 260, 4.5);
+      this.particles.dollarBurst(rx, ry, 6, '#ffd54f');
+    }
+
+    this.particles.update(dt, 0);
+
+    if (this.celebrateTimer <= 0) {
+      this._levelVictory();
+    }
+  }
+
+  _levelVictory() {
+    this.state = 'victory';
+    this.sound.stopMusic();
+    this.sound.powerup();
+    this.particles.dollarBurst(this.broker.x, this.broker.y - 30, 18, '#00e676');
+
+    const lvl = this.activeLevel;
+    // Deposit earnings into persistent Hedge Fund Vault!
+    const vaultBonus = lvl.isDaily ? 5000 : 0;
+    this.vault += Math.floor(this.score) + vaultBonus;
+    localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
+    this._syncVaultDisplay();
+
+    // 3-Star Rating (1★ = Cleared, 2★ = >=2 lives left, 3★ = Flawless 3 lives!)
+    const earnedStars = this.lives >= 3 ? 3 : this.lives === 2 ? 2 : 1;
+
+    if (lvl.isDaily) {
+      const prev = this.dailyRecord[lvl.dateKey];
+      this.dailyRecord[lvl.dateKey] = {
+        cleared: true,
+        score: Math.max(prev ? prev.score : 0, Math.floor(this.score)),
+        investorId: this.broker.investor.id,
+      };
+      localStorage.setItem(STORAGE_DAILY_KEY, JSON.stringify(this.dailyRecord));
+      this._renderDailyCard();
+    } else {
+      this.completedLevels.add(lvl.id);
+      localStorage.setItem(STORAGE_COMPLETED_KEY, JSON.stringify([...this.completedLevels]));
+      this.levelStars[lvl.id] = Math.max(this.levelStars[lvl.id] || 0, earnedStars);
+      localStorage.setItem(STORAGE_STARS_KEY, JSON.stringify(this.levelStars));
+      this._recordLevelScore(lvl.id, this.score, this.broker.investor.id);
+    }
+
+    if (this.elVictoryStars) {
+      this.elVictoryStars.textContent = '★ '.repeat(earnedStars).trim() + (earnedStars < 3 ? ' ' + '☆ '.repeat(3 - earnedStars).trim() : '');
+    }
+
+    this._renderLeaderboard();
+    this._vibrate([30, 40, 60]);
+
+    this.elVictoryEra.textContent = `${lvl.year} · ${lvl.name.toUpperCase()} — CLEARED! (+${this._formatMoney(this.score + vaultBonus)} TO VAULT)`;
+    this.elVictoryScore.textContent = this._formatMoney(this.score);
+    this.elVictoryCoins.textContent = String(this.dividendsCollected);
+    this.elVictorySmashed.textContent = String(this.wallsSmashed);
+
+    if (!lvl.isDaily && lvl.id < HISTORICAL_LEVELS.length) {
+      const next = HISTORICAL_LEVELS[lvl.id];
+      this.elBtnNextLevel.textContent = `NEXT: ${next.year} ${next.name.toUpperCase()} ▶`;
+      this.elBtnNextLevel.classList.remove('hidden');
+    } else {
+      this.elBtnNextLevel.textContent = '🏦 BACK TO MENU & UPGRADE SHOP';
+    }
+
+    this.elHud.classList.add('hidden');
+    this.elVictory.classList.remove('hidden');
+  }
+
+  _gameOver(reason) {
+    this.state = 'gameover';
+    this.sound.stopMusic();
+    this.sound.gameOver();
+    this._triggerShake(14, 0.35);
+    this.particles.burst(this.broker.x, this.broker.y - 25, '#ff3d5a', 26, 280, 5);
+
+    const finalScore = Math.floor(this.score);
+    // Bank run earnings into Hedge Fund Vault!
+    this.vault += finalScore;
+    localStorage.setItem(STORAGE_VAULT_KEY, String(Math.floor(this.vault)));
+    this._syncVaultDisplay();
+
+    let isNewRecord = false;
+    if (!this.activeLevel) {
+      this._recordEndlessScore(finalScore, this.distance, this.broker.investor.id);
+      this._renderLeaderboard();
+      if (finalScore > this.bestScore) {
+        isNewRecord = true;
+        this.bestScore = finalScore;
+        localStorage.setItem(STORAGE_BEST_KEY, String(this.bestScore));
+        this._syncBestDisplays();
+      }
+    } else if (this.activeLevel.isDaily) {
+      const prev = this.dailyRecord[this.activeLevel.dateKey];
+      if (!prev || finalScore > prev.score) {
+        this.dailyRecord[this.activeLevel.dateKey] = {
+          cleared: prev ? prev.cleared : false,
+          score: finalScore,
+          investorId: this.broker.investor.id,
+        };
+        localStorage.setItem(STORAGE_DAILY_KEY, JSON.stringify(this.dailyRecord));
+        this._renderDailyCard();
+      }
+    }
+
+    this.elGameOverReason.textContent = reason;
+    this.elNewRecord.classList.toggle('hidden', !isNewRecord);
+    this.elStatScore.textContent = this._formatMoney(finalScore);
+    this.elStatBest.textContent = this._formatMoney(this.bestScore);
+    this.elStatDistance.textContent = this.activeLevel
+      ? `${Math.floor(this.distance)}m / ${this.activeLevel.distanceGoal}m`
+      : `${Math.floor(this.distance)}m`;
+    this.elStatCoins.textContent = String(this.dividendsCollected);
+    this.elStatSmashed.textContent = String(this.wallsSmashed);
+    this.elStatDays.textContent = this.activeLevel ? this.activeLevel.year : String(this.marketDay);
+
+    this.elHud.classList.add('hidden');
+    this.elGameOver.classList.remove('hidden');
+  }
+
+  _updateHud() {
+    this.elScore.textContent = this._formatMoney(this.score);
+    this.elCombo.textContent = `${this._getTotalMultiplier().toFixed(1)}x`;
+    this.elDistance.textContent = this.activeLevel
+      ? `${Math.floor(this.distance)}/${this.activeLevel.distanceGoal}m`
+      : `${Math.floor(this.distance)}m`;
+
+    const speedRatio = (this.currentSpeed / this.baseSpeed).toFixed(1);
+    this.elDay.textContent = this.activeLevel
+      ? `${this.broker.investor.name.toUpperCase()} · ${speedRatio}x SPD`
+      : `DAY ${this.marketDay} · ${speedRatio}x SPD`;
+
+    if (this.activeLevel) {
+      const pct = this.state === 'celebrating'
+        ? 100
+        : Math.min(99, Math.round((this.market.scrollOffset / Math.max(1, this.market.totalLevelPixels)) * 100));
+      this.elLevelProgressPct.textContent = `${pct}%`;
+      this.elLevelProgressFill.style.width = `${pct}%`;
+      const displayMeters = Math.round((pct / 100) * this.activeLevel.distanceGoal);
+      this.elDistance.textContent = `${displayMeters}/${this.activeLevel.distanceGoal}m`;
+    }
+
+    const dashReadyPct =
+      this.broker.dashCooldown <= 0
+        ? 100
+        : Math.max(0, Math.min(100, (1 - this.broker.dashCooldown / this.broker.dashMaxCooldown) * 100));
+    this.elDashFill.style.width = `${dashReadyPct}%`;
+
+    if (this.elFeverFill && this.elFeverPct) {
+      const fpct = Math.round(this.fever);
+      this.elFeverFill.style.width = `${fpct}%`;
+      this.elFeverPct.textContent = this.feverTimer > 0 ? 'MAX!' : `${fpct}%`;
+      if (this.elFeverCard) this.elFeverCard.classList.toggle('active', this.feverTimer > 0);
+    }
+
+    if (this.elMissionText) {
+      const m = MISSION_TEMPLATES[this.missionIdx % MISSION_TEMPLATES.length];
+      this.elMissionText.textContent = `${m.label(m.goal)} (${Math.min(m.goal, this.missionProgress)}/${m.goal})`;
+    }
+
+    const pills = [];
+    for (const def of POWERUP_TYPES) {
+      const rem = this.activePowerups[def.id];
+      if (rem > 0) {
+        if (def.id === 'shield') {
+          pills.push(
+            `<div class="pu-badge" style="border-color:${def.color};color:${def.color}">${def.icon} ${def.label} <span>ARMED</span></div>`
+          );
+        } else {
+          const pct = Math.min(100, (rem / def.duration) * 100);
+          pills.push(
+            `<div class="pu-badge" style="border-color:${def.color};color:${def.color}">
+              ${def.icon} ${def.label}
+              <div class="pu-bar"><div class="pu-bar-fill" style="width:${pct}%;background:${def.color}"></div></div>
+            </div>`
+          );
+        }
+      }
+    }
+    this.elPowerups.innerHTML = pills.join('');
+  }
+
+  _render() {
+    const ctx = this.ctx;
+    ctx.save();
+
+    if (this.shakeTimer > 0 && this.shakeMagnitude > 0) {
+      const sx = (Math.random() - 0.5) * this.shakeMagnitude * 2;
+      const sy = (Math.random() - 0.5) * this.shakeMagnitude * 2;
+      ctx.translate(sx, sy);
+    }
+
+    const phase = MARKET_PHASES[this.phaseIndex];
+    this.market.drawBackground(ctx, this.width, this.height, phase, this.time, this.activeLevel);
+    this.market.drawWorld(ctx, this.time);
+
+    const showBroker = this.invulnTimer <= 0 || Math.floor(this.time * 18) % 2 === 0;
+    if (showBroker) {
+      this.broker.draw(ctx, this.time, this.activePowerups);
+    }
+
+    this.particles.draw(ctx);
+
+    // Anime Speed Lines during Dash, Bull Rush, or TO THE MOON FEVER!
+    if (this.state === 'playing' && (this.broker.isDashing() || this.feverTimer > 0 || this.activePowerups.bull > 0)) {
+      ctx.save();
+      ctx.strokeStyle = this.feverTimer > 0 ? 'rgba(255, 213, 79, 0.28)' : 'rgba(0, 212, 255, 0.22)';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 8; i++) {
+        const ly = ((i * 97 + this.time * 420) % this.height);
+        const lx = ((i * 211 - this.time * 1400) % this.width + this.width) % this.width;
+        ctx.beginPath();
+        ctx.moveTo(lx, ly);
+        ctx.lineTo(lx - 75, ly);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Soft red damage flash vignette
+    if (this.hurtVignette > 0) {
+      ctx.save();
+      ctx.fillStyle = `rgba(255, 61, 90, ${this.hurtVignette * 0.25})`;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+    }
+
+    // Zero-text Interactive Onboarding Hints on very first run
+    if (this.state === 'playing' && this.onboardTimer > 0) {
+      const msg =
+        this.onboardTimer > 6.3
+          ? 'SPACE / TAP → JUMP & DOUBLE JUMP'
+          : this.onboardTimer > 3.2
+          ? 'S / SWIPE ↓ → SLIDE UNDER MARGIN CALLS'
+          : 'SHIFT / SWIPE → → DASH THROUGH RED WALLS';
+      ctx.save();
+      ctx.font = '800 13px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      const tw = ctx.measureText(msg).width + 28;
+      ctx.fillStyle = 'rgba(10, 16, 28, 0.85)';
+      ctx.strokeStyle = '#00d4ff';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.roundRect(this.width * 0.5 - tw * 0.5, this.height - 76, tw, 32, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#e0f7ff';
+      ctx.fillText(msg, this.width * 0.5, this.height - 56);
+      ctx.restore();
+    }
+
+    if (this.activePowerups.coffee > 0) {
+      ctx.save();
+      const vig = ctx.createRadialGradient(
+        this.width * 0.5,
+        this.height * 0.5,
+        this.height * 0.35,
+        this.width * 0.5,
+        this.height * 0.5,
+        this.width * 0.72
+      );
+      vig.addColorStop(0, 'rgba(255, 145, 0, 0)');
+      vig.addColorStop(1, 'rgba(255, 145, 0, 0.18)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, this.width, this.height);
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+  _sharePnLCard(btnEl) {
+    const c = document.createElement('canvas');
+    c.width = 640;
+    c.height = 360;
+    const ctx = c.getContext('2d');
+
+    // Deep Wall Street Terminal Card background
+    const g = ctx.createLinearGradient(0, 0, 640, 360);
+    g.addColorStop(0, '#0a1222');
+    g.addColorStop(1, '#12223d');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 640, 360);
+
+    ctx.strokeStyle = '#00e676';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(12, 12, 616, 336);
+
+    ctx.fillStyle = '#00e676';
+    ctx.font = '900 28px monospace';
+    ctx.fillText('THE BULL RUN · P&L STATEMENT', 34, 62);
+
+    const modeLabel = this.activeLevel
+      ? `${this.activeLevel.year} · ${this.activeLevel.name.toUpperCase()}`
+      : 'ENDLESS MARKET SPRINT';
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '700 15px monospace';
+    ctx.fillText(modeLabel, 34, 92);
+
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '900 54px monospace';
+    ctx.fillText(this._formatMoney(this.score), 34, 168);
+
+    ctx.fillStyle = '#ffd54f';
+    ctx.font = '700 18px monospace';
+    ctx.fillText(
+      `INVESTOR: ${this.broker.investor.name.toUpperCase()} (${this.broker.investor.title})`,
+      34,
+      214
+    );
+    ctx.fillStyle = '#cbd5e1';
+    ctx.font = '700 15px monospace';
+    ctx.fillText(
+      `DISTANCE: ${Math.floor(this.distance)}m   ·   DIVIDENDS: ${this.dividendsCollected}   ·   WALLS SMASHED: ${this.wallsSmashed}`,
+      34,
+      250
+    );
+    ctx.fillStyle = '#00d4ff';
+    ctx.font = '700 13px monospace';
+    ctx.fillText('PLAY THE BULL RUN — CAN YOU BEAT MY PORTFOLIO?', 34, 316);
+
+    // Draw investor face badge on right
+    const badge = document.createElement('canvas');
+    badge.width = 110;
+    badge.height = 110;
+    renderInvestorFaceIcon(badge, this.broker.investor, true);
+    ctx.drawImage(badge, 490, 96);
+
+    const url = c.toDataURL('image/png');
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `the-bull-run-pnl-${Math.floor(this.score)}.png`;
+    a.click();
+
+    if (btnEl) {
+      const old = btnEl.textContent;
+      btnEl.textContent = '✓ P&L CARD SAVED!';
+      setTimeout(() => {
+        btnEl.textContent = old;
+      }, 2000);
+    }
+  }
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+  window.__candleRun = new CandleRunGame();
+});
