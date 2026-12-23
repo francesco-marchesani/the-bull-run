@@ -1,13 +1,13 @@
-import { SoundEngine } from './audio.js?v=28';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=28';
-import { Broker } from './broker.js?v=28';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=28';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=28';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=28';
-import { LiveTickerFeed } from './liveTicker.js?v=28';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=28';
-import { ParticleSystem } from './particles.js?v=28';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=28';
+import { SoundEngine } from './audio.js?v=29';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=29';
+import { Broker } from './broker.js?v=29';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=29';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=29';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=29';
+import { LiveTickerFeed } from './liveTicker.js?v=29';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=29';
+import { ParticleSystem } from './particles.js?v=29';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=29';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -1850,12 +1850,12 @@ class CandleRunGame {
 
     const invId = this.broker.investor.id;
     let invMult = 1.0;
-    if (invId === 'intern') invMult = 1.05;
-    else if (invId === 'mellody') invMult = 1.15;
-    else if (invId === 'dalio') invMult = 1.2;
-    else if (invId === 'buffett') invMult = 1.3;
+    if (invId === 'intern') invMult = 1.02;
+    else if (invId === 'mellody') invMult = 1.06;
+    else if (invId === 'dalio') invMult = 1.08;
+    else if (invId === 'buffett') invMult = 1.1;
     else if (invId === 'burry' && (phase.isDanger || (this.activeLevel && this.activeLevel.trendPattern.includes('crash')))) {
-      invMult = 1.2;
+      invMult = 1.08;
     }
 
     const levMult = this.leverage === 5 ? 1.4 : this.leverage === 2 ? 1.2 : 1.0;
@@ -1867,7 +1867,7 @@ class CandleRunGame {
     // Balanced Shop Upgrade: +4%/lvl -> max +20% at Lv.5!
     const feverUpgradeMult = 1 + (this.upgrades.fever || 0) * 0.04;
     const invId = this.broker.investor.id;
-    const invFeverMult = invId === 'nancy' ? 1.25 : invId === 'quant' ? 1.1 : 1.0;
+    const invFeverMult = invId === 'nancy' ? 1.1 : invId === 'quant' ? 1.05 : 1.0;
     this.fever = Math.min(100, this.fever + amount * feverUpgradeMult * invFeverMult);
     if (this.fever >= 100) {
       this.fever = 100;
@@ -1949,11 +1949,10 @@ class CandleRunGame {
       this.onboardTimer = Math.max(0, this.onboardTimer - dt);
     }
 
-    // Balanced Shop Dash Cooldown upgrade (+4%/lvl, max +20%) + Ghost character perk (+20% Dash)!
+    // Balanced Shop Dash Cooldown upgrade (+4%/lvl, max +20%)! (Ghost +10% Dash handled cleanly in broker.js)
     const dashShopRate = (this.upgrades.dash || 0) * 0.04;
-    const ghostPerkRate = this.broker.investor.id === 'ghost' ? 0.2 : 0;
-    if (this.broker.dashCooldown > 0 && (dashShopRate + ghostPerkRate) > 0) {
-      this.broker.dashCooldown = Math.max(0, this.broker.dashCooldown - dt * (dashShopRate + ghostPerkRate));
+    if (this.broker.dashCooldown > 0 && dashShopRate > 0) {
+      this.broker.dashCooldown = Math.max(0, this.broker.dashCooldown - dt * dashShopRate);
     }
 
     if (this.feverTimer > 0) {
@@ -2188,13 +2187,15 @@ class CandleRunGame {
     const invId = this.broker.investor.id;
     const invYieldMult =
       invId === 'buffett'
-        ? 1.4
-        : invId === 'nancy'
-        ? 1.35
-        : invId === 'charlie' || invId === 'mellody'
-        ? 1.25
-        : invId === 'retail'
         ? 1.1
+        : invId === 'nancy'
+        ? 1.08
+        : invId === 'charlie'
+        ? 1.07
+        : invId === 'mellody'
+        ? 1.06
+        : invId === 'retail'
+        ? 1.04
         : 1.0;
     // Balanced Shop Upgrade: +4%/lvl yield (max +20%)
     const yieldMult = (1 + (this.upgrades.yield || 0) * 0.04) * invYieldMult;
@@ -2279,9 +2280,9 @@ class CandleRunGame {
           this.particles.addFloatingText(p.x, p.y - 18, `🛡️ HEDGED! +$${bonus.toLocaleString()}`, '#00d4ff', 1.15);
           continue;
         }
-        // Balanced Shop Upgrades: +4%/lvl duration -> max +20% at Lv.5!
+        // Balanced Shop Upgrades: +4%/lvl duration (max +20%) & Cathie +8% Bull Rush!
         let dur = p.duration;
-        if (p.id === 'bull') dur = dur * (1 + (this.upgrades.bull || 0) * 0.04) * (isCathie ? 1.2 : 1.0);
+        if (p.id === 'bull') dur = dur * (1 + (this.upgrades.bull || 0) * 0.04) * (isCathie ? 1.08 : 1.0);
         if (p.id === 'magnet') dur = dur * (1 + (this.upgrades.magnet || 0) * 0.04);
         this.activePowerups[p.id] = dur;
         this.sound.powerup();
@@ -2296,7 +2297,7 @@ class CandleRunGame {
   _resolveObstacles() {
     const hb = this.broker.getHitbox();
     const superInvuln = this.activePowerups.bull > 0 || this.feverTimer > 0;
-    const burrySmashMult = this.broker.investor.id === 'burry' ? 1.35 : 1.0;
+    const burrySmashMult = this.broker.investor.id === 'burry' ? 1.1 : 1.0;
 
     for (let i = this.market.obstacles.length - 1; i >= 0; i--) {
       const o = this.market.obstacles[i];
@@ -2314,7 +2315,7 @@ class CandleRunGame {
           this.closeCallsInRun++;
           if (this.closeCallsInRun >= 3) this._unlockAchievement('close_shave');
           const invId = this.broker.investor.id;
-          const ccMult = invId === 'charlie' ? 1.3 : invId === 'retail' ? 1.1 : 1.0;
+          const ccMult = invId === 'charlie' ? 1.08 : invId === 'retail' ? 1.04 : 1.0;
           const bonus = Math.round(250 * this._getTotalMultiplier() * ccMult);
           this.score += bonus;
           this._addFever(8);
