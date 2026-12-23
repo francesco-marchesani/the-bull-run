@@ -1,7 +1,7 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=36';
-import { drawStockMedallion } from './stocks.js?v=36';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=37';
+import { drawStockMedallion } from './stocks.js?v=37';
 
 /**
  * Computes a fair, beatable Crash-Bandicoot-style Ghost Target Par Time for any level.
@@ -679,7 +679,7 @@ export class MarketWorld {
     const rand = () => this.rng();
     const cx = candle.x + candle.w * 0.56;
 
-    const pool = ['wall'];
+    const pool = ['wall', 'glass_wall'];
     if (candle.w >= 115) pool.push('laser');
     if (feat.bearTraps) pool.push('spike');
     // Strict cooldown: at least 4 candles between any two Bear Drones (never bunched together!)
@@ -688,6 +688,26 @@ export class MarketWorld {
     }
 
     const pick = pool[Math.floor(rand() * pool.length)];
+
+    if (pick === 'glass_wall') {
+      const wallH = 48 + Math.min(14, chapterNum * 2);
+      this.obstacles.push({
+        type: 'glass_wall',
+        x: cx - 14,
+        y: candle.topY - wallH,
+        w: 28,
+        h: wallH,
+        smashed: false,
+      });
+      this.collectibles.push({
+        x: cx,
+        y: candle.topY - wallH - 34,
+        r: 10,
+        type: 'dividend',
+        bobPhase: rand() * Math.PI * 2,
+      });
+      return true;
+    }
 
     if (pick === 'laser') {
       const beamW = Math.min(72, candle.w * 0.48);
@@ -1443,75 +1463,194 @@ export class MarketWorld {
       ctx.restore();
     }
 
-    // 4. Obstacles
+    // 4. Obstacles — Unmistakable Color Language:
+    //    ARMORED RED STEEL + GOLD STRIPES = UNBREAKABLE (MUST JUMP ↑ / SLIDE ↓)
+    //    CRACKED ELECTRIC CYAN GLOW + ⚡ = BREAKABLE WITH DASH ⚡ (Bonus Cash!)
     for (let i = 0; i < this.obstacles.length; i++) {
       const o = this.obstacles[i];
       if (o.x + o.w < -40 || o.x > viewWidth + 60) continue;
 
       ctx.save();
       if (o.type === 'wall') {
-        ctx.fillStyle = '#240b15';
+        // UNBREAKABLE ARMORED RED STEEL WALL (MUST JUMP ↑)
+        ctx.fillStyle = '#1e0810';
         ctx.strokeStyle = '#070c17';
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 4);
         ctx.fill();
         ctx.stroke();
-        for (let sy = o.y + 4; sy < o.y + o.h - 4; sy += 9) {
-          ctx.fillStyle = sy % 18 === 4 ? '#ff3d5a' : '#ff1744';
-          ctx.fillRect(o.x + 3, sy, o.w - 6, 5);
+
+        // Heavy red-and-black diagonal steel hazard stripes
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(o.x + 2, o.y + 6, o.w - 4, o.h - 8, 2);
+        ctx.clip();
+        ctx.fillStyle = '#d50032';
+        ctx.fillRect(o.x, o.y, o.w, o.h);
+        ctx.fillStyle = '#240710';
+        for (let sy = -o.w; sy < o.h + o.w; sy += 12) {
+          ctx.beginPath();
+          ctx.moveTo(o.x, o.y + sy);
+          ctx.lineTo(o.x + o.w, o.y + sy - 10);
+          ctx.lineTo(o.x + o.w, o.y + sy - 4);
+          ctx.lineTo(o.x, o.y + sy + 6);
+          ctx.closePath();
+          ctx.fill();
         }
-        ctx.fillStyle = '#ffd54f';
-        ctx.fillRect(o.x + 2, o.y + 1, o.w - 4, 3);
+        ctx.restore();
+
+        // Reinforced steel top bumper & bolts (reads "solid, cannot dash through!")
+        ctx.fillStyle = '#fbbf24';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 1.8;
+        ctx.fillRect(o.x - 2, o.y, o.w + 4, 6);
+        ctx.strokeRect(o.x - 2, o.y, o.w + 4, 6);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(o.x + 4, o.y + o.h - 5, 1.8, 0, Math.PI * 2);
+        ctx.arc(o.x + o.w - 4, o.y + o.h - 5, 1.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp high-contrast JUMP ↑ pill
+        const cx = o.x + o.w * 0.5;
+        ctx.fillStyle = '#070c17';
+        ctx.strokeStyle = '#fbbf24';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(cx - 21, o.y - 19, 42, 13, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#fde047';
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('JUMP ↑', o.x + o.w * 0.5, o.y - 6);
-      } else if (o.type === 'laser') {
-        ctx.fillStyle = '#240912';
-        ctx.strokeStyle = '#ff3d5a';
-        ctx.lineWidth = 2.2;
+        ctx.textBaseline = 'middle';
+        ctx.fillText('JUMP ↑', cx, o.y - 12);
+      } else if (o.type === 'glass_wall') {
+        // DASH-BREAKABLE CRACKED ELECTRIC CYAN GLASS BARRIER (⚡ DASH TO SHATTER!)
+        const pulse = 0.65 + 0.35 * Math.sin(time * 12);
+        ctx.fillStyle = `rgba(0, 229, 255, ${0.18 + pulse * 0.14})`;
+        ctx.beginPath();
+        ctx.roundRect(o.x - 4, o.y - 4, o.w + 8, o.h + 6, 8);
+        ctx.fill();
+
+        // Translucent glowing cyan energy glass body
+        const gGrad = ctx.createLinearGradient(o.x, o.y, o.x + o.w, o.y + o.h);
+        gGrad.addColorStop(0, 'rgba(125, 249, 255, 0.88)');
+        gGrad.addColorStop(0.5, 'rgba(0, 212, 255, 0.72)');
+        gGrad.addColorStop(1, 'rgba(14, 116, 144, 0.85)');
+        ctx.fillStyle = gGrad;
+        ctx.strokeStyle = '#e0f7ff';
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 5);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = '#ff3d5a';
-        ctx.fillRect(o.x + 4, o.y + o.h - 6, o.w - 8, 4);
-        ctx.fillStyle = '#ffd6dd';
-        ctx.font = '900 8px "JetBrains Mono", monospace';
+
+        // Prominent jagged white fracture cracks (classic "break me!" arcade visual)
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(o.x + 4, o.y + 8);
+        ctx.lineTo(o.x + o.w * 0.55, o.y + o.h * 0.36);
+        ctx.lineTo(o.x + o.w - 4, o.y + o.h * 0.25);
+        ctx.moveTo(o.x + o.w * 0.55, o.y + o.h * 0.36);
+        ctx.lineTo(o.x + o.w * 0.35, o.y + o.h * 0.72);
+        ctx.lineTo(o.x + o.w - 5, o.y + o.h - 6);
+        ctx.stroke();
+
+        // Big glowing lightning icon in center
+        const cx = o.x + o.w * 0.5;
+        ctx.fillStyle = '#070c17';
+        ctx.font = '900 13px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('SLIDE ↓', o.x + o.w * 0.5, o.y + 10);
+        ctx.fillText('⚡', cx, o.y + o.h * 0.52);
+
+        // Crisp glowing CYAN "⚡ DASH" pill
+        ctx.fillStyle = '#041926';
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(cx - 24, o.y - 19, 48, 13, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#7df9ff';
+        ctx.font = '900 8px "JetBrains Mono", monospace';
+        ctx.fillText('⚡ DASH', cx, o.y - 12);
+      } else if (o.type === 'laser') {
+        // UNBREAKABLE ARMORED CRIMSON MARGIN BEAM (MUST SLIDE ↓)
+        ctx.fillStyle = '#1f060e';
+        ctx.strokeStyle = '#ff2a4d';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath();
+        ctx.roundRect(o.x, o.y, o.w, o.h, 5);
+        ctx.fill();
+        ctx.stroke();
+        // Steel end clamps
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(o.x - 2, o.y + 2, 5, o.h - 4);
+        ctx.fillRect(o.x + o.w - 3, o.y + 2, 5, o.h - 4);
+        // Pulsing red plasma beam underside
+        ctx.fillStyle = '#ff1744';
+        ctx.fillRect(o.x + 5, o.y + o.h - 6, o.w - 10, 4);
+        ctx.fillStyle = '#ffe4e8';
+        ctx.font = '900 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('SLIDE ↓', o.x + o.w * 0.5, o.y + 9);
       } else if (o.type === 'spike') {
-        ctx.fillStyle = '#334155';
-        ctx.strokeStyle = '#070c17';
+        // DASH-BREAKABLE ELECTRIFIED CYAN BEAR TRAP (⚡ DASH OR JUMP!)
+        const cx = o.x + o.w * 0.5;
+        ctx.fillStyle = 'rgba(0, 229, 255, 0.20)';
+        ctx.beginPath();
+        ctx.roundRect(o.x - 4, o.y - 4, o.w + 8, o.h + 6, 6);
+        ctx.fill();
+
+        ctx.fillStyle = '#0e293b';
+        ctx.strokeStyle = '#00e5ff';
         ctx.lineWidth = 2;
-        ctx.fillRect(o.x, o.y + o.h - 5, o.w, 5);
-        ctx.strokeRect(o.x, o.y + o.h - 5, o.w, 5);
-        ctx.fillStyle = '#ff3d5a';
+        ctx.fillRect(o.x, o.y + o.h - 6, o.w, 6);
+        ctx.strokeRect(o.x, o.y + o.h - 6, o.w, 6);
+
         const spikes = 3;
         const sw = o.w / spikes;
         for (let s = 0; s < spikes; s++) {
+          ctx.fillStyle = '#00e5ff';
+          ctx.strokeStyle = '#070c17';
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(o.x + s * sw + 1, o.y + o.h - 4);
+          ctx.moveTo(o.x + s * sw + 1, o.y + o.h - 5);
           ctx.lineTo(o.x + s * sw + sw * 0.5, o.y);
-          ctx.lineTo(o.x + (s + 1) * sw - 1, o.y + o.h - 4);
+          ctx.lineTo(o.x + (s + 1) * sw - 1, o.y + o.h - 5);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
         }
+        // Crisp CYAN "⚡ DASH" pill above trap
+        ctx.fillStyle = '#041926';
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.roundRect(cx - 22, o.y - 17, 44, 12, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#7df9ff';
+        ctx.font = '900 7.5px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡ DASH', cx, o.y - 11);
       } else if (o.type === 'drone') {
         const cx = o.x + o.w * 0.5;
         const cy = o.y + o.h * 0.5;
         const wingFlap = Math.sin(time * 24 + o.phase) * 5;
         const rotorW = 14 + Math.sin(time * 40) * 6;
 
-        ctx.strokeStyle = 'rgba(255, 61, 90, 0.55)';
+        // Glowing cyan dash-breakable target aura
+        ctx.strokeStyle = 'rgba(0, 229, 255, 0.55)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(o.x + o.w + 4, cy - 4);
-        ctx.lineTo(o.x + o.w + 18, cy - 4);
-        ctx.moveTo(o.x + o.w + 4, cy + 4);
-        ctx.lineTo(o.x + o.w + 14, cy + 4);
+        ctx.ellipse(cx, cy, o.w * 0.68, o.h * 0.72, 0, 0, Math.PI * 2);
         ctx.stroke();
 
         ctx.strokeStyle = '#070c17';
@@ -1520,14 +1659,14 @@ export class MarketWorld {
         ctx.moveTo(cx, o.y);
         ctx.lineTo(cx, o.y - 6);
         ctx.stroke();
-        ctx.strokeStyle = '#ffd54f';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#00e676';
+        ctx.lineWidth = 2.8;
         ctx.beginPath();
         ctx.moveTo(cx - rotorW, o.y - 6);
         ctx.lineTo(cx + rotorW, o.y - 6);
         ctx.stroke();
 
-        ctx.fillStyle = '#ff3d5a';
+        ctx.fillStyle = '#00d4ff';
         ctx.strokeStyle = '#070c17';
         ctx.lineWidth = 2;
         ctx.beginPath();
@@ -1538,8 +1677,8 @@ export class MarketWorld {
         ctx.fill();
         ctx.stroke();
 
-        ctx.fillStyle = '#241320';
-        ctx.strokeStyle = '#070c17';
+        ctx.fillStyle = '#1a1026';
+        ctx.strokeStyle = '#00e5ff';
         ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 8);
@@ -1560,10 +1699,11 @@ export class MarketWorld {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(o.x + 5, o.y + 8, 3, 2);
 
-        ctx.fillStyle = '#ffd6dd';
-        ctx.font = '900 8px "JetBrains Mono", monospace';
+        // Clear dual badge: ⚡ DASH / ↓ STOMP
+        ctx.fillStyle = '#7df9ff';
+        ctx.font = '900 7.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('STOMP ↓', cx, o.y + o.h + 9);
+        ctx.fillText('⚡DASH · ↓STOMP', cx, o.y + o.h + 10);
       }
       ctx.restore();
     }

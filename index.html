@@ -11,8 +11,11 @@
   <meta name="theme-color" content="#070b12" />
   <title>BULL RUN: Wall Street Adventure</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=29" />
+  <link rel="stylesheet" href="style.css?v=30" />
 </head>
 <body>
   <div id="app">
@@ -133,7 +136,6 @@
             </div>
             <div class="start-header-right">
               <span id="assist-active-badge" class="assist-badge hidden">🛡️ ASSIST</span>
-              <span id="dev-active-badge" class="dev-badge hidden">DEV</span>
               <div id="star-progress-pill" class="star-pill" title="Stars">★ 0/90</div>
               <div id="medallion-progress-pill" class="med-pill" title="Stock Medallions">🏅 0/90</div>
               <div id="vault-pill" class="vault-pill">🏦 $0</div>
@@ -308,17 +310,9 @@
           <div class="settings-section settings-row-box assist-box">
             <div>
               <div class="section-label" id="settings-invuln-label" style="margin-bottom:2px;color:var(--cyan)">ACCESSIBILITY: INVULNERABLE</div>
-              <div class="settings-sub" id="settings-invuln-desc">No damage &amp; auto-rescue from falls. Progression (★/Medallions/Achievements) is disabled unless Dev Mode is ON.</div>
+              <div class="settings-sub" id="settings-invuln-desc">No damage &amp; auto-rescue from falls. Progression (★ / Medallions / Achievements) is disabled while active.</div>
             </div>
             <button id="btn-invuln-mode" class="btn-secondary" type="button">🛡️ INVULNERABLE: OFF</button>
-          </div>
-
-          <div class="settings-section settings-row-box dev-box">
-            <div>
-              <div class="section-label" id="settings-dev-label" style="margin-bottom:2px;color:var(--amber)">DEVELOPER MODE</div>
-              <div class="settings-sub" id="settings-dev-desc">Instantly unlock all 5 Chapters (30 Levels), all 11 Investors &amp; allow progression with Invulnerable ON</div>
-            </div>
-            <button id="btn-dev-mode" class="btn-secondary" type="button">🔧 DEV MODE: OFF</button>
           </div>
 
           <div id="settings-disclaimer" class="settings-disclaimer">
@@ -484,6 +478,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=36"></script>
+  <script type="module" src="js/game.js?v=37"></script>
 </body>
 </html>

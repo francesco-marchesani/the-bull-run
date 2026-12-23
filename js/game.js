@@ -1,13 +1,13 @@
-import { SoundEngine } from './audio.js?v=36';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=36';
-import { Broker } from './broker.js?v=36';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=36';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=36';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=36';
-import { LiveTickerFeed } from './liveTicker.js?v=36';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=36';
-import { ParticleSystem } from './particles.js?v=36';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=36';
+import { SoundEngine } from './audio.js?v=37';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=37';
+import { Broker } from './broker.js?v=37';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=37';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=37';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=37';
+import { LiveTickerFeed } from './liveTicker.js?v=37';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=37';
+import { ParticleSystem } from './particles.js?v=37';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=37';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -53,7 +53,7 @@ const STORAGE_STOCKS_KEY = 'bull_run_stocks_v1';
 const STORAGE_GHOSTS_KEY = 'bull_run_ghosts_v1';
 const STORAGE_GHOST_WINS_KEY = 'bull_run_ghost_wins_v1';
 const STORAGE_LANG_KEY = 'bull_run_lang_v1';
-const STORAGE_DEV_KEY = 'bull_run_dev_v1';
+const STORAGE_ORACLE_SECRET_KEY = 'bull_run_oracle_secret_v1';
 const STORAGE_INVULN_KEY = 'bull_run_invuln_v1';
 const STORAGE_CTRL_KEY = 'bull_run_controls_v1';
 const STORAGE_LOGIN_KEY = 'bull_run_login_days_v1';
@@ -129,7 +129,8 @@ class CandleRunGame {
     // Persistent selections & progression — starts as Intern!
     this.lang = localStorage.getItem(STORAGE_LANG_KEY) || 'en';
     this.t = createTranslator(this.lang);
-    this.devMode = localStorage.getItem(STORAGE_DEV_KEY) === '1';
+    this.devMode = localStorage.getItem(STORAGE_ORACLE_SECRET_KEY) === '1';
+    this.warrenTapCount = 0;
     this.invulnMode = localStorage.getItem(STORAGE_INVULN_KEY) === '1';
     this.controlMode = localStorage.getItem(STORAGE_CTRL_KEY) || 'swipe'; // 'swipe' | 'right' | 'left'
     this.seenComics = new Set(JSON.parse(localStorage.getItem(STORAGE_COMIC_SEEN_KEY) || '[]'));
@@ -434,6 +435,18 @@ class CandleRunGame {
       card.appendChild(info);
 
       card.addEventListener('click', () => {
+        // Secret Easter Egg: Tap Warren Buffett 10 times in a row (even while locked!) to unlock EVERYTHING!
+        if (inv.id === 'buffett') {
+          this.warrenTapCount++;
+          if (this.warrenTapCount >= 10) {
+            this.warrenTapCount = 0;
+            this._triggerOracleSecretUnlock();
+            return;
+          }
+        } else {
+          this.warrenTapCount = 0;
+        }
+
         if (!this.devMode && isGhostUnlock && !unlocked) {
           // Cannot be purchased — direct user to Ghost Mode!
           this.sound.hurt();
@@ -470,6 +483,33 @@ class CandleRunGame {
 
       grid.appendChild(card);
     }
+  }
+
+  _triggerOracleSecretUnlock() {
+    this.devMode = true;
+    localStorage.setItem(STORAGE_ORACLE_SECRET_KEY, '1');
+    for (const inv of INVESTORS) {
+      this.unlockedInvestors.add(inv.id);
+    }
+    localStorage.setItem(STORAGE_UNLOCKED_KEY, JSON.stringify([...this.unlockedInvestors]));
+    this.selectedInvestorId = 'buffett';
+    localStorage.setItem(STORAGE_INVESTOR_KEY, 'buffett');
+    this.broker.setInvestor(getInvestorById('buffett'));
+    this.sound.victoryFanfare();
+    this._vibrate([25, 30, 50]);
+    this._syncStarPill();
+    this._buildInvestorSelector();
+    this._buildLevelSelector();
+    this._buildGhostSelector();
+    this._renderShop();
+    this._syncModeUI();
+
+    const toast = document.createElement('div');
+    toast.className = 'ach-toast';
+    toast.style.cssText = 'position:fixed;top:48px;left:50%;transform:translateX(-50%);z-index:90;border-color:#ffd54f;box-shadow:0 12px 38px rgba(255,213,79,0.42);';
+    toast.innerHTML = `<span class="ach-toast-icon">🐂</span><div><div class="ach-toast-kicker">EASTER EGG</div><div class="ach-toast-title">${this.t('oracle_secret_unlocked')}</div></div>`;
+    document.body.appendChild(toast);
+    setTimeout(() => toast.remove(), 5200);
   }
 
   _spendVault(amount) {
@@ -1042,11 +1082,6 @@ class CandleRunGame {
       invulnBtn.textContent = this.invulnMode ? this.t('invuln_on') : this.t('invuln_off');
       invulnBtn.classList.toggle('dev-on', this.invulnMode);
     }
-    const devBtn = document.getElementById('btn-dev-mode');
-    if (devBtn) {
-      devBtn.textContent = this.devMode ? this.t('dev_on') : this.t('dev_off');
-      devBtn.classList.toggle('dev-on', this.devMode);
-    }
     const ctrlBar = document.getElementById('ctrl-mode-bar');
     if (ctrlBar) {
       ctrlBar.querySelectorAll('.ctrl-btn').forEach((b) => {
@@ -1288,8 +1323,6 @@ class CandleRunGame {
     setTxt('settings-audio-sub', 'settings_audio_sub');
     setTxt('settings-invuln-label', 'settings_invuln');
     setTxt('settings-invuln-desc', 'settings_invuln_desc');
-    setTxt('settings-dev-label', 'settings_dev');
-    setTxt('settings-dev-desc', 'dev_desc');
     setTxt('btn-settings-close', 'close');
     setTxt('btn-med-close', 'close');
     setTxt('help-heading', 'help_title');
@@ -1510,22 +1543,6 @@ class CandleRunGame {
       this._syncStarPill();
       this._renderSettingsModal();
       this.sound.shieldSave();
-    });
-    document.getElementById('btn-dev-mode').addEventListener('click', () => {
-      this.devMode = !this.devMode;
-      localStorage.setItem(STORAGE_DEV_KEY, this.devMode ? '1' : '0');
-      if (!this.devMode && !this.unlockedInvestors.has(this.selectedInvestorId)) {
-        this.selectedInvestorId = 'intern';
-        localStorage.setItem(STORAGE_INVESTOR_KEY, 'intern');
-        this.broker.setInvestor(getInvestorById('intern'));
-      }
-      this._syncStarPill();
-      this._buildInvestorSelector();
-      this._buildLevelSelector();
-      this._buildGhostSelector();
-      this._renderSettingsModal();
-      this._syncModeUI();
-      this.sound.powerup();
     });
 
     // Mobile Controls Mode Selector (Tap/Swipe default, Right-Hand Buttons, Left-Hand Mirrored Buttons)
@@ -2710,9 +2727,17 @@ class CandleRunGame {
         this.sound.smash();
         this._triggerShake(10, 0.22);
         this.hitstopTimer = 0.032;
-        this.particles.burst(o.x + o.w * 0.5, o.y + o.h * 0.5, '#ff3d5a', 20, 310, 5.5);
+        const shatterCol = o.type === 'glass_wall' || o.type === 'spike' ? '#00e5ff' : '#ff3d5a';
+        this.particles.burst(o.x + o.w * 0.5, o.y + o.h * 0.5, shatterCol, 22, 330, 5.5);
         this.particles.dollarBurst(o.x + o.w * 0.5, o.y, 7, '#00e676');
-        const label = o.type === 'drone' ? `SHORT CRUSHED! +$${bonus}` : `SMASHED! +$${bonus}`;
+        const label =
+          o.type === 'drone'
+            ? `SHORT CRUSHED! +$${bonus}`
+            : o.type === 'glass_wall'
+            ? `⚡ GLASS SHATTERED! +$${bonus}`
+            : o.type === 'spike'
+            ? `⚡ TRAP SMASHED! +$${bonus}`
+            : `SMASHED! +$${bonus}`;
         this.particles.addFloatingText(o.x, o.y - 16, label, '#00e676', 1.15);
         continue;
       }
@@ -2737,7 +2762,8 @@ class CandleRunGame {
       }
 
       const reasons = {
-        wall: 'LIQUIDATED · HIT RED RESISTANCE WALL',
+        wall: 'LIQUIDATED · HIT RED STEEL RESISTANCE WALL',
+        glass_wall: 'LIQUIDATED · HIT CYAN SHORT GLASS (USE DASH ⚡!)',
         laser: 'LIQUIDATED · MARGIN CALLED',
         spike: 'LIQUIDATED · CAUGHT IN A BEAR TRAP',
         drone: 'LIQUIDATED · INTERCEPTED BY BEAR DRONE',

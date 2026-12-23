@@ -1,23 +1,23 @@
 // Offline-First Service Worker for BULL RUN: Wall Street Adventure
 // Enables instant offline play on iOS/Android PWAs & Capacitor WebViews.
 
-const CACHE_NAME = 'bull-run-wall-street-v36';
+const CACHE_NAME = 'bull-run-wall-street-v37';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=29',
+  './style.css?v=30',
   './manifest.json',
-  './js/game.js?v=36',
-  './js/audio.js?v=36',
-  './js/boss.js?v=36',
-  './js/broker.js?v=36',
-  './js/i18n.js?v=36',
-  './js/investors.js?v=36',
-  './js/levels.js?v=36',
-  './js/liveTicker.js?v=36',
-  './js/market.js?v=36',
-  './js/particles.js?v=36',
-  './js/stocks.js?v=36',
+  './js/game.js?v=37',
+  './js/audio.js?v=37',
+  './js/boss.js?v=37',
+  './js/broker.js?v=37',
+  './js/i18n.js?v=37',
+  './js/investors.js?v=37',
+  './js/levels.js?v=37',
+  './js/liveTicker.js?v=37',
+  './js/market.js?v=37',
+  './js/particles.js?v=37',
+  './js/stocks.js?v=37',
 ];
 
 self.addEventListener('install', (event) => {

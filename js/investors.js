@@ -64,6 +64,8 @@ export const INVESTORS = [
     hasSuitJacket: false,
     hoodie: true,
     headphones: true,
+    redBandana: true,
+    diamondHands: true,
   },
   {
     id: 'quant',
@@ -435,46 +437,70 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
   if (grounded) {
     ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
     ctx.beginPath();
-    ctx.ellipse(0, -1, 18, 4.5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -1, 19, 4.8, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // 1. Back Leg & Back Arm
-  _drawLeg(ctx, -3.5, -24, strideBack, kneeBack, pal.jacketShadow, pal.shoe, investor.id === 'retail');
-  _drawArm(ctx, -5, -45, armBack, investor.shortSleeves ? pal.skinShadow : pal.jacketShadow, pal.skinShadow, false, investor, time);
+  // Signature Heroic Rim Aura (gives every Wall Street Legend the bold star-power pop of Ghost!)
+  ctx.save();
+  ctx.globalAlpha = investor.id === 'buffett' ? 0.24 : 0.14;
+  ctx.fillStyle = investor.accent;
+  ctx.beginPath();
+  ctx.ellipse(1, -44, 24, 34, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 
-  // 2. Fluttering Coat Tail behind torso (secondary follow-through motion!)
+  // Subtle floating gold sparkles for the $100M Oracle (Warren Buffett)!
+  if (investor.id === 'buffett') {
+    ctx.save();
+    ctx.fillStyle = '#ffd54f';
+    for (let s = 0; s < 3; s++) {
+      const a = time * 2.4 + s * 2.1;
+      const sx = Math.cos(a) * 23;
+      const sy = -48 + Math.sin(a * 1.3) * 18;
+      ctx.beginPath();
+      ctx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 1. Back Leg & Back Arm (chunkier arcade-hero silhouette)
+  _drawLeg(ctx, -4, -21, strideBack, kneeBack, pal.jacketShadow, pal.shoe, investor.id === 'retail' || investor.id === 'burry');
+  _drawArm(ctx, -6, -40, armBack, investor.shortSleeves ? pal.skinShadow : pal.jacketShadow, pal.skinShadow, false, investor, time);
+
+  // 2. Fluttering Coat Tail or Iconic Red Bandana Tails behind torso!
   if (investor.hasSuitJacket) {
-    const tailFlap = Math.sin(time * 20) * 2.8 + (grounded ? 0 : Math.max(-5, Math.min(5, -vy * 0.008)));
+    const tailFlap = Math.sin(time * 20) * 3.2 + (grounded ? 0 : Math.max(-5, Math.min(5, -vy * 0.008)));
     ctx.fillStyle = pal.jacketShadow;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.4;
     ctx.beginPath();
-    ctx.moveTo(-9, -31);
-    ctx.quadraticCurveTo(-16, -24 + tailFlap, -19, -18 + tailFlap);
-    ctx.lineTo(-9, -20);
+    ctx.moveTo(-9, -28);
+    ctx.quadraticCurveTo(-18, -22 + tailFlap, -22, -16 + tailFlap);
+    ctx.lineTo(-10, -18);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
   }
 
   // 3. Front Leg
-  _drawLeg(ctx, 3.5, -24, strideFront, kneeFront, pal.pants, pal.shoe, investor.id === 'retail');
+  _drawLeg(ctx, 4, -21, strideFront, kneeFront, pal.pants, pal.shoe, investor.id === 'retail' || investor.id === 'burry');
 
-  // 4. Tailored Sculpted Torso (with lapels, pockets, buttons, hoodie cords, or pearls!)
+  // 4. Chunky Stylized Hero Torso
   _drawTorso(ctx, investor, pal, time);
 
-  // 5. Front Arm + Recognizable Prop
-  _drawArm(ctx, 5, -44, armFront, investor.shortSleeves ? pal.skin : pal.jacket, pal.skin, true, investor, time);
+  // 5. Front Arm + Oversized Recognizable Prop
+  _drawArm(ctx, 6, -39, armFront, investor.shortSleeves ? pal.skin : pal.jacket, pal.skin, true, investor, time);
 
-  // 6. Sculpted 3/4 Expressive Head (2 eyes, real nose, distinct likeness!)
-  const headBob = grounded ? Math.sin(runCycle * 2) * 0.9 : 0;
-  _drawSculptedHead(ctx, investor, pal, 2, -60 + headBob, {
+  // 6. BIG Expressive Arcade-Cartoon Head (45% larger for instant unmistakable charisma!)
+  const headBob = grounded ? Math.sin(runCycle * 2) * 1.1 : 0;
+  _drawSculptedHead(ctx, investor, pal, 2, -55 + headBob, {
     time,
     vy,
     dashing,
     celebrating,
-    scale: 1,
+    scale: 1.32,
   });
 
   ctx.restore();
@@ -482,29 +508,29 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
 
 function _drawTorso(ctx, investor, pal, time) {
   ctx.save();
-  // Tailored silhouette (slightly tapered waist for female executives, fuller for Warren/Charlie)
-  const topW = investor.gender === 'f' ? 10.5 : investor.faceShape === 'round_elder' ? 12.8 : 11.8;
-  const botW = investor.gender === 'f' ? 9.5 : investor.faceShape === 'round_elder' ? 12.5 : 10.8;
+  // Bold chibi-hero torso silhouette (compact & chunky like Brawl Stars / Jetpack Joyride!)
+  const topW = investor.gender === 'f' ? 11.5 : investor.faceShape === 'round_elder' ? 14.2 : 12.8;
+  const botW = investor.gender === 'f' ? 10.5 : investor.faceShape === 'round_elder' ? 13.8 : 11.8;
 
   ctx.beginPath();
-  ctx.moveTo(-topW, -47);
-  ctx.quadraticCurveTo(0, -49.5, topW, -47);
-  ctx.lineTo(botW, -23);
-  ctx.quadraticCurveTo(0, -21, -botW, -23);
+  ctx.moveTo(-topW, -42);
+  ctx.quadraticCurveTo(0, -45, topW, -42);
+  ctx.lineTo(botW, -20);
+  ctx.quadraticCurveTo(0, -18, -botW, -20);
   ctx.closePath();
   ctx.fillStyle = pal.jacket;
   ctx.fill();
 
-  // Cel-shading 2-tone shadow + crisp rim highlight
+  // Crisp 2-tone cel shadow + glossy right rim highlight
   ctx.save();
   ctx.clip();
   ctx.fillStyle = pal.jacketShadow;
-  ctx.fillRect(-topW - 2, -50, topW * 0.72, 32);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-  ctx.fillRect(topW - 3.5, -48, 3.5, 26);
+  ctx.fillRect(-topW - 2, -46, topW * 0.72, 30);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fillRect(topW - 4, -44, 4, 26);
   ctx.restore();
 
-  ctx.lineWidth = 2.2;
+  ctx.lineWidth = 2.6;
   ctx.strokeStyle = INK;
   ctx.stroke();
 
@@ -512,121 +538,145 @@ function _drawTorso(ctx, investor, pal, time) {
   if (investor.hasSuitJacket) {
     ctx.fillStyle = pal.shirt;
     ctx.beginPath();
-    ctx.moveTo(-4, -48);
-    ctx.lineTo(6.5, -48);
-    ctx.lineTo(2, -31);
+    ctx.moveTo(-4.5, -43);
+    ctx.lineTo(7, -43);
+    ctx.lineTo(2.2, -27);
     ctx.closePath();
     ctx.fill();
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.strokeStyle = INK;
     ctx.stroke();
 
-    // Suit Lapel notch lines
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    // Bold Suit Lapel notch lines (with glowing cyan trim for Cathie!)
+    ctx.strokeStyle = investor.id === 'wood' ? '#00e5ff' : INK;
+    ctx.lineWidth = investor.id === 'wood' ? 2.0 : 1.7;
     ctx.beginPath();
-    ctx.moveTo(-6, -47);
-    ctx.lineTo(-3, -39);
-    ctx.lineTo(1.5, -31);
-    ctx.moveTo(8, -47);
-    ctx.lineTo(6.5, -39);
-    ctx.lineTo(2.5, -31);
+    ctx.moveTo(-6.5, -42);
+    ctx.lineTo(-3.2, -35);
+    ctx.lineTo(1.8, -27);
+    ctx.moveTo(8.5, -42);
+    ctx.lineTo(7, -35);
+    ctx.lineTo(2.8, -27);
     ctx.stroke();
 
-    // Suit jacket buttons
-    ctx.fillStyle = investor.id === 'nancy' || investor.id === 'mellody' ? '#ffd54f' : INK;
+    // Gold lapel pin / buttons (Warren, Ray, Nancy, Mellody)
+    ctx.fillStyle = investor.id === 'nancy' || investor.id === 'mellody' || investor.id === 'buffett' || investor.id === 'dalio' ? '#ffd54f' : INK;
     ctx.beginPath();
-    ctx.arc(2, -28, 1.4, 0, Math.PI * 2);
+    ctx.arc(2.2, -24.5, 1.8, 0, Math.PI * 2);
     ctx.fill();
+    if (investor.id === 'dalio') {
+      // Gold All-Weather medallion pin on lapel!
+      ctx.fillStyle = '#f59e0b';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(-5, -36, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
 
     // Open-collar Ray Dalio shirt flaps
     if (investor.openCollar) {
       ctx.fillStyle = pal.shirt;
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 1.4;
       ctx.beginPath();
-      ctx.moveTo(-4.5, -48);
-      ctx.lineTo(-7, -43);
-      ctx.lineTo(-1, -44);
+      ctx.moveTo(-4.5, -43);
+      ctx.lineTo(-7.5, -38);
+      ctx.lineTo(-1, -39);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
     }
   } else if (investor.hoodie) {
-    // Retail Trader hoodie strings + kangaroo pocket
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 1.6;
+    // Retail Ape Hoodie: Glowing Diamond Chest Emblem + white cords + neon headphones!
+    ctx.fillStyle = '#00e5ff';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(-1, -46);
-    ctx.lineTo(-2, -36);
-    ctx.moveTo(4, -46);
-    ctx.lineTo(5, -36);
+    ctx.moveTo(2.5, -35);
+    ctx.lineTo(7, -30);
+    ctx.lineTo(2.5, -24.5);
+    ctx.lineTo(-2, -30);
+    ctx.closePath();
+    ctx.fill();
     ctx.stroke();
-    // Headphones resting on neck!
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.moveTo(-2, -41);
+    ctx.lineTo(-3, -33);
+    ctx.moveTo(6, -41);
+    ctx.lineTo(7, -33);
+    ctx.stroke();
+
     if (investor.headphones) {
       ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#22c55e';
-      ctx.lineWidth = 1.6;
+      ctx.strokeStyle = '#00e676';
+      ctx.lineWidth = 1.8;
       ctx.beginPath();
-      ctx.arc(-5, -45, 3.6, 0, Math.PI * 2);
-      ctx.arc(6.5, -45, 3.6, 0, Math.PI * 2);
+      ctx.arc(-6, -40, 4.0, 0, Math.PI * 2);
+      ctx.arc(8, -40, 4.0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
   } else if (investor.id === 'intern') {
     // Intern blue lanyard & Wall Street visitor badge!
     ctx.strokeStyle = '#0ea5e9';
-    ctx.lineWidth = 1.4;
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-3, -48);
-    ctx.lineTo(1, -36);
-    ctx.lineTo(5, -48);
+    ctx.moveTo(-3.5, -43);
+    ctx.lineTo(1.5, -31);
+    ctx.lineTo(6, -43);
     ctx.stroke();
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.4;
-    ctx.fillRect(-2, -36, 6.5, 8);
-    ctx.strokeRect(-2, -36, 6.5, 8);
+    ctx.lineWidth = 1.5;
+    ctx.fillRect(-2, -31, 7.5, 8.5);
+    ctx.strokeRect(-2, -31, 7.5, 8.5);
     ctx.fillStyle = '#0ea5e9';
-    ctx.fillRect(-0.5, -34.5, 3.5, 2.5);
+    ctx.fillRect(-0.4, -29.5, 4.2, 2.8);
   } else {
-    // Michael Burry casual crew-neck tee
+    // Michael Burry casual dark rock-contrarian tee with bold "-100%" short graphic!
     ctx.strokeStyle = pal.jacketShadow;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.arc(1.5, -47, 5.5, 0.15, Math.PI - 0.15);
+    ctx.arc(2, -42, 6, 0.15, Math.PI - 0.15);
     ctx.stroke();
+    ctx.fillStyle = '#ff3d5a';
+    ctx.fillRect(-3.5, -33, 9.5, 3);
   }
 
-  // Nancy Pelosi's iconic Pearl Necklace!
+  // Nancy Pelosi's iconic oversized gleaming Pearl Necklace!
   if (investor.pearls) {
     ctx.fillStyle = '#ffffff';
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1;
-    const pts = [[-4, -46.5], [-1.5, -44.2], [1.5, -43.5], [4.5, -44.2], [6.8, -46.2]];
+    ctx.lineWidth = 1.2;
+    const pts = [[-5.2, -41.5], [-2, -38.8], [1.8, -38], [5.4, -38.8], [8.2, -41.2]];
     for (const [px, py] of pts) {
       ctx.beginPath();
-      ctx.arc(px, py, 2.1, 0, Math.PI * 2);
+      ctx.arc(px, py, 2.7, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     }
   }
 
-  // Fluttering Silk Tie (Warren, Charlie, Intern)
+  // Dramatic Flowing Silk Tie (Warren, Charlie, Intern)
   if (investor.hasTie) {
-    const wave = Math.sin(time * 22) * 4.5;
+    const wave = Math.sin(time * 22) * 5;
     ctx.fillStyle = pal.tie;
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.7;
-    // Knot
+    ctx.lineWidth = 1.9;
     ctx.beginPath();
-    ctx.roundRect(0, -47.5, 4.5, 4, 1.5);
+    ctx.roundRect(0.2, -42.5, 5.2, 4.5, 1.8);
     ctx.fill();
     ctx.stroke();
-    // Streaming blade
     ctx.beginPath();
-    ctx.moveTo(2, -44);
-    ctx.quadraticCurveTo(-8, -39 + wave * 0.4, -22, -32 + wave);
-    ctx.lineTo(-19, -27 + wave);
-    ctx.quadraticCurveTo(-6, -33 + wave * 0.4, 4, -41.5);
+    ctx.moveTo(2.4, -39);
+    ctx.quadraticCurveTo(-8, -34 + wave * 0.4, -24, -27 + wave);
+    ctx.lineTo(-20, -21 + wave);
+    ctx.quadraticCurveTo(-6, -28 + wave * 0.4, 4.8, -36.5);
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
@@ -739,15 +789,33 @@ function _drawArm(ctx, ox, oy, angle, sleeveColor, skinColor, showProp, investor
     ctx.stroke();
   }
 
-  // Hand
-  ctx.fillStyle = skinColor;
-  ctx.beginPath();
-  ctx.arc(0.5, 16, 3.8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  // Hand (or Glowing Diamond Hands Fist for Retail Ape!)
+  if (showProp && investor.diamondHands) {
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.35)';
+    ctx.beginPath();
+    ctx.arc(1, 16, 9, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#7df9ff';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(1, 9);
+    ctx.lineTo(7, 15);
+    ctx.lineTo(1, 22);
+    ctx.lineTo(-5, 15);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else {
+    ctx.fillStyle = skinColor;
+    ctx.beginPath();
+    ctx.arc(0.5, 15.5, 4.3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
 
   // Iconic Character Props!
-  if (showProp) {
+  if (showProp && !investor.diamondHands) {
     const id = investor.id;
     ctx.lineWidth = 1.7;
     ctx.strokeStyle = INK;
@@ -966,55 +1034,84 @@ function _drawSculptedHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, dashi
     ctx.stroke();
   }
 
-  // --- 5. BOTH Expressive Eyes in 3/4 Perspective! ---
+  // --- 5. BIG Glossy Arcade-Cartoon Eyes in 3/4 Perspective! ---
   const panicked = vy > 480;
-  const eyeH = investor.intenseEyes && !panicked ? 2.1 : panicked ? 3.4 : 2.9;
+  const eyeH = investor.intenseEyes && !panicked ? 2.6 : panicked ? 4.4 : 3.9;
 
-  // Under-eye tiredness bags for Intern
+  // Under-eye caffeinated tiredness lines for Intern + comic sweat drop!
   if (investor.underEyeBags) {
-    ctx.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+    ctx.strokeStyle = 'rgba(71, 85, 105, 0.65)';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.arc(1.2, 1.2, 2.6, 0.2, Math.PI - 0.2);
-    ctx.arc(8.5, 1.2, 2.2, 0.2, Math.PI - 0.2);
+    ctx.arc(1.2, 2.2, 3.0, 0.2, Math.PI - 0.2);
+    ctx.arc(8.6, 2.2, 2.5, 0.2, Math.PI - 0.2);
+    ctx.stroke();
+    // Little animated blue cartoon sweat drop on temple!
+    ctx.fillStyle = '#38bdf8';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.moveTo(-6.2, -7.2);
+    ctx.quadraticCurveTo(-4.2, -3.4, -6.2, -2.5);
+    ctx.quadraticCurveTo(-8.2, -3.4, -6.2, -7.2);
+    ctx.fill();
     ctx.stroke();
   }
 
-  // Left eye (closer to viewer) & Right eye (3/4 far side)
+  // Left eye (closer to viewer) & Right eye (3/4 far side) — BIG & EXPRESSIVE!
   const eyes = [
-    { x: 1.4, rx: 2.7, ry: eyeH },
-    { x: 8.6, rx: 2.2, ry: eyeH * 0.95 },
+    { x: 1.2, rx: 3.3, ry: eyeH },
+    { x: 8.7, rx: 2.7, ry: eyeH * 0.96 },
   ];
+  const irisColor =
+    investor.id === 'wood'
+      ? '#7c3aed'
+      : investor.id === 'buffett'
+      ? '#0284c7'
+      : investor.id === 'burry'
+      ? '#dc2626'
+      : investor.id === 'nancy' || investor.id === 'dalio'
+      ? '#0f766e'
+      : '#1e293b';
+
   for (const e of eyes) {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     ctx.ellipse(e.x, -1.6, e.rx, e.ry, 0, 0, Math.PI * 2);
     ctx.fill();
-    ctx.lineWidth = 1.35;
+    ctx.lineWidth = 1.5;
     ctx.strokeStyle = INK;
     ctx.stroke();
 
-    // Pupil
-    ctx.fillStyle = '#0a0f18';
+    // Vibrant iris ring
+    ctx.fillStyle = irisColor;
     ctx.beginPath();
-    ctx.arc(e.x + 0.7, -1.6, 1.35, 0, Math.PI * 2);
+    ctx.arc(e.x + 0.75, -1.5, investor.id === 'intern' ? 1.5 : 2.05, 0, Math.PI * 2);
     ctx.fill();
-    // Eye sparkle
+
+    // Deep glossy pupil
+    ctx.fillStyle = '#060a12';
+    ctx.beginPath();
+    ctx.arc(e.x + 0.85, -1.5, investor.id === 'intern' ? 0.9 : 1.25, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Big Pixar/Anime upper white catchlight + secondary sparkle!
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.arc(e.x + 1.1, -2.3, 0.55, 0, Math.PI * 2);
+    ctx.arc(e.x + 1.35, -2.5, 0.9, 0, Math.PI * 2);
+    ctx.arc(e.x - 0.1, -0.5, 0.42, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Feminine eyelashes accent
+  // Bold stylish eyelashes for female legends
   if (investor.gender === 'f') {
     ctx.strokeStyle = INK;
-    ctx.lineWidth = 1.5;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
-    ctx.moveTo(-1.2, -3.5);
-    ctx.lineTo(-2.6, -4.4);
-    ctx.moveTo(10.5, -3.5);
-    ctx.lineTo(11.8, -4.3);
+    ctx.moveTo(-1.8, -4.0);
+    ctx.lineTo(-3.6, -5.2);
+    ctx.moveTo(10.8, -4.0);
+    ctx.lineTo(12.4, -5.0);
     ctx.stroke();
   }
 
@@ -1095,29 +1192,45 @@ function _drawSculptedHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, dashi
       ctx.lineTo(-9.0, -1.5);
       ctx.stroke();
     } else if (investor.glassesStyle === 'red_rect') {
-      // Cathie Wood's signature bright RED rectangular designer frames!
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
-      ctx.lineWidth = 2.4;
+      // Cathie Wood's signature oversized bright RED designer frames + glossy diagonal lens shine!
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.18)';
+      ctx.lineWidth = 2.6;
       ctx.beginPath();
-      ctx.roundRect(-2.4, -4.8, 7.4, 5.8, 1.8);
-      ctx.roundRect(5.8, -4.8, 6.0, 5.8, 1.8);
+      ctx.roundRect(-2.8, -5.4, 8.0, 6.6, 2.0);
+      ctx.roundRect(5.6, -5.4, 6.6, 6.6, 2.0);
       ctx.fill();
       ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.72)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(-1.2, -4.2); ctx.lineTo(0.8, -0.5);
+      ctx.moveTo(7.2, -4.2); ctx.lineTo(9.0, -0.5);
+      ctx.stroke();
+      ctx.strokeStyle = pal.glasses;
+      ctx.lineWidth = 2.4;
       ctx.beginPath();
       ctx.moveTo(5.0, -2.2);
       ctx.lineTo(5.8, -2.2);
-      ctx.moveTo(-2.4, -2.2);
+      ctx.moveTo(-2.8, -2.2);
       ctx.lineTo(-9.0, -1.5);
       ctx.stroke();
     } else if (investor.glassesStyle === 'thin_silver') {
-      // Jim Simons's intellectual round silver wire frames
-      ctx.lineWidth = 1.6;
+      // Jim Simons's round silver wire frames with glowing cyan quant-matrix lens gleam!
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.24)';
+      ctx.lineWidth = 1.9;
       ctx.beginPath();
-      ctx.arc(1.4, -1.6, 3.8, 0, Math.PI * 2);
-      ctx.moveTo(5.2, -1.6);
-      ctx.lineTo(6.0, -1.6);
-      ctx.moveTo(11.6, -1.6);
-      ctx.arc(8.6, -1.6, 3.2, 0, Math.PI * 2);
+      ctx.arc(1.2, -1.6, 4.1, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(8.7, -1.6, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(5.3, -1.6);
+      ctx.lineTo(5.8, -1.6);
+      ctx.moveTo(-2.9, -1.6);
+      ctx.lineTo(-9.0, -1.2);
       ctx.stroke();
     }
     ctx.restore();
@@ -1292,20 +1405,34 @@ function _drawSculptedHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, dashi
       break;
     }
     case 'retail_cap': {
-      // Retail Trader: Backwards bold red/white cap!
+      // Retail Ape: Iconic Roaring-Kitty RED headband with fluttering twin tails + backwards cap!
       ctx.fillStyle = '#ef4444';
       ctx.beginPath();
-      ctx.arc(0, -6.5, 11.2, Math.PI * 0.96, Math.PI * 2.04);
-      ctx.lineTo(11, -6.5);
-      ctx.lineTo(-19, -6.5); // backwards brim!
-      ctx.lineTo(-17, -10.5);
+      ctx.arc(0, -6.5, 11.4, Math.PI * 0.96, Math.PI * 2.04);
+      ctx.lineTo(11.2, -6.5);
+      ctx.lineTo(-19.5, -6.5); // backwards brim
+      ctx.lineTo(-17.5, -10.5);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // White diamond emblem on cap
-      ctx.fillStyle = '#ffffff';
+      // Fluttering red headband ribbons streaming behind!
+      ctx.fillStyle = '#ff1744';
       ctx.beginPath();
-      ctx.arc(2, -12, 2.4, 0, Math.PI * 2);
+      ctx.moveTo(-9.5, -7.2);
+      ctx.quadraticCurveTo(-18, -11 + wind * 0.6, -24, -6 + wind);
+      ctx.lineTo(-22, -2.5 + wind);
+      ctx.quadraticCurveTo(-15, -6.5 + wind * 0.4, -9.5, -5.0);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Crisp cyan diamond emblem on cap
+      ctx.fillStyle = '#7df9ff';
+      ctx.beginPath();
+      ctx.moveTo(2.5, -15);
+      ctx.lineTo(5.5, -11.8);
+      ctx.lineTo(2.5, -8.8);
+      ctx.lineTo(-0.5, -11.8);
+      ctx.closePath();
       ctx.fill();
       break;
     }
@@ -1570,14 +1697,23 @@ export function renderInvestorPortrait(canvas, investor, locked = false) {
     return;
   }
 
+  // Vibrant Brawl-Stars-style Radial Character Spotlight Halo behind unlocked portraits!
   ctx.save();
-  ctx.translate(w * 0.52, h - 6);
+  const spot = ctx.createRadialGradient(w * 0.5, h * 0.48, 4, w * 0.5, h * 0.48, w * 0.48);
+  spot.addColorStop(0, `${investor.accent}44`);
+  spot.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = spot;
+  ctx.fillRect(0, 0, w, h);
+  ctx.restore();
+
+  ctx.save();
+  ctx.translate(w * 0.52, h - 7);
   drawInvestorCelShaded(ctx, investor, {
     runCycle: 0.35,
     sliding: false,
     grounded: false,
-    time: 0,
-    scale,
+    time: 0.35,
+    scale: scale * 0.96,
   });
   ctx.restore();
 }
@@ -1604,8 +1740,8 @@ export function renderInvestorFaceIcon(canvas, investor, alive = true) {
     ctx.translate(w * 0.5, h * 0.92);
     drawGhostCharacter(ctx, { time: 0, scale: w / 64, silhouette: false });
   } else {
-    const scale = w / 36;
-    _drawSculptedHead(ctx, investor, investor.palette, w * 0.52, h * 0.58, {
+    const scale = w / 40;
+    _drawSculptedHead(ctx, investor, investor.palette, w * 0.50, h * 0.58, {
       time: 0,
       vy: 0,
       dashing: false,
