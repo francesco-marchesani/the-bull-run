@@ -1,11 +1,12 @@
-import { SoundEngine } from './audio.js?v=22';
-import { GiantBearBoss } from './boss.js?v=22';
-import { Broker } from './broker.js?v=22';
-import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=22';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=22';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=22';
-import { ParticleSystem } from './particles.js?v=22';
-import { renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=22';
+import { SoundEngine } from './audio.js?v=24';
+import { GiantBearBoss } from './boss.js?v=24';
+import { Broker } from './broker.js?v=24';
+import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=24';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=24';
+import { LiveTickerFeed } from './liveTicker.js?v=24';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=24';
+import { ParticleSystem } from './particles.js?v=24';
+import { renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=24';
 
 const TUTORIAL_PAGES = [
   {
@@ -201,6 +202,7 @@ class CandleRunGame {
 
     this.elBtnMute = document.getElementById('btn-mute');
     this.elBtnPause = document.getElementById('btn-pause');
+    this.elTickerBadge = document.getElementById('ticker-badge');
     this.elTouchControls = document.getElementById('touch-controls');
     this.elTutorial = document.getElementById('screen-tutorial');
     this.elTutBody = document.getElementById('tut-body');
@@ -258,7 +260,14 @@ class CandleRunGame {
       coffee: 0,
     };
 
+    this.tickerFeed = new LiveTickerFeed((quotes, isLive) => {
+      // Only update top ticker with live prices when in Menu, Endless, or Daily mode!
+      if (!this.activeLevel || this.activeLevel.isDaily) {
+        this._renderLiveTicker(quotes, isLive);
+      }
+    });
     this._setDefaultTicker();
+    this.tickerFeed.start();
     this._buildInvestorSelector();
     this._buildLevelSelector();
     this._renderShop();
@@ -280,7 +289,27 @@ class CandleRunGame {
     requestAnimationFrame((ts) => this._loop(ts));
   }
 
+  _renderLiveTicker(quotes, isLive) {
+    const track = document.getElementById('ticker-track');
+    if (!track) return;
+    if (this.elTickerBadge) {
+      this.elTickerBadge.textContent = isLive ? 'LIVE ●' : 'SIM';
+      this.elTickerBadge.className = `ticker-badge${isLive ? ' live' : ''}`;
+    }
+    const html = quotes
+      .map((q) => {
+        const cls = q.chgPct >= 0 ? 'ticker-up' : 'ticker-down';
+        return `<span class="ticker-item"><span class="ticker-sym">${q.sym}</span><span>${this.tickerFeed.formatPrice(q.price)}</span><span class="${cls}">${this.tickerFeed.formatChange(q.chgPct)}</span></span>`;
+      })
+      .join('');
+    track.innerHTML = html + html;
+  }
+
   _setDefaultTicker() {
+    if (this.tickerFeed) {
+      this._renderLiveTicker(this.tickerFeed.quotes, this.tickerFeed.isLive);
+      return;
+    }
     const track = document.getElementById('ticker-track');
     const html = DEFAULT_TICKERS.map((s) => {
       const cls = s.chg.startsWith('+') ? 'ticker-up' : 'ticker-down';
@@ -290,9 +319,17 @@ class CandleRunGame {
   }
 
   _setHistoricalTicker(level) {
+    if (level.isDaily && this.tickerFeed) {
+      this._renderLiveTicker(this.tickerFeed.quotes, this.tickerFeed.isLive);
+      return;
+    }
+    if (this.elTickerBadge) {
+      this.elTickerBadge.textContent = `HIST ${level.year}`;
+      this.elTickerBadge.className = 'ticker-badge hist';
+    }
     const track = document.getElementById('ticker-track');
     const items = level.tickers.map((t) => {
-      const isDown = t.includes('-') || t.includes('$0.00');
+      const isDown = t.includes('-') || t.includes('$0.00') || t.includes('HALTED');
       const cls = isDown ? 'ticker-down' : 'ticker-up';
       return `<span class="ticker-item"><span class="ticker-sym">[${level.year}]</span><span class="${cls}">${t}</span></span>`;
     }).join('');
@@ -1040,7 +1077,14 @@ class CandleRunGame {
   returnToMenu() {
     this.state = 'menu';
     this.sound.stopMusic();
+    this.tickerFeed = new LiveTickerFeed((quotes, isLive) => {
+      // Only update top ticker with live prices when in Menu, Endless, or Daily mode!
+      if (!this.activeLevel || this.activeLevel.isDaily) {
+        this._renderLiveTicker(quotes, isLive);
+      }
+    });
     this._setDefaultTicker();
+    this.tickerFeed.start();
     this._buildInvestorSelector();
     this._buildLevelSelector();
     this._renderShop();
@@ -1157,7 +1201,14 @@ class CandleRunGame {
       this.sound.startMusic(isBearishEra ? 'crash' : 'bull');
     } else {
       this.elLevelProgressWrap.classList.add('hidden');
-      this._setDefaultTicker();
+      this.tickerFeed = new LiveTickerFeed((quotes, isLive) => {
+      // Only update top ticker with live prices when in Menu, Endless, or Daily mode!
+      if (!this.activeLevel || this.activeLevel.isDaily) {
+        this._renderLiveTicker(quotes, isLive);
+      }
+    });
+    this._setDefaultTicker();
+    this.tickerFeed.start();
       this._announcePhase(MARKET_PHASES[0], false);
       this.sound.startMusic('bull');
     }

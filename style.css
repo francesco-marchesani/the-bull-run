@@ -61,7 +61,7 @@ html, body {
 }
 
 .ticker-badge {
-  background: var(--bear);
+  background: #334155;
   color: #fff;
   font-family: var(--font-mono);
   font-size: 11px;
@@ -69,10 +69,20 @@ html, body {
   letter-spacing: 0.08em;
   padding: 2px 7px;
   border-radius: 3px;
-  animation: pulseBadge 2s infinite;
   position: relative;
   z-index: 2;
   flex-shrink: 0;
+}
+
+.ticker-badge.live {
+  background: var(--bull);
+  color: #052010;
+  animation: pulseBadge 2s infinite;
+}
+
+.ticker-badge.hist {
+  background: var(--amber);
+  color: #1a1100;
 }
 
 @keyframes pulseBadge {

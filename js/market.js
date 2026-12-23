@@ -1,6 +1,6 @@
 // Candlestick Terrain Generator, Market Regimes, Deterministic Historical Levels & Wall Street Castle
 
-import { drawStockMedallion } from './stocks.js?v=22';
+import { drawStockMedallion } from './stocks.js?v=24';
 
 function createSeededRng(seed) {
   let a = seed >>> 0;
