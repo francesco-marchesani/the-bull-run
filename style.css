@@ -471,6 +471,54 @@ html, body {
   box-shadow: 0 0 10px rgba(255, 213, 79, 0.35);
 }
 
+.era-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.era-toolbar .stocks-summary {
+  margin-bottom: 0;
+}
+
+.timetrial-toggle {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.timetrial-toggle.active {
+  border-color: var(--cyan);
+  background: rgba(0, 212, 255, 0.18);
+  color: #e0f7ff;
+  box-shadow: 0 0 12px rgba(0, 212, 255, 0.35);
+}
+
+.timer-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 5px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.timer-val { color: #e0f7ff; }
+.ghost-delta { font-size: 10px; color: var(--cyan); }
+.ghost-delta.ahead { color: var(--bull); }
+.ghost-delta.behind { color: var(--bear); }
+
 .stocks-summary {
   font-family: var(--font-mono);
   font-size: 10px;

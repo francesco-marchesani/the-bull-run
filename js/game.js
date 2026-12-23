@@ -1,9 +1,10 @@
-import { SoundEngine } from './audio.js?v=17';
-import { Broker } from './broker.js?v=17';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=17';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=17';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=17';
-import { ParticleSystem } from './particles.js?v=17';
+import { SoundEngine } from './audio.js?v=18';
+import { GiantBearBoss } from './boss.js?v=18';
+import { Broker } from './broker.js?v=18';
+import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=18';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=18';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=18';
+import { ParticleSystem } from './particles.js?v=18';
 
 const TUTORIAL_PAGES = [
   {
@@ -61,6 +62,7 @@ const STORAGE_DAILY_KEY = 'bull_run_daily_v1';
 const STORAGE_ONBOARD_KEY = 'bull_run_onboarded_v1';
 const STORAGE_ACH_KEY = 'bull_run_achievements_v1';
 const STORAGE_STOCKS_KEY = 'bull_run_stocks_v1';
+const STORAGE_GHOSTS_KEY = 'bull_run_ghosts_v1';
 
 const SHOP_UPGRADES = [
   { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+15% dividend & alpha value', baseCost: 150000, maxLvl: 5 },
@@ -107,6 +109,7 @@ class CandleRunGame {
     this.broker = new Broker();
     this.market = new MarketWorld();
     this.particles = new ParticleSystem();
+    this.boss = new GiantBearBoss();
 
     // Persistent selections & progression — starts as Intern!
     this.selectedInvestorId = localStorage.getItem(STORAGE_INVESTOR_KEY) || 'intern';
@@ -124,7 +127,13 @@ class CandleRunGame {
     this.unlockedInvestors = new Set(JSON.parse(localStorage.getItem(STORAGE_UNLOCKED_KEY) || '["intern"]'));
     this.unlockedAch = new Set(JSON.parse(localStorage.getItem(STORAGE_ACH_KEY) || '[]'));
     this.collectedStocks = new Set(JSON.parse(localStorage.getItem(STORAGE_STOCKS_KEY) || '[]'));
+    this.savedGhosts = JSON.parse(localStorage.getItem(STORAGE_GHOSTS_KEY) || '{}');
     this.runStocks = new Set();
+    this.timeTrialMode = false;
+    this.runTimer = 0;
+    this.ghostRecordTimer = 0;
+    this.currentGhostSamples = [];
+    this.activeGhost = null;
     this.dailyRecord = JSON.parse(localStorage.getItem(STORAGE_DAILY_KEY) || '{}');
     this.hasOnboarded = localStorage.getItem(STORAGE_ONBOARD_KEY) === '1';
     this.onboardTimer = 0;
@@ -162,6 +171,9 @@ class CandleRunGame {
     this.elLevelProgressTitle = document.getElementById('level-progress-title');
     this.elLevelProgressPct = document.getElementById('level-progress-pct');
     this.elLevelProgressFill = document.getElementById('level-progress-fill');
+    this.elHudTimerRow = document.getElementById('hud-timer-row');
+    this.elHudTimer = document.getElementById('hud-timer');
+    this.elHudGhostDelta = document.getElementById('hud-ghost-delta');
     this.elHudLevelStocks = document.getElementById('hud-level-stocks');
     this.elLivesCard = document.getElementById('lives-card');
     this.elLivesHearts = document.getElementById('hud-lives');
@@ -460,6 +472,8 @@ class CandleRunGame {
           return `<span class="mini-stock${got ? ' got' : ''}">${got ? '★' : ''}${sym}</span>`;
         })
         .join('');
+      const bestGhost = this.savedGhosts[lvl.id];
+      const timeTag = bestGhost ? ` · ⏱${this._formatTime(bestGhost.time)}` : '';
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = `level-card${lvl.id === this.selectedLevelId ? ' selected' : ''}${cleared ? ' cleared' : ''}`;
@@ -470,7 +484,7 @@ class CandleRunGame {
           <span class="level-badge">${starStr}</span>
         </div>
         <div class="level-name">${lvl.id}. ${lvl.name}</div>
-        <div class="level-dist">${lvl.distanceGoal}m</div>
+        <div class="level-dist">${lvl.distanceGoal}m${timeTag}</div>
         <div class="level-stocks-mini">${stockBadges}</div>
       `;
       btn.addEventListener('click', () => {
@@ -654,7 +668,9 @@ class CandleRunGame {
     const btnStart = document.getElementById('btn-start');
     if (this.selectedMode === 'campaign') {
       const lvl = HISTORICAL_LEVELS.find((l) => l.id === this.selectedLevelId) || HISTORICAL_LEVELS[0];
-      btnStart.textContent = `PLAY ${lvl.year}: ${lvl.name.toUpperCase()} ▶`;
+      btnStart.textContent = this.timeTrialMode
+        ? `⏱️ TIME TRIAL ${lvl.year}: ${lvl.name.toUpperCase()} ▶`
+        : `PLAY ${lvl.year}: ${lvl.name.toUpperCase()} ▶`;
     } else if (this.selectedMode === 'daily') {
       btnStart.textContent = "PLAY TODAY'S DAILY CHALLENGE ▶";
     } else {
@@ -670,6 +686,15 @@ class CandleRunGame {
       if (document.hidden && this.state === 'playing') {
         this.togglePause();
       }
+    });
+
+    document.getElementById('btn-timetrial-toggle').addEventListener('click', (e) => {
+      this.timeTrialMode = !this.timeTrialMode;
+      e.currentTarget.classList.toggle('active', this.timeTrialMode);
+      e.currentTarget.textContent = this.timeTrialMode
+        ? '⏱️ TIME TRIAL (GHOST): ON'
+        : '⏱️ TIME TRIAL (GHOST): OFF';
+      this._syncModeUI();
     });
 
     document.getElementById('tab-campaign').addEventListener('click', () => {
@@ -901,6 +926,13 @@ class CandleRunGame {
     return '$' + safe.toLocaleString('en-US');
   }
 
+  _formatTime(sec) {
+    const s = Math.max(0, Number(sec) || 0);
+    const mins = Math.floor(s / 60);
+    const rem = (s % 60).toFixed(2).padStart(5, '0');
+    return `${String(mins).padStart(2, '0')}:${rem}`;
+  }
+
   openTutorial(step = 0) {
     if (this.state === 'playing') {
       this._wasPausedByTut = true;
@@ -1018,6 +1050,19 @@ class CandleRunGame {
     };
 
     this.particles.clear();
+    this.boss.reset();
+    this.runTimer = 0;
+    this.ghostRecordTimer = 0;
+    this.currentGhostSamples = [];
+    this.activeGhost =
+      this.activeLevel && this.timeTrialMode && !this.activeLevel.isDaily
+        ? this.savedGhosts[this.activeLevel.id] || null
+        : null;
+
+    if (this.elHudTimerRow) {
+      this.elHudTimerRow.classList.toggle('hidden', !(this.activeLevel && this.timeTrialMode && !this.activeLevel.isDaily));
+    }
+
     const startX = Math.round(Math.min(260, Math.max(110, this.width * 0.22)));
     this.market.reset(this.width, this.height, this.activeLevel, startX);
 
@@ -1341,7 +1386,7 @@ class CandleRunGame {
       }
     }
 
-    // Update Market & Broker
+    // Update Market, Boss & Broker
     const bullActive = this.activePowerups.bull > 0;
     this.market.update(
       dt,
@@ -1356,11 +1401,40 @@ class CandleRunGame {
       progress
     );
 
+    // Time Trial Stopwatch & Ghost Recording
+    if (this.activeLevel && this.timeTrialMode && !this.activeLevel.isDaily) {
+      this.runTimer += dt;
+      this.ghostRecordTimer += dt;
+      if (this.ghostRecordTimer >= 0.08) {
+        this.ghostRecordTimer = 0;
+        this.currentGhostSamples.push({
+          t: +this.runTimer.toFixed(2),
+          s: Math.round(this.market.scrollOffset),
+          y: Math.round(this.broker.y),
+          sl: this.broker.sliding ? 1 : 0,
+        });
+      }
+    }
+
+    // Activate Giant Bear Boss for the final ~15-20s gauntlet before the Wall Street Castle!
+    if (this.activeLevel && progress >= 0.68 && !this.boss.active && !this.boss.defeated) {
+      if (this.boss.activate(this.width, this.height)) {
+        this._announceCustomBanner(
+          '🐻 MEGA BEAR BOSS!',
+          'Survive his Put Bombs (JUMP) & Margin Swipes (SLIDE) to reach the Castle!',
+          '#ff3d5a'
+        );
+        this.sound.phaseChange(true);
+      }
+    }
+    this.boss.update(dt, this.width, this.height, this.broker, this.currentSpeed, this.sound, this.particles);
+
     const prevY = this.broker.update(dt, this.currentSpeed, this.sound, this.particles, this.activePowerups);
     this._resolveCandleLanding(prevY);
     this._resolveCollectibles(dt);
     this._resolvePowerups();
     this._resolveObstacles();
+    this._resolveBossProjectiles();
     this._checkLiquidationFloor();
 
     this.particles.update(dt, this.currentSpeed);
@@ -1614,6 +1688,40 @@ class CandleRunGame {
     }
   }
 
+  _resolveBossProjectiles() {
+    if (!this.boss.active || this.boss.projectiles.length === 0) return;
+    const hb = this.broker.getHitbox();
+    const superInvuln = this.activePowerups.bull > 0 || this.feverTimer > 0;
+
+    for (let i = this.boss.projectiles.length - 1; i >= 0; i--) {
+      const p = this.boss.projectiles[i];
+      const overlap =
+        hb.x < p.x + p.w - 4 &&
+        hb.x + hb.w > p.x + 4 &&
+        hb.y < p.y + p.h - 4 &&
+        hb.y + hb.h > p.y + 4;
+      if (!overlap) continue;
+
+      p.smashed = true;
+      if (superInvuln) {
+        this.score += Math.round(500 * this._getTotalMultiplier());
+        this.sound.smash();
+        this.particles.burst(p.x, p.y, '#ff3d5a', 14, 240, 4.5);
+        continue;
+      }
+      if (this.invulnTimer > 0) continue;
+      if (this.activePowerups.shield > 0) {
+        this.activePowerups.shield = 0;
+        this.invulnTimer = 1.2;
+        this.sound.shieldSave();
+        this.particles.addFloatingText(this.broker.x, this.broker.y - 70, '🛡️ SHIELDED BOSS HIT!', '#00d4ff', 1.2);
+        continue;
+      }
+      this._takeDamage('LIQUIDATED · CRUSHED BY MEGA BEAR BOSS', false);
+      return;
+    }
+  }
+
   _takeDamage(reason, isFall) {
     this.lives = Math.max(0, this.lives - 1);
     this._updateLivesHud();
@@ -1678,6 +1786,12 @@ class CandleRunGame {
     this.celebrateTimer = 2.8;
     this.fireworkTimer = 0;
     this.sound.stopMusic();
+
+    // Defeat the Giant Bear Boss triumphantly at the Castle gates!
+    if (this.boss.defeat(this.particles, this.sound)) {
+      this.score += 5000;
+    }
+
     this.sound.victoryFanfare();
 
     if (this.activeLevel) {
@@ -1769,6 +1883,19 @@ class CandleRunGame {
       this._unlockAchievement('history_maker');
       if (earnedStars >= 3) this._unlockAchievement('flawless_era');
       if (this.completedLevels.size >= HISTORICAL_LEVELS.length) this._unlockAchievement('century_master');
+
+      // Save Time Trial Ghost Run if faster than previous record!
+      if (this.timeTrialMode && this.runTimer > 0) {
+        const prevG = this.savedGhosts[lvl.id];
+        if (!prevG || this.runTimer < prevG.time) {
+          this.savedGhosts[lvl.id] = {
+            time: +this.runTimer.toFixed(2),
+            investorId: this.broker.investor.id,
+            samples: this.currentGhostSamples,
+          };
+          localStorage.setItem(STORAGE_GHOSTS_KEY, JSON.stringify(this.savedGhosts));
+        }
+      }
     }
 
     if (this.elVictoryStars) {
@@ -1778,7 +1905,9 @@ class CandleRunGame {
     this._renderLeaderboard();
     this._vibrate([30, 40, 60]);
 
-    this.elVictoryEra.textContent = `${lvl.year} · ${lvl.name.toUpperCase()} — CLEARED! (+${this._formatMoney(this.score + vaultBonus)} TO VAULT)`;
+    const timeSummary =
+      this.timeTrialMode && !lvl.isDaily ? ` · ⏱️ ${this._formatTime(this.runTimer)}` : '';
+    this.elVictoryEra.textContent = `${lvl.year} · ${lvl.name.toUpperCase()} — CLEARED!${timeSummary} (+${this._formatMoney(this.score + vaultBonus)} TO VAULT)`;
     this.elVictoryScore.textContent = this._formatMoney(this.score);
     this.elVictoryCoins.textContent = String(this.dividendsCollected);
     this.elVictorySmashed.textContent = String(this.wallsSmashed);
@@ -1878,6 +2007,23 @@ class CandleRunGame {
         const displayMeters = Math.round((pct / 100) * this.activeLevel.distanceGoal);
         this.elDistance.textContent = `${displayMeters}/${this.activeLevel.distanceGoal}m`;
       }
+      if (this.timeTrialMode && !this.activeLevel.isDaily && this.elHudTimer) {
+        this.elHudTimer.textContent = `⏱️ ${this._formatTime(this.runTimer)}`;
+        if (this.elHudGhostDelta) {
+          if (this.activeGhost && this.activeGhost.samples.length > 0) {
+            const gs = this._sampleGhostAt(this.runTimer);
+            const diffPx = this.market.scrollOffset - gs.s;
+            const ahead = diffPx >= 0;
+            this.elHudGhostDelta.textContent = ahead
+              ? `👻 AHEAD (+${Math.round(diffPx / 28)}m)`
+              : `👻 BEHIND (${Math.round(diffPx / 28)}m)`;
+            this.elHudGhostDelta.className = `ghost-delta ${ahead ? 'ahead' : 'behind'}`;
+          } else {
+            this.elHudGhostDelta.textContent = '👻 RECORDING NEW GHOST';
+            this.elHudGhostDelta.className = 'ghost-delta';
+          }
+        }
+      }
     } else {
       const distStr = `${Math.floor(this.distance)}m`;
       if (cache.dist !== distStr) {
@@ -1934,6 +2080,54 @@ class CandleRunGame {
     }
   }
 
+  _sampleGhostAt(t) {
+    const samples = this.activeGhost.samples;
+    if (!samples || samples.length === 0) return { s: 0, y: 300, sl: 0 };
+    if (t <= samples[0].t) return samples[0];
+    const last = samples[samples.length - 1];
+    if (t >= last.t) return last;
+    let lo = 0;
+    let hi = samples.length - 1;
+    while (lo < hi - 1) {
+      const mid = (lo + hi) >> 1;
+      if (samples[mid].t <= t) lo = mid;
+      else hi = mid;
+    }
+    const a = samples[lo];
+    const b = samples[hi];
+    const frac = (t - a.t) / Math.max(0.001, b.t - a.t);
+    return {
+      s: a.s + (b.s - a.s) * frac,
+      y: a.y + (b.y - a.y) * frac,
+      sl: a.sl,
+    };
+  }
+
+  _drawGhost(ctx) {
+    if (!this.timeTrialMode || !this.activeGhost || this.state !== 'playing') return;
+    const gs = this._sampleGhostAt(this.runTimer);
+    const gx = this.broker.baseX + (gs.s - this.market.scrollOffset);
+    if (gx < -60 || gx > this.width + 60) return;
+
+    const inv = getInvestorById(this.activeGhost.investorId);
+    ctx.save();
+    ctx.globalAlpha = 0.42;
+    ctx.translate(gx, gs.y);
+    drawInvestorCelShaded(ctx, inv, {
+      runCycle: this.time * 12,
+      sliding: gs.sl === 1,
+      grounded: true,
+      time: this.time,
+      scale: 1.04,
+    });
+    ctx.globalAlpha = 0.85;
+    ctx.fillStyle = '#00d4ff';
+    ctx.font = '900 9px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`👻 ${this._formatTime(this.activeGhost.time)}`, 0, -74);
+    ctx.restore();
+  }
+
   _render() {
     const ctx = this.ctx;
     ctx.save();
@@ -1947,6 +2141,8 @@ class CandleRunGame {
     const phase = MARKET_PHASES[this.phaseIndex];
     this.market.drawBackground(ctx, this.width, this.height, phase, this.time, this.activeLevel);
     this.market.drawWorld(ctx, this.time, this.width);
+    this.boss.draw(ctx, this.time);
+    this._drawGhost(ctx);
 
     const showBroker = this.invulnTimer <= 0 || Math.floor(this.time * 18) % 2 === 0;
     if (showBroker) {
