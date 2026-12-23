@@ -6,7 +6,7 @@ A fast-paced, cel-shaded side-scrolling endless runner where you sprint across l
 - **10 Playable Wall Street Investors (1 Starter + 9 Progressive Unlockables in Cel-Shading)**:
   1. **Intern** (*Coffee Runner* — Starter, `$0`): +5% Hustle Earnings
   2. **Retail** (*Reddit Ape* — `$60K`): +10% Dividends & Close Calls
-  3. **Quant** (*Algo Wizard* — `$220K`): +15% Dash & +10% Fever
+  3. **Jim** (*Medallion Quant* — `$220K`): +15% Dash & +10% Fever
   4. **Cathie** (*Disruptor* — `$650K`): +25% Dash & Bull Rush
   5. **Michael** (*Big Short* — `$1.6M`): +35% Wall Smash & +20% Bear
   6. **Mellody** (*Boardroom Boss* — `$3.2M`): +25% Yield & +15% Gains

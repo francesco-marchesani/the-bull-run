@@ -1,9 +1,9 @@
-import { SoundEngine } from './audio.js?v=12';
-import { Broker } from './broker.js?v=12';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=12';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=12';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=12';
-import { ParticleSystem } from './particles.js?v=12';
+import { SoundEngine } from './audio.js?v=13';
+import { Broker } from './broker.js?v=13';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=13';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=13';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=13';
+import { ParticleSystem } from './particles.js?v=13';
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
 const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';

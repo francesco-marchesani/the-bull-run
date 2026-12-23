@@ -59,30 +59,31 @@ export const INVESTORS = [
   },
   {
     id: 'quant',
-    name: 'Quant',
-    title: 'Algo Wizard',
+    name: 'Jim',
+    title: 'Medallion Quant',
     perkLabel: '+15% Dash & +10% Fever',
     accent: '#06b6d4',
     cost: 220000,
     palette: {
-      hair: '#1e293b',
-      hairShadow: '#0f172a',
-      skin: '#f7d1b2',
-      skinShadow: '#d9a682',
-      jacket: '#18181b',       // sleek black tech turtleneck
-      jacketShadow: '#09090b',
-      shirt: '#27272a',
+      hair: '#e2e8f0',       // iconic silver-white hair & neat white beard (Jim Simons!)
+      hairShadow: '#94a3b8',
+      skin: '#f5ccb0',
+      skinShadow: '#d6a07c',
+      jacket: '#1e293b',     // dark navy blazer over black turtleneck
+      jacketShadow: '#0f172a',
+      shirt: '#111827',
       tie: '#06b6d4',
-      pants: '#27272a',
+      pants: '#1e293b',
       shoe: '#09090b',
-      glasses: '#0f172a',      // thick black nerd-chic frames
-      prop: '#06b6d4',         // glowing algo laptop!
+      glasses: '#94a3b8',
+      prop: '#06b6d4',       // glowing Medallion algo terminal!
     },
-    hairStyle: 'burry',
+    hairStyle: 'dalio',
     hasGlasses: true,
-    glassesStyle: 'red_rect',
+    glassesStyle: 'round_gold',
     hasTie: false,
     hasStubble: false,
+    hasWhiteBeard: true,
     casual: true,
   },
   {
@@ -622,6 +623,12 @@ function _drawCelHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, celebratin
     ctx.fillStyle = 'rgba(72, 48, 32, 0.28)';
     ctx.beginPath();
     ctx.arc(2.5, 6.5, 7.5, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  if (investor.hasWhiteBeard) {
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.arc(2.0, 7.5, 8.2, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
