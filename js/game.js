@@ -1,10 +1,10 @@
-import { SoundEngine } from './audio.js?v=19';
-import { GiantBearBoss } from './boss.js?v=19';
-import { Broker } from './broker.js?v=19';
-import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=19';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=19';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=19';
-import { ParticleSystem } from './particles.js?v=19';
+import { SoundEngine } from './audio.js?v=20';
+import { GiantBearBoss } from './boss.js?v=20';
+import { Broker } from './broker.js?v=20';
+import { drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=20';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=20';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=20';
+import { ParticleSystem } from './particles.js?v=20';
 
 const TUTORIAL_PAGES = [
   {
@@ -218,7 +218,7 @@ class CandleRunGame {
     this._hudThrottle = 0;
 
     this.activeLevel = null; // null in Endless, level object in Campaign
-    this.leverage = 1;       // 1 = 1x Cash (3 lives), 2 = 2x Margin (2 lives, 1.6x$), 5 = 5x Degen (1 life, 2.5x$)
+    this.leverage = 1;       // 1 = 1x Cash (3 lives, 1.0x$), 2 = 2x Margin (2 lives, 1.2x$), 5 = 5x Degen (1 life, 1.4x$)
     this.maxLives = 3;
     this.lives = 3;
     this.passedBestInRun = false;
@@ -1223,7 +1223,7 @@ class CandleRunGame {
       invMult = 1.2;
     }
 
-    const levMult = this.leverage === 5 ? 2.5 : this.leverage === 2 ? 1.6 : 1.0;
+    const levMult = this.leverage === 5 ? 1.4 : this.leverage === 2 ? 1.2 : 1.0;
     return this.combo * phaseMult * diamondMult * bullMult * coffeeMult * feverMult * invMult * levMult;
   }
 
