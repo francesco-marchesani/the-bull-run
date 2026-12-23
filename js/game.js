@@ -1,9 +1,9 @@
-import { SoundEngine } from './audio.js?v=10';
-import { Broker } from './broker.js?v=10';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=10';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=10';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=10';
-import { ParticleSystem } from './particles.js?v=10';
+import { SoundEngine } from './audio.js?v=11';
+import { Broker } from './broker.js?v=11';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=11';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=11';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=11';
+import { ParticleSystem } from './particles.js?v=11';
 
 const STORAGE_BEST_KEY = 'candle_run_best_portfolio_v1';
 const STORAGE_INVESTOR_KEY = 'bull_run_investor_v2';
@@ -141,12 +141,16 @@ class CandleRunGame {
     this.elBtnPause = document.getElementById('btn-pause');
     this.elTouchControls = document.getElementById('touch-controls');
 
-    // Game State
+    // Game State & Fixed-Timestep Engine
     this.state = 'menu'; // 'menu' | 'playing' | 'paused' | 'celebrating' | 'gameover' | 'victory'
     this.width = 1280;
     this.height = 720;
     this.time = 0;
     this.lastFrameTime = 0;
+    this.accumulator = 0;
+    this.FIXED_DT = 1 / 120; // Deterministic 120Hz physics across 60Hz/90Hz/120Hz/144Hz displays!
+    this._hudCache = {};
+    this._hudThrottle = 0;
 
     this.activeLevel = null; // null in Endless, level object in Campaign
     this.maxLives = 3;
@@ -576,6 +580,13 @@ class CandleRunGame {
 
   _bindEvents() {
     window.addEventListener('resize', () => this._resize());
+    document.addEventListener('visibilitychange', () => {
+      this.lastFrameTime = 0;
+      this.accumulator = 0;
+      if (document.hidden && this.state === 'playing') {
+        this.togglePause();
+      }
+    });
 
     document.getElementById('tab-campaign').addEventListener('click', () => {
       this.selectedMode = 'campaign';
@@ -851,6 +862,10 @@ class CandleRunGame {
     this.invulnTimer = 0;
     this.shakeTimer = 0;
     this.hitstopTimer = 0;
+    this.accumulator = 0;
+    this.lastFrameTime = 0;
+    this._hudCache = {};
+    this._hudThrottle = 0;
 
     // Passive starting power-ups: Ray Dalio & Warren = Stop-Loss Shield!
     this.activePowerups = {
@@ -1005,25 +1020,39 @@ class CandleRunGame {
   }
 
   _loop(ts) {
-    const rawDt = this.lastFrameTime ? (ts - this.lastFrameTime) / 1000 : 0.016;
+    const rawDt = this.lastFrameTime ? (ts - this.lastFrameTime) / 1000 : this.FIXED_DT;
     this.lastFrameTime = ts;
-    const dt = Math.min(rawDt, 0.05);
+    // Clamp frame delta to prevent spiral-of-death after tab switches or lag spikes
+    const frameDt = Math.min(Math.max(rawDt, 0), 0.05);
 
     if (this.state === 'menu') {
-      this.time += dt;
-      this.market.update(dt, 125, this.width, this.height, MARKET_PHASES[0], 1, false, this.time);
+      this.time += frameDt;
+      this.market.update(frameDt, 125, this.width, this.height, MARKET_PHASES[0], 1, false, this.time);
       const under = this.market.findCandleUnder(this.broker.baseX);
       if (under) {
-        this.broker.y += (under.topY - this.broker.y) * Math.min(1, dt * 8);
+        this.broker.y += (under.topY - this.broker.y) * Math.min(1, frameDt * 8);
       }
       this.broker.grounded = true;
-      this.broker.runCycle += dt * 6;
+      this.broker.runCycle += frameDt * 6;
       this._render();
     } else if (this.state === 'playing') {
-      this._update(dt);
+      // Fixed-Timestep 120Hz Physics Accumulator for silky, rock-solid platforming!
+      this.accumulator += frameDt;
+      let steps = 0;
+      while (this.accumulator >= this.FIXED_DT && steps < 6 && this.state === 'playing') {
+        this._update(this.FIXED_DT);
+        this.accumulator -= this.FIXED_DT;
+        steps++;
+      }
+      // Throttled dirty-checked HUD update (~24Hz max -> zero DOM thrashing!)
+      this._hudThrottle += frameDt;
+      if (this._hudThrottle >= 0.04) {
+        this._hudThrottle = 0;
+        this._updateHud();
+      }
       this._render();
     } else if (this.state === 'celebrating') {
-      this._updateCelebration(dt);
+      this._updateCelebration(frameDt);
       this._render();
     } else {
       this._render();
@@ -1180,7 +1209,6 @@ class CandleRunGame {
     this._checkLiquidationFloor();
 
     this.particles.update(dt, this.currentSpeed);
-    this._updateHud();
   }
 
   /**
@@ -1193,17 +1221,17 @@ class CandleRunGame {
     let landedCandle = null;
 
     for (const c of overlapping) {
-      // Case 1: Falling or running onto candle top (generous 32px sweep tolerance for moving candles!)
-      const landingOnTop = this.broker.vy >= 0 && prevY <= c.topY + 32 && this.broker.y >= c.topY - 8;
+      // Case 1: Falling or running onto candle top (generous sweep tolerance for moving candles)
+      const landingOnTop = this.broker.vy >= 0 && prevY <= c.topY + 34 && this.broker.y >= c.topY - 8;
 
-      // Case 2: Grounded (or coyote time) stepping smoothly up onto an adjacent higher or rising candle
-      const autoStepUp =
+      // Case 2: Grounded (or coyote time) smoothly tracking rising OR descending moving candles!
+      const stickyTrack =
         (this.broker.grounded || this.broker.coyoteTimer > 0) &&
         this.broker.vy >= -40 &&
-        this.broker.y >= c.topY - 8 &&
-        this.broker.y - c.topY <= 48;
+        ((this.broker.y >= c.topY - 12 && this.broker.y - c.topY <= 48) ||
+          (c.moving && c.topY >= this.broker.y && c.topY - this.broker.y <= 18));
 
-      if (landingOnTop || autoStepUp) {
+      if (landingOnTop || stickyTrack) {
         if (bestSurfaceY === null || c.topY < bestSurfaceY) {
           bestSurfaceY = c.topY;
           landedCandle = c;
@@ -1637,40 +1665,69 @@ class CandleRunGame {
   }
 
   _updateHud() {
-    this.elScore.textContent = this._formatMoney(this.score);
-    this.elCombo.textContent = `${this._getTotalMultiplier().toFixed(1)}x`;
-    this.elDistance.textContent = this.activeLevel
-      ? `${Math.floor(this.distance)}/${this.activeLevel.distanceGoal}m`
-      : `${Math.floor(this.distance)}m`;
+    const cache = this._hudCache;
+    const scoreStr = this._formatMoney(this.score);
+    if (cache.score !== scoreStr) {
+      cache.score = scoreStr;
+      this.elScore.textContent = scoreStr;
+    }
+
+    const comboStr = `${this._getTotalMultiplier().toFixed(1)}x`;
+    if (cache.combo !== comboStr) {
+      cache.combo = comboStr;
+      this.elCombo.textContent = comboStr;
+    }
 
     const speedRatio = (this.currentSpeed / this.baseSpeed).toFixed(1);
-    this.elDay.textContent = this.activeLevel
+    const dayStr = this.activeLevel
       ? `${this.broker.investor.name.toUpperCase()} · ${speedRatio}x SPD`
       : `DAY ${this.marketDay} · ${speedRatio}x SPD`;
+    if (cache.day !== dayStr) {
+      cache.day = dayStr;
+      this.elDay.textContent = dayStr;
+    }
 
     if (this.activeLevel) {
       const pct = this.state === 'celebrating'
         ? 100
         : Math.min(99, Math.round((this.market.scrollOffset / Math.max(1, this.market.totalLevelPixels)) * 100));
-      this.elLevelProgressPct.textContent = `${pct}%`;
-      this.elLevelProgressFill.style.width = `${pct}%`;
-      const displayMeters = Math.round((pct / 100) * this.activeLevel.distanceGoal);
-      this.elDistance.textContent = `${displayMeters}/${this.activeLevel.distanceGoal}m`;
+      if (cache.pct !== pct) {
+        cache.pct = pct;
+        this.elLevelProgressPct.textContent = `${pct}%`;
+        this.elLevelProgressFill.style.width = `${pct}%`;
+        const displayMeters = Math.round((pct / 100) * this.activeLevel.distanceGoal);
+        this.elDistance.textContent = `${displayMeters}/${this.activeLevel.distanceGoal}m`;
+      }
+    } else {
+      const distStr = `${Math.floor(this.distance)}m`;
+      if (cache.dist !== distStr) {
+        cache.dist = distStr;
+        this.elDistance.textContent = distStr;
+      }
     }
 
     const dashReadyPct =
       this.broker.dashCooldown <= 0
         ? 100
-        : Math.max(0, Math.min(100, (1 - this.broker.dashCooldown / this.broker.dashMaxCooldown) * 100));
-    this.elDashFill.style.width = `${dashReadyPct}%`;
+        : Math.round(Math.max(0, Math.min(100, (1 - this.broker.dashCooldown / this.broker.dashMaxCooldown) * 100)));
+    if (cache.dash !== dashReadyPct) {
+      cache.dash = dashReadyPct;
+      this.elDashFill.style.width = `${dashReadyPct}%`;
+    }
 
     if (this.elFeverFill && this.elFeverPct) {
       const fpct = Math.round(this.fever);
-      this.elFeverFill.style.width = `${fpct}%`;
-      this.elFeverPct.textContent = this.feverTimer > 0 ? 'MAX!' : `${fpct}%`;
-      if (this.elFeverCard) this.elFeverCard.classList.toggle('active', this.feverTimer > 0);
+      const feverActive = this.feverTimer > 0;
+      if (cache.fever !== fpct || cache.feverActive !== feverActive) {
+        cache.fever = fpct;
+        cache.feverActive = feverActive;
+        this.elFeverFill.style.width = `${fpct}%`;
+        this.elFeverPct.textContent = feverActive ? 'MAX!' : `${fpct}%`;
+        if (this.elFeverCard) this.elFeverCard.classList.toggle('active', feverActive);
+      }
     }
 
+    // Dirty-checked power-up pills (only touches DOM when active power-ups or quantized bars change!)
     const pills = [];
     for (const def of POWERUP_TYPES) {
       const rem = this.activePowerups[def.id];
@@ -1680,7 +1737,7 @@ class CandleRunGame {
             `<div class="pu-badge" style="border-color:${def.color};color:${def.color}">${def.icon} ${def.label} <span>ARMED</span></div>`
           );
         } else {
-          const pct = Math.min(100, (rem / def.duration) * 100);
+          const pct = Math.round(Math.min(100, (rem / def.duration) * 100) / 5) * 5;
           pills.push(
             `<div class="pu-badge" style="border-color:${def.color};color:${def.color}">
               ${def.icon} ${def.label}
@@ -1690,7 +1747,11 @@ class CandleRunGame {
         }
       }
     }
-    this.elPowerups.innerHTML = pills.join('');
+    const pillsHtml = pills.join('');
+    if (cache.pills !== pillsHtml) {
+      cache.pills = pillsHtml;
+      this.elPowerups.innerHTML = pillsHtml;
+    }
   }
 
   _render() {
@@ -1705,7 +1766,7 @@ class CandleRunGame {
 
     const phase = MARKET_PHASES[this.phaseIndex];
     this.market.drawBackground(ctx, this.width, this.height, phase, this.time, this.activeLevel);
-    this.market.drawWorld(ctx, this.time);
+    this.market.drawWorld(ctx, this.time, this.width);
 
     const showBroker = this.invulnTimer <= 0 || Math.floor(this.time * 18) % 2 === 0;
     if (showBroker) {

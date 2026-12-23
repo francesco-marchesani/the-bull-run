@@ -1,6 +1,6 @@
 // Playable Wall Street Investor Protagonist (Cel-Shaded Art + Squash/Stretch Fluid Animations)
 
-import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=10';
+import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=11';
 
 export class Broker {
   constructor() {
@@ -173,7 +173,8 @@ export class Broker {
       }
     } else {
       this.x += (this.baseX - this.x) * Math.min(1, dt * 12);
-      const gravity = 1820;
+      // Apex Hang-Time: slightly lighter gravity near jump peak for crisp Mario/Celeste feel!
+      const gravity = !this.grounded && Math.abs(this.vy) < 120 ? 1500 : 1820;
       this.vy += gravity * dt;
       this.y += this.vy * dt;
     }
@@ -225,13 +226,17 @@ export class Broker {
       ctx.restore();
     }
 
-    // Stop-Loss Shield glowing cyan ring
+    // Stop-Loss Shield crisp cel-shaded cyan barrier (zero shadowBlur!)
     if (activePowerups.shield > 0) {
       ctx.save();
+      ctx.strokeStyle = 'rgba(0, 212, 255, 0.25)';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.arc(0, -28, 38, 0, Math.PI * 2);
+      ctx.stroke();
+
       ctx.strokeStyle = '#00d4ff';
       ctx.lineWidth = 2.5;
-      ctx.shadowColor = '#00d4ff';
-      ctx.shadowBlur = 12;
       ctx.setLineDash([8, 5]);
       ctx.beginPath();
       ctx.arc(0, -28, 38, time * 2.5, time * 2.5 + Math.PI * 2);

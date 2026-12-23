@@ -706,25 +706,36 @@ export class MarketWorld {
     }
     ctx.stroke();
 
-    // Smooth Moving Average (20-EMA cyan ribbon)
+    // Smooth Moving Average (20-EMA cyan ribbon) — frustum culled!
     if (this.candles.length > 2) {
       ctx.save();
       ctx.strokeStyle = 'rgba(0, 212, 255, 0.25)';
       ctx.lineWidth = 2.2;
       ctx.beginPath();
-      this.candles.forEach((c, idx) => {
+      let started = false;
+      for (let i = 0; i < this.candles.length; i++) {
+        const c = this.candles[i];
+        if (c.x + c.w < -120) continue;
+        if (c.x > w + 120) break;
         const cx = c.x + c.w * 0.5;
         const cy = c.topY - 22;
-        if (idx === 0) ctx.moveTo(cx, cy);
-        else ctx.lineTo(cx, cy);
-      });
+        if (!started) {
+          ctx.moveTo(cx, cy);
+          started = true;
+        } else {
+          ctx.lineTo(cx, cy);
+        }
+      }
       ctx.stroke();
       ctx.restore();
     }
 
-    // Bottom Volume Histogram Bars
+    // Bottom Volume Histogram Bars — frustum culled!
     ctx.save();
-    for (const c of this.candles) {
+    for (let i = 0; i < this.candles.length; i++) {
+      const c = this.candles[i];
+      if (c.x + c.w < -20) continue;
+      if (c.x > w + 20) break;
       const vh = c.volume * 62;
       ctx.fillStyle = c.bullish ? 'rgba(0, 230, 118, 0.12)' : 'rgba(255, 61, 90, 0.12)';
       ctx.fillRect(c.x + 4, h - vh, Math.max(8, c.w - 8), vh);
@@ -766,9 +777,13 @@ export class MarketWorld {
     ctx.restore();
   }
 
-  drawWorld(ctx, time) {
-    // 1. Draw Cel-Shaded Candlesticks (STRICTLY green when moving UP, red when moving DOWN!)
-    for (const c of this.candles) {
+  drawWorld(ctx, time, viewWidth = 1600) {
+    // 1. Draw Cel-Shaded Candlesticks — Frustum Culled for silky 60/120fps!
+    for (let i = 0; i < this.candles.length; i++) {
+      const c = this.candles[i];
+      if (c.x + c.w < -40) continue;
+      if (c.x > viewWidth + 60) break;
+
       const isBull = c.bullish;
       const mainColor = isBull ? '#00e676' : '#ff3d5a';
       const darkColor = isBull ? '#009e52' : '#c41c38';
@@ -791,7 +806,7 @@ export class MarketWorld {
       ctx.lineTo(centerX, c.wickBottom);
       ctx.stroke();
 
-      // Candle Body — crisp 2-tone cel shading (light face + hard shadow slice + dark ink border)
+      // Candle Body — crisp 2-tone cel shading
       ctx.beginPath();
       ctx.roundRect(c.x, c.topY, c.w, c.bodyH, 5);
       ctx.fillStyle = mainColor;
@@ -799,21 +814,17 @@ export class MarketWorld {
 
       ctx.save();
       ctx.clip();
-      // Hard cel-shading shadow band on right/bottom
       ctx.fillStyle = darkColor;
       ctx.fillRect(c.x + c.w * 0.68, c.topY, c.w * 0.34, c.bodyH);
       ctx.fillRect(c.x, c.topY + c.bodyH * 0.72, c.w, c.bodyH * 0.3);
-      // Bright cel-shaded top runway edge
       ctx.fillStyle = rimColor;
       ctx.fillRect(c.x, c.topY, c.w, 5);
       ctx.restore();
 
-      // Bold dark ink outline
       ctx.strokeStyle = '#070c17';
       ctx.lineWidth = 2.4;
       ctx.stroke();
 
-      // Visual indicator for Live Moving Candles (▲ / ▼) and Short-Squeeze Bounce Pads!
       if (c.moving) {
         ctx.fillStyle = '#070c17';
         ctx.font = '900 11px "JetBrains Mono", monospace';
@@ -835,16 +846,24 @@ export class MarketWorld {
       ctx.restore();
     }
 
-    // 2. Draw Collectibles
-    for (const item of this.collectibles) {
+    // 2. Draw Collectibles — Frustum Culled + Zero shadowBlur (fast cel halos!)
+    for (let i = 0; i < this.collectibles.length; i++) {
+      const item = this.collectibles[i];
+      if (item.x < -30 || item.x > viewWidth + 40) continue;
+
       const bob = Math.sin(time * 5 + item.bobPhase) * 4;
       ctx.save();
       ctx.translate(item.x, item.y + bob);
 
       if (item.type === 'alpha') {
-        ctx.shadowColor = '#00d4ff';
-        ctx.shadowBlur = 14;
+        ctx.fillStyle = 'rgba(0, 212, 255, 0.22)';
+        ctx.beginPath();
+        ctx.arc(0, 0, 17, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.fillStyle = '#00d4ff';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(0, -13);
         ctx.lineTo(11, 0);
@@ -852,23 +871,27 @@ export class MarketWorld {
         ctx.lineTo(-11, 0);
         ctx.closePath();
         ctx.fill();
+        ctx.stroke();
+
         ctx.fillStyle = '#041422';
         ctx.font = '900 11px monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('α', 0, 1);
       } else {
-        ctx.shadowColor = 'rgba(255, 193, 7, 0.6)';
-        ctx.shadowBlur = 10;
+        ctx.fillStyle = 'rgba(255, 193, 7, 0.22)';
+        ctx.beginPath();
+        ctx.arc(0, 0, item.r + 4, 0, Math.PI * 2);
+        ctx.fill();
+
         ctx.fillStyle = '#ffc107';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(0, 0, item.r, 0, Math.PI * 2);
         ctx.fill();
-        ctx.strokeStyle = '#fff3b0';
-        ctx.lineWidth = 1.8;
         ctx.stroke();
 
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#3a2200';
         ctx.font = '900 12px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
@@ -878,24 +901,29 @@ export class MarketWorld {
       ctx.restore();
     }
 
-    // 3. Draw Power-Ups
-    for (const p of this.powerups) {
+    // 3. Draw Power-Ups — Frustum Culled + Zero shadowBlur
+    for (let i = 0; i < this.powerups.length; i++) {
+      const p = this.powerups[i];
+      if (p.x < -40 || p.x > viewWidth + 50) continue;
+
       const bob = Math.sin(time * 4.5 + p.bobPhase) * 6;
       ctx.save();
       ctx.translate(p.x, p.y + bob);
 
-      ctx.shadowColor = p.color;
-      ctx.shadowBlur = 18;
-      ctx.fillStyle = 'rgba(10, 16, 28, 0.9)';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.1)';
+      ctx.beginPath();
+      ctx.arc(0, 0, p.r + 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = 'rgba(10, 16, 28, 0.94)';
       ctx.beginPath();
       ctx.arc(0, 0, p.r, 0, Math.PI * 2);
       ctx.fill();
 
       ctx.strokeStyle = p.color;
-      ctx.lineWidth = 2.6;
+      ctx.lineWidth = 2.8;
       ctx.stroke();
 
-      ctx.shadowBlur = 0;
       ctx.font = '18px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -907,19 +935,22 @@ export class MarketWorld {
       ctx.restore();
     }
 
-    // 4. Draw Obstacles
-    for (const o of this.obstacles) {
+    // 4. Draw Obstacles — Frustum Culled + Crisp Cel-Shading (Zero shadowBlur!)
+    for (let i = 0; i < this.obstacles.length; i++) {
+      const o = this.obstacles[i];
+      if (o.x + o.w < -40 || o.x > viewWidth + 60) continue;
+
       ctx.save();
       if (o.type === 'wall') {
-        const pulse = 0.8 + Math.sin(time * 10) * 0.2;
-        ctx.shadowColor = '#ff3d5a';
-        ctx.shadowBlur = 14 * pulse;
-        ctx.fillStyle = 'rgba(255, 36, 72, 0.88)';
+        ctx.fillStyle = '#ff2448';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 3);
         ctx.fill();
+        ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(255, 220, 225, 0.45)';
+        ctx.strokeStyle = 'rgba(255, 225, 230, 0.55)';
         ctx.lineWidth = 2;
         for (let sy = o.y + 8; sy < o.y + o.h - 4; sy += 12) {
           ctx.beginPath();
@@ -928,17 +959,14 @@ export class MarketWorld {
           ctx.stroke();
         }
 
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#ffd54f';
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillText('DASH ⚡', o.x + o.w * 0.5, o.y - 6);
       } else if (o.type === 'laser') {
-        ctx.shadowColor = '#ff1744';
-        ctx.shadowBlur = 16;
         ctx.fillStyle = '#240912';
         ctx.strokeStyle = '#ff3d5a';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 5);
         ctx.fill();
@@ -947,32 +975,30 @@ export class MarketWorld {
         ctx.fillStyle = '#ff3d5a';
         ctx.fillRect(o.x + 4, o.y + o.h - 6, o.w - 8, 4);
 
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#ffd6dd';
         ctx.font = '900 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.fillText('SLIDE ↓', o.x + o.w * 0.5, o.y + 10);
       } else if (o.type === 'spike') {
-        ctx.shadowColor = '#ff3d5a';
-        ctx.shadowBlur = 10;
         ctx.fillStyle = '#ff3d5a';
+        ctx.strokeStyle = '#070c17';
+        ctx.lineWidth = 2;
         const spikes = 3;
         const sw = o.w / spikes;
-        for (let i = 0; i < spikes; i++) {
+        for (let s = 0; s < spikes; s++) {
           ctx.beginPath();
-          ctx.moveTo(o.x + i * sw, o.y + o.h);
-          ctx.lineTo(o.x + i * sw + sw * 0.5, o.y);
-          ctx.lineTo(o.x + (i + 1) * sw, o.y + o.h);
+          ctx.moveTo(o.x + s * sw, o.y + o.h);
+          ctx.lineTo(o.x + s * sw + sw * 0.5, o.y);
+          ctx.lineTo(o.x + (s + 1) * sw, o.y + o.h);
           ctx.closePath();
           ctx.fill();
+          ctx.stroke();
         }
       } else if (o.type === 'drone') {
-        ctx.shadowColor = '#ff3d5a';
-        ctx.shadowBlur = 12;
         ctx.fillStyle = '#1d1018';
         ctx.strokeStyle = '#ff3d5a';
-        ctx.lineWidth = 2;
+        ctx.lineWidth = 2.2;
         ctx.beginPath();
         ctx.roundRect(o.x, o.y, o.w, o.h, 6);
         ctx.fill();
@@ -983,7 +1009,6 @@ export class MarketWorld {
         ctx.arc(o.x + 8, o.y + o.h * 0.5, 4, 0, Math.PI * 2);
         ctx.fill();
 
-        ctx.shadowBlur = 0;
         ctx.fillStyle = '#ffb3c0';
         ctx.font = '800 8px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
@@ -992,8 +1017,8 @@ export class MarketWorld {
       ctx.restore();
     }
 
-    // 5. Draw Grand NYSE Wall Street Palace & Flagpole (Super Mario-style Triumphant Finale!)
-    if (this.finishPalace) {
+    // 5. Draw Grand Cel-Shaded Wall Street Castle & Flagpole (only when in view!)
+    if (this.finishPalace && this.finishPalace.flagX < viewWidth + 120) {
       this._drawFinishPalace(ctx, this.finishPalace, time);
     }
   }
