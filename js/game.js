@@ -1,13 +1,13 @@
-import { SoundEngine } from './audio.js?v=29';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=29';
-import { Broker } from './broker.js?v=29';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=29';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=29';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=29';
-import { LiveTickerFeed } from './liveTicker.js?v=29';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=29';
-import { ParticleSystem } from './particles.js?v=29';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=29';
+import { SoundEngine } from './audio.js?v=30';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=30';
+import { Broker } from './broker.js?v=30';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=30';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=30';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=30';
+import { LiveTickerFeed } from './liveTicker.js?v=30';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=30';
+import { ParticleSystem } from './particles.js?v=30';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=30';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -154,6 +154,7 @@ class CandleRunGame {
     this.runStocks = new Set();
     this.ghostModeActive = false;
     this.ghostParTime = 45;
+    this.ghostVisualY = 300;
     this.runTimer = 0;
     this.ghostRecordTimer = 0;
     this.currentGhostSamples = [];
@@ -1709,7 +1710,9 @@ class CandleRunGame {
     this.market.reset(this.width, this.height, this.activeLevel, startX, this.ghostModeActive);
 
     const firstCandle = this.market.findCandleUnder(startX) || this.market.candles[0];
-    this.broker.reset(startX, firstCandle ? firstCandle.topY : this.height * 0.64);
+    const startFloorY = firstCandle ? firstCandle.topY : this.height * 0.64;
+    this.broker.reset(startX, startFloorY);
+    this.ghostVisualY = startFloorY - 46;
 
     this.elStart.classList.add('hidden');
     this.elPause.classList.add('hidden');
@@ -2069,7 +2072,7 @@ class CandleRunGame {
       this.sound
     );
 
-    // Ghost Mode Stopwatch & Personal-Best Ghost Recording
+    // Ghost Mode Stopwatch, Smooth Aerial Ghost Glide & Personal-Best Recording
     if (this.activeLevel && this.ghostModeActive && !this.activeLevel.isDaily) {
       this.runTimer += dt;
       this.ghostRecordTimer += dt;
@@ -2082,6 +2085,15 @@ class CandleRunGame {
           sl: this.broker.sliding ? 1 : 0,
         });
       }
+      // Smoothly lerp the floating Ghost's altitude so it glides effortlessly in mid-air (zero snapping!)
+      const rival = this._getGhostRivalState();
+      const gx = this.broker.baseX + (rival.s - this.market.scrollOffset);
+      const under = this.market.findCandleUnder(gx, 90);
+      const targetFloatY = Math.max(
+        110,
+        Math.min(this.height * 0.68, (under ? under.topY : this.height * 0.56) - 48)
+      );
+      this.ghostVisualY += (targetFloatY - this.ghostVisualY) * Math.min(1, dt * 3.0);
     }
 
     // Activate Chapter Finale Boss (ONLY in Campaign/Daily, NEVER in Ghost Time Trial!)
@@ -2919,33 +2931,28 @@ class CandleRunGame {
   }
 
   _getGhostRivalState() {
-    // If player already beat the Par Time, race their faster Personal Best Ghost; else race the built-in AI Ghost!
+    // If player already beat the Par Time, race their faster Personal Best Ghost; else race the smooth floating AI Ghost!
     const usePB = this.activeGhost && this.activeGhost.samples && this.activeGhost.samples.length > 1 && this.activeGhost.time < this.ghostParTime;
     if (usePB) {
       const gs = this._sampleGhostAt(this.runTimer);
       return {
         s: gs.s,
-        y: gs.y,
-        sl: gs.sl === 1,
+        y: gs.y - 34 + Math.sin(this.time * 3.2) * 8,
+        sl: false,
         dashing: false,
-        label: `👻 PB ${this._formatTime(this.activeGhost.time)}`,
+        label: `👻 ${this.t('ghost_pb')} ${this._formatTime(this.activeGhost.time)}`,
       };
     }
 
-    // Built-in Crash-Bandicoot-style AI Ghost Rival running at challenging Dash pace!
+    // Silky steady aerial glide across the level (zero jerky surges, floating smoothly in mid-air!)
     const tFrac = Math.min(1.02, this.runTimer / Math.max(1, this.ghostParTime));
-    // Smooth periodic dash surges so the Ghost visibly bursts forward!
-    const dashWave = Math.sin(this.runTimer * 2.1);
-    const surge = Math.sin(tFrac * Math.PI) * 0.014 * dashWave;
-    const s = Math.max(0, (tFrac + surge) * this.market.totalLevelPixels);
-    const gx = this.broker.baseX + (s - this.market.scrollOffset);
-    const under = this.market.findCandleUnder(gx, 45);
-    const y = under ? under.topY : this.broker.y;
+    const s = Math.max(0, tFrac * this.market.totalLevelPixels);
+    const smoothBob = Math.sin(this.time * 3.1) * 14;
     return {
       s,
-      y,
+      y: this.ghostVisualY + smoothBob,
       sl: false,
-      dashing: dashWave > 0.65,
+      dashing: false,
       label: `👻 GHOST ${this._formatTime(this.ghostParTime)}`,
     };
   }
@@ -2958,14 +2965,15 @@ class CandleRunGame {
 
     ctx.save();
     ctx.translate(gx, rival.y);
-    // Slightly translucent Ghost rival (alpha 0.48) so it never obscures the player!
+    // Floating translucent Ghost rival (alpha 0.48, floating=true -> glides smoothly in air without running!)
     drawGhostCharacter(ctx, {
-      sliding: rival.sl,
+      sliding: false,
       time: this.time,
-      dashing: rival.dashing,
+      dashing: false,
       scale: 1.04,
       silhouette: false,
       alpha: 0.48,
+      floating: true,
     });
     ctx.globalAlpha = 0.85;
     ctx.fillStyle = '#00e676';

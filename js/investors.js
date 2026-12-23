@@ -379,7 +379,7 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
   } = opts;
 
   if (investor.isGhost) {
-    drawGhostCharacter(ctx, { sliding, time, dashing, celebrating, scale, silhouette: false });
+    drawGhostCharacter(ctx, { runCycle, sliding, grounded, vy, time, dashing, celebrating, scale, silhouette: false, floating: false });
     return;
   }
 
@@ -1352,9 +1352,20 @@ function _drawSculptedHead(ctx, investor, pal, hx, hy, { time = 0, vy = 0, dashi
 }
 
 export function drawGhostCharacter(ctx, opts = {}) {
-  const { sliding = false, time = 0, dashing = false, scale = 1, silhouette = false, alpha = 1 } = opts;
-  const hover = Math.sin(time * 7) * 4;
-  const wave = Math.sin(time * 12) * 3.5;
+  const {
+    runCycle = 0,
+    sliding = false,
+    grounded = true,
+    vy = 0,
+    time = 0,
+    dashing = false,
+    scale = 1,
+    silhouette = false,
+    alpha = 1,
+    floating = false,
+  } = opts;
+  const hover = floating ? Math.sin(time * 4.5) * 4.5 : grounded ? Math.abs(Math.sin(runCycle)) * -2.5 : 0;
+  const wave = Math.sin(time * (floating ? 9 : 13)) * 3.2;
 
   ctx.save();
   ctx.scale(scale, scale);
@@ -1362,20 +1373,48 @@ export function drawGhostCharacter(ctx, opts = {}) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
 
+  // Playable unlocked Ghost RUNS on the candles with crisp Wall Street legs & sneakers!
+  // Racing Ghost rival (floating=true) floats smoothly through the air with zero legs!
+  if (!floating && !silhouette) {
+    if (grounded && !sliding) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+      ctx.beginPath();
+      ctx.ellipse(0, -1, 16, 4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    if (!sliding) {
+      const s = grounded ? Math.sin(runCycle) : vy < 0 ? 0.65 : 0.35;
+      const c = grounded ? Math.cos(runCycle) : 0.45;
+      _drawLeg(ctx, -3.5, -20, -s * 0.72, Math.max(0.08, c * 0.8), '#0f172a', '#00e676', true);
+      _drawLeg(ctx, 3.5, -20, s * 0.72, Math.max(0.08, -c * 0.8), '#1e293b', '#f8fafc', true);
+    }
+  }
+
   if (sliding) {
     ctx.translate(0, -14);
     ctx.rotate(-0.42);
   } else {
-    ctx.translate(0, -10 + hover);
-    if (dashing) ctx.rotate(0.18);
+    ctx.translate(0, (floating ? -6 : -14) + hover);
+    if (floating) ctx.rotate(0.14);
+    else if (dashing) ctx.rotate(0.18);
   }
 
-  // Soft spectral halo (skipped in black locked silhouette)
+  // Soft spectral halo + gentle trailing wisps when floating in Ghost Mode
   if (!silhouette) {
     ctx.fillStyle = 'rgba(0, 230, 118, 0.16)';
     ctx.beginPath();
     ctx.ellipse(0, -30, 26, 34, 0, 0, Math.PI * 2);
     ctx.fill();
+
+    if (floating) {
+      ctx.fillStyle = 'rgba(125, 211, 252, 0.28)';
+      for (let wIdx = 1; wIdx <= 3; wIdx++) {
+        const wy = -26 + Math.sin(time * 6 - wIdx * 0.9) * 5;
+        ctx.beginPath();
+        ctx.arc(-18 - wIdx * 11, wy, Math.max(2.5, 9 - wIdx * 2), 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
   }
 
   // Classic wavy ghost sheet silhouette!
