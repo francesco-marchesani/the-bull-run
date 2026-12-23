@@ -1,9 +1,9 @@
-import { SoundEngine } from './audio.js?v=16';
-import { Broker } from './broker.js?v=16';
-import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=16';
-import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=16';
-import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=16';
-import { ParticleSystem } from './particles.js?v=16';
+import { SoundEngine } from './audio.js?v=17';
+import { Broker } from './broker.js?v=17';
+import { getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=17';
+import { getDailyChallengeLevel, HISTORICAL_LEVELS } from './levels.js?v=17';
+import { MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=17';
+import { ParticleSystem } from './particles.js?v=17';
 
 const TUTORIAL_PAGES = [
   {
@@ -1140,9 +1140,10 @@ class CandleRunGame {
   _getTotalMultiplier() {
     const phase = MARKET_PHASES[this.phaseIndex];
     const phaseMult = this.activeLevel ? 1.25 : phase.scoreMult;
-    const diamondMult = this.activePowerups.diamond > 0 ? 2 : 1;
-    const bullMult = this.activePowerups.bull > 0 ? 2 : 1;
-    const feverMult = this.feverTimer > 0 ? 2 : 1;
+    const diamondMult = this.activePowerups.diamond > 0 ? 1.85 : 1;
+    const bullMult = this.activePowerups.bull > 0 ? 1.6 : 1;
+    const coffeeMult = this.activePowerups.coffee > 0 ? 1.35 : 1; // Focus Bonus!
+    const feverMult = this.feverTimer > 0 ? 2.0 : 1;
 
     const invId = this.broker.investor.id;
     let invMult = 1.0;
@@ -1154,7 +1155,7 @@ class CandleRunGame {
       invMult = 1.2;
     }
 
-    return this.combo * phaseMult * diamondMult * bullMult * feverMult * invMult;
+    return this.combo * phaseMult * diamondMult * bullMult * coffeeMult * feverMult * invMult;
   }
 
   _addFever(amount) {
@@ -1165,7 +1166,7 @@ class CandleRunGame {
     this.fever = Math.min(100, this.fever + amount * feverUpgradeMult * invFeverMult);
     if (this.fever >= 100) {
       this.fever = 100;
-      this.feverTimer = 5.5;
+      this.feverTimer = 4.5;
       this.sound.feverStart();
       this._vibrate([25, 30, 40]);
       this._triggerShake(9, 0.25);
@@ -1250,7 +1251,7 @@ class CandleRunGame {
 
     if (this.feverTimer > 0) {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
-      this.fever = (this.feverTimer / 5.5) * 100;
+      this.fever = (this.feverTimer / 4.5) * 100;
     }
 
     if (this.bannerTimer > 0) {
@@ -1433,7 +1434,7 @@ class CandleRunGame {
 
   _resolveCollectibles(dt) {
     const magnetOn = this.activePowerups.magnet > 0;
-    const magnetRadius = 270 + (this.upgrades.magnet || 0) * 35;
+    const magnetRadius = 235 + (this.upgrades.magnet || 0) * 28;
     const bx = this.broker.x;
     const by = this.broker.y - (this.broker.sliding ? 15 : 30);
     const invId = this.broker.investor.id;
@@ -1471,7 +1472,7 @@ class CandleRunGame {
         if (c.type === 'stock') {
           const payout = Math.round(2500 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
-          this._addFever(25);
+          this._addFever(16);
           this.sound.alphaGem();
           this._vibrate([20, 25, 30]);
           this.runStocks.add(c.symbol);
@@ -1486,14 +1487,14 @@ class CandleRunGame {
         } else if (c.type === 'alpha') {
           const payout = Math.round(500 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
-          this._addFever(18);
+          this._addFever(12);
           this.sound.alphaGem();
           this.particles.burst(c.x, c.y, '#00d4ff', 14, 210, 4);
           this.particles.addFloatingText(c.x, c.y - 12, `+$${payout} α`, '#00d4ff', 1.15);
         } else {
           const payout = Math.round(100 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
-          this._addFever(6);
+          this._addFever(3.5);
           this.sound.coin(Math.round(this.combo * 2));
           this.particles.dollarBurst(c.x, c.y, 4, '#ffc107');
           this.particles.addFloatingText(c.x, c.y - 10, `+$${payout}`, '#ffd54f', 0.85);
@@ -1513,14 +1514,25 @@ class CandleRunGame {
       const dist = Math.hypot(bx - p.x, by - p.y);
       if (dist < 42) {
         this.market.powerups.splice(i, 1);
+        // Duplicate Stop-Loss Shield converts into a Hedged Bonus + Fever charge (never wasted!)
+        if (p.id === 'shield' && this.activePowerups.shield > 0) {
+          const bonus = Math.round(1500 * this._getTotalMultiplier());
+          this.score += bonus;
+          this._addFever(15);
+          this.sound.alphaGem();
+          this.particles.burst(p.x, p.y, '#00d4ff', 18, 240, 4);
+          this.particles.addFloatingText(p.x, p.y - 18, `🛡️ HEDGED! +$${bonus.toLocaleString()}`, '#00d4ff', 1.15);
+          continue;
+        }
         let dur = p.duration;
-        if (p.id === 'bull') dur = (dur + (this.upgrades.bull || 0) * 1.2) * (isCathie ? 1.25 : 1.0);
-        if (p.id === 'magnet') dur += (this.upgrades.magnet || 0) * 1.5;
+        if (p.id === 'bull') dur = (dur + (this.upgrades.bull || 0) * 0.7) * (isCathie ? 1.2 : 1.0);
+        if (p.id === 'magnet') dur += (this.upgrades.magnet || 0) * 1.0;
         this.activePowerups[p.id] = dur;
         this.sound.powerup();
         this._vibrate([15, 20, 15]);
         this.particles.burst(p.x, p.y, p.color, 20, 260, 4.5);
-        this.particles.addFloatingText(p.x, p.y - 18, `${p.icon} ${p.label}!`, p.color, 1.2);
+        const tag = p.id === 'coffee' ? `${p.icon} ESPRESSO FOCUS 1.35x!` : `${p.icon} ${p.label}!`;
+        this.particles.addFloatingText(p.x, p.y - 18, tag, p.color, 1.2);
       }
     }
   }
@@ -1549,7 +1561,7 @@ class CandleRunGame {
           const ccMult = invId === 'charlie' ? 1.3 : invId === 'retail' ? 1.1 : 1.0;
           const bonus = Math.round(250 * this._getTotalMultiplier() * ccMult);
           this.score += bonus;
-          this._addFever(12);
+          this._addFever(8);
           this.sound.closeCall();
           this.particles.addFloatingText(this.broker.x, this.broker.y - 78, `CLOSE CALL! +$${bonus}`, '#00d4ff', 0.95);
         }

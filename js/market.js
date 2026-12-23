@@ -85,11 +85,11 @@ export const MARKET_PHASES = [
 ];
 
 export const POWERUP_TYPES = [
-  { id: 'bull', label: 'BULL RUSH', icon: '🐂', color: '#00e676', duration: 6.5 },
+  { id: 'bull', label: 'BULL RUSH', icon: '🐂', color: '#00e676', duration: 4.2 },
   { id: 'shield', label: 'STOP-LOSS', icon: '🛡️', color: '#00d4ff', duration: 999 },
-  { id: 'magnet', label: 'QE MAGNET', icon: '🧲', color: '#ffb300', duration: 8.5 },
-  { id: 'diamond', label: 'DIAMOND HANDS', icon: '💎', color: '#b388ff', duration: 8.5 },
-  { id: 'coffee', label: 'ESPRESSO SHOT', icon: '☕', color: '#ff9100', duration: 6.5 },
+  { id: 'magnet', label: 'QE MAGNET', icon: '🧲', color: '#ffb300', duration: 6.5 },
+  { id: 'diamond', label: 'DIAMOND HANDS', icon: '💎', color: '#b388ff', duration: 7.0 },
+  { id: 'coffee', label: 'ESPRESSO SHOT', icon: '☕', color: '#ff9100', duration: 5.5 },
 ];
 
 export class MarketWorld {
@@ -266,7 +266,7 @@ export class MarketWorld {
       this.nextPowerupIn--;
       if (this.nextPowerupIn <= 0) {
         this._spawnPowerup(candle, spawnedObstacle);
-        this.nextPowerupIn = 8 + Math.floor(rand() * 4);
+        this.nextPowerupIn = 11 + Math.floor(rand() * 5);
       } else if (!spawnedObstacle && rand() < 0.76) {
         if (rand() < 0.14) {
           this.collectibles.push({
@@ -457,11 +457,11 @@ export class MarketWorld {
         spawnedObstacle = this._spawnObstacleForCandle(candle, phase, day);
       }
 
-      // Spawn Power-Ups more generously
+      // Spawn Power-Ups at balanced cadence
       this.nextPowerupIn--;
       if (this.nextPowerupIn <= 0) {
         this._spawnPowerup(candle, spawnedObstacle);
-        this.nextPowerupIn = 7 + Math.floor(Math.random() * 5);
+        this.nextPowerupIn = 10 + Math.floor(Math.random() * 5);
       } else if (!spawnedObstacle && Math.random() < 0.76) {
         if (Math.random() < (phase.id === 'earnings' ? 0.24 : 0.12)) {
           this.collectibles.push({
