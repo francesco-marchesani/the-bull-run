@@ -1,7 +1,7 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=32';
-import { drawStockMedallion } from './stocks.js?v=32';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=33';
+import { drawStockMedallion } from './stocks.js?v=33';
 
 /**
  * Computes a fair, fun Crash-Bandicoot-style Ghost Target Par Time for any level.

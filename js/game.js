@@ -1,13 +1,13 @@
-import { SoundEngine } from './audio.js?v=32';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=32';
-import { Broker } from './broker.js?v=32';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=32';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=32';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=32';
-import { LiveTickerFeed } from './liveTicker.js?v=32';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=32';
-import { ParticleSystem } from './particles.js?v=32';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=32';
+import { SoundEngine } from './audio.js?v=33';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=33';
+import { Broker } from './broker.js?v=33';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=33';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=33';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=33';
+import { LiveTickerFeed } from './liveTicker.js?v=33';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=33';
+import { ParticleSystem } from './particles.js?v=33';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=33';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -168,7 +168,7 @@ class CandleRunGame {
     this.achToastTimer = 0;
     this.closeCallsInRun = 0;
 
-    if (!this.unlockedInvestors.has(this.selectedInvestorId)) {
+    if (!this.devMode && !this.unlockedInvestors.has(this.selectedInvestorId)) {
       this.selectedInvestorId = 'intern';
     }
     this.broker.setInvestor(getInvestorById(this.selectedInvestorId));
@@ -379,14 +379,15 @@ class CandleRunGame {
 
     const secLabel = document.getElementById('investor-section-label');
     if (secLabel) {
-      secLabel.textContent = `${this.t('investors')} (${this.unlockedInvestors.size}/${INVESTORS.length})`;
+      const unlockedCount = this.devMode ? INVESTORS.length : this.unlockedInvestors.size;
+      secLabel.textContent = `${this.t('investors')} (${unlockedCount}/${INVESTORS.length})`;
     }
 
     for (const inv of INVESTORS) {
       const isGhostUnlock = inv.unlockType === 'ghost_trials';
-      const unlocked = isGhostUnlock
-        ? this.unlockedInvestors.has(inv.id)
-        : !inv.cost || this.unlockedInvestors.has(inv.id);
+      const unlocked =
+        this.devMode ||
+        (isGhostUnlock ? this.unlockedInvestors.has(inv.id) : !inv.cost || this.unlockedInvestors.has(inv.id));
       const card = document.createElement('button');
       card.type = 'button';
       card.className = `investor-card${inv.id === this.selectedInvestorId ? ' selected' : ''}${unlocked ? '' : ' locked'}`;
@@ -418,7 +419,7 @@ class CandleRunGame {
       card.appendChild(info);
 
       card.addEventListener('click', () => {
-        if (isGhostUnlock && !unlocked) {
+        if (!this.devMode && isGhostUnlock && !unlocked) {
           // Cannot be purchased — direct user to Ghost Mode!
           this.sound.hurt();
           this.selectedMode = 'ghost';
@@ -427,7 +428,7 @@ class CandleRunGame {
           this._syncModeUI();
           return;
         }
-        if (!this.unlockedInvestors.has(inv.id) && inv.cost > 0) {
+        if (!this.devMode && !this.unlockedInvestors.has(inv.id) && inv.cost > 0) {
           if (this._spendVault(inv.cost)) {
             this.unlockedInvestors.add(inv.id);
             localStorage.setItem(STORAGE_UNLOCKED_KEY, JSON.stringify([...this.unlockedInvestors]));
@@ -1291,7 +1292,13 @@ class CandleRunGame {
     document.getElementById('btn-dev-mode').addEventListener('click', () => {
       this.devMode = !this.devMode;
       localStorage.setItem(STORAGE_DEV_KEY, this.devMode ? '1' : '0');
+      if (!this.devMode && !this.unlockedInvestors.has(this.selectedInvestorId)) {
+        this.selectedInvestorId = 'intern';
+        localStorage.setItem(STORAGE_INVESTOR_KEY, 'intern');
+        this.broker.setInvestor(getInvestorById('intern'));
+      }
       this._syncStarPill();
+      this._buildInvestorSelector();
       this._buildLevelSelector();
       this._buildGhostSelector();
       this._renderSettingsModal();
