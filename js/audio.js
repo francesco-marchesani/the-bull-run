@@ -542,60 +542,66 @@ export class SoundEngine {
     now = null,
   }) {
     if (this.muted || !this.ctx) return;
-    const t = now || this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(Math.max(20, freq), t);
-    if (endFreq !== null) {
-      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + duration);
-    }
-
-    const atk = Math.min(attack, duration * 0.45);
-    g.gain.setValueAtTime(0.0005, t);
-    g.gain.linearRampToValueAtTime(gain, t + atk);
-    g.gain.exponentialRampToValueAtTime(0.0008, t + duration);
-
-    const dest = this.master || this.ctx.destination;
-    if (filterFreq) {
-      const filter = this.ctx.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.Q.value = q;
-      filter.frequency.setValueAtTime(filterFreq, t);
-      if (filterEnd) {
-        filter.frequency.exponentialRampToValueAtTime(Math.max(80, filterEnd), t + duration);
+    try {
+      const safeDur = Math.max(0.02, Number(duration) || 0.1);
+      const t = Math.max(this.ctx.currentTime, now || this.ctx.currentTime);
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(Math.max(20, Number(freq) || 440), t);
+      if (endFreq !== null && Number.isFinite(endFreq)) {
+        osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), t + safeDur);
       }
-      osc.connect(filter);
-      filter.connect(g);
-    } else {
-      osc.connect(g);
-    }
-    g.connect(dest);
-    osc.start(t);
-    osc.stop(t + duration + 0.015);
+
+      const atk = Math.min(Math.max(0.001, attack), safeDur * 0.4);
+      g.gain.setValueAtTime(0.0005, t);
+      g.gain.linearRampToValueAtTime(Math.max(0.001, gain), t + atk);
+      g.gain.exponentialRampToValueAtTime(0.0008, t + safeDur);
+
+      const dest = this.master || this.ctx.destination;
+      if (filterFreq) {
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.Q.value = q;
+        filter.frequency.setValueAtTime(Math.max(80, filterFreq), t);
+        if (filterEnd) {
+          filter.frequency.exponentialRampToValueAtTime(Math.max(80, filterEnd), t + safeDur);
+        }
+        osc.connect(filter);
+        filter.connect(g);
+      } else {
+        osc.connect(g);
+      }
+      g.connect(dest);
+      osc.start(t);
+      osc.stop(t + safeDur + 0.015);
+    } catch (_) {}
   }
 
   _noise(duration = 0.08, gainVal = 0.05, hpFreq = 1200, now = null) {
     if (this.muted || !this.ctx) return;
-    const t = now || this.ctx.currentTime;
-    const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * duration));
-    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-    const data = buffer.getChannelData(0);
-    for (let i = 0; i < bufferSize; i++) {
-      data[i] = Math.random() * 2 - 1;
-    }
-    const src = this.ctx.createBufferSource();
-    src.buffer = buffer;
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = 'highpass';
-    filter.frequency.setValueAtTime(hpFreq, t);
-    const g = this.ctx.createGain();
-    g.gain.setValueAtTime(gainVal, t);
-    g.gain.exponentialRampToValueAtTime(0.001, t + duration);
-    src.connect(filter);
-    filter.connect(g);
-    g.connect(this.master || this.ctx.destination);
-    src.start(t);
+    try {
+      const safeDur = Math.max(0.02, Number(duration) || 0.08);
+      const t = Math.max(this.ctx.currentTime, now || this.ctx.currentTime);
+      const bufferSize = Math.max(1, Math.floor(this.ctx.sampleRate * safeDur));
+      const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const src = this.ctx.createBufferSource();
+      src.buffer = buffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = 'highpass';
+      filter.frequency.setValueAtTime(Math.max(60, hpFreq), t);
+      const g = this.ctx.createGain();
+      g.gain.setValueAtTime(Math.max(0.001, gainVal), t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + safeDur);
+      src.connect(filter);
+      filter.connect(g);
+      g.connect(this.master || this.ctx.destination);
+      src.start(t);
+    } catch (_) {}
   }
 
   uiSelect() {

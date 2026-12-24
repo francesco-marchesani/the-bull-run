@@ -628,21 +628,31 @@ export class GiantBearBoss {
     ctx.scale(swellScale, swellScale);
     ctx.lineJoin = 'round';
 
-    // Telegraph laser warning lane
+    // Compact non-invasive telegraph warning tucked cleanly beside the Boss!
     if (this.telegraphTimer > 0) {
       const isSig = this.telegraphType === pset.signature;
       const warnY = this.telegraphType === 'high_beam' ? -8 : 32;
-      ctx.fillStyle = isSig ? 'rgba(0, 229, 255, 0.22)' : 'rgba(255, 61, 90, 0.20)';
-      ctx.fillRect(-520, warnY - 12, 480, 24);
-      ctx.fillStyle = isSig ? '#00e5ff' : '#ffd54f';
-      ctx.font = '900 12px "JetBrains Mono", monospace';
+      ctx.fillStyle = isSig ? 'rgba(0, 229, 255, 0.14)' : 'rgba(255, 61, 90, 0.14)';
+      ctx.fillRect(-260, warnY - 7, 200, 14);
+      ctx.fillStyle = isSig ? '#7df9ff' : '#ffd54f';
+      ctx.font = '900 11px "JetBrains Mono", monospace';
       ctx.textAlign = 'right';
+      const sigShort =
+        pset.signature === 'crate_drop'
+          ? '⚠️ CRATE!'
+          : pset.signature === 'double_wave'
+          ? '⚠️ 2x JUMP!'
+          : pset.signature === 'bubble_curse'
+          ? '🧊 FREEZE!'
+          : pset.signature === 'stomp_rocket'
+          ? '🚀 STOMP ↓'
+          : '⚡ JUMP→SLIDE';
       const warnText = isSig
-        ? pset.sigWarn || `⚠️ ${pset.name} SPECIAL!`
+        ? sigShort
         : this.telegraphType === 'low_bomb'
-        ? `⚠️ JUMP ${pset.lowTag}!`
-        : `⚠️ SLIDE ${pset.highTag}!`;
-      ctx.fillText(warnText, -64, warnY + 4);
+        ? '⚠️ JUMP ↑'
+        : '⚠️ SLIDE ↓';
+      ctx.fillText(warnText, -62, warnY + 4);
     }
 
     // Era-Specific Special Silhouettes & Animated Accessories behind/around each Bear Boss!

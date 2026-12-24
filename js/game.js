@@ -1,5 +1,5 @@
-import { SoundEngine } from './audio.js?v=46';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=46';
+import { SoundEngine } from './audio.js?v=48';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=48';
 import { Broker } from './broker.js?v=46';
 import { haptics } from './haptics.js?v=46';
 import { createTranslator, detectDefaultLanguage, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=43';
@@ -2650,37 +2650,41 @@ class CandleRunGame {
     // Clamp frame delta to prevent spiral-of-death after tab switches or lag spikes
     const frameDt = Math.min(Math.max(rawDt, 0), 0.05);
 
-    if (this.state === 'menu') {
-      this.time += frameDt;
-      this.market.update(frameDt, 125, this.width, this.height, MARKET_PHASES[0], 1, false, this.time);
-      const under = this.market.findCandleUnder(this.broker.baseX);
-      if (under) {
-        this.broker.y += (under.topY - this.broker.y) * Math.min(1, frameDt * 8);
+    try {
+      if (this.state === 'menu') {
+        this.time += frameDt;
+        this.market.update(frameDt, 125, this.width, this.height, MARKET_PHASES[0], 1, false, this.time);
+        const under = this.market.findCandleUnder(this.broker.baseX);
+        if (under) {
+          this.broker.y += (under.topY - this.broker.y) * Math.min(1, frameDt * 8);
+        }
+        this.broker.grounded = true;
+        this.broker.runCycle += frameDt * 6;
+        this._render();
+      } else if (this.state === 'playing') {
+        // Fixed-Timestep 120Hz Physics Accumulator for silky, rock-solid platforming!
+        this.accumulator += frameDt;
+        let steps = 0;
+        while (this.accumulator >= this.FIXED_DT && steps < 6 && this.state === 'playing') {
+          this._update(this.FIXED_DT);
+          this.accumulator -= this.FIXED_DT;
+          steps++;
+        }
+        // Throttled dirty-checked HUD update (~24Hz max -> zero DOM thrashing!)
+        this._hudThrottle += frameDt;
+        if (this._hudThrottle >= 0.04) {
+          this._hudThrottle = 0;
+          this._updateHud();
+        }
+        this._render();
+      } else if (this.state === 'celebrating') {
+        this._updateCelebration(frameDt);
+        this._render();
+      } else {
+        this._render();
       }
-      this.broker.grounded = true;
-      this.broker.runCycle += frameDt * 6;
-      this._render();
-    } else if (this.state === 'playing') {
-      // Fixed-Timestep 120Hz Physics Accumulator for silky, rock-solid platforming!
-      this.accumulator += frameDt;
-      let steps = 0;
-      while (this.accumulator >= this.FIXED_DT && steps < 6 && this.state === 'playing') {
-        this._update(this.FIXED_DT);
-        this.accumulator -= this.FIXED_DT;
-        steps++;
-      }
-      // Throttled dirty-checked HUD update (~24Hz max -> zero DOM thrashing!)
-      this._hudThrottle += frameDt;
-      if (this._hudThrottle >= 0.04) {
-        this._hudThrottle = 0;
-        this._updateHud();
-      }
-      this._render();
-    } else if (this.state === 'celebrating') {
-      this._updateCelebration(frameDt);
-      this._render();
-    } else {
-      this._render();
+    } catch (err) {
+      console.error('Game loop recovered from error:', err);
     }
 
     requestAnimationFrame((nextTs) => this._loop(nextTs));
@@ -2896,13 +2900,16 @@ class CandleRunGame {
       }
     }
 
-    // Activate Chapter Finale Boss (ONLY in Campaign/Daily, NEVER in Ghost Time Trial!)
+    // Activate Chapter Finale Boss (Clean non-invasive entrance — NO big popup blocking view!)
     if (this.activeLevel && !this.ghostModeActive && this.activeLevel.isBoss && progress >= 0.68 && !this.boss.active && !this.boss.defeated) {
       const bossId = this.activeLevel.bossId || getLevelChapter(this.activeLevel).bossId;
       if (this.boss.activate(this.width, this.height, bossId)) {
         const pset = BOSS_PRESETS[bossId] || BOSS_PRESETS.iron_bear;
-        this._announceCustomBanner(`👹 ${pset.name}!`, pset.subtitle, pset.accent);
+        this.elPhase.textContent = `👹 ${pset.name}`;
+        this.elPhase.style.color = pset.accent;
+        this.particles.addFloatingText(this.width * 0.68, this.height * 0.34, `👹 ${pset.name}!`, pset.accent, 1.05);
         this.sound.phaseChange(true);
+        haptics.warning();
       }
     }
     this.boss.update(dt, this.width, this.height, this.broker, this.currentSpeed, this.sound, this.particles, this.market);
@@ -2912,7 +2919,9 @@ class CandleRunGame {
     this._resolveCollectibles(dt);
     this._resolvePowerups();
     this._resolveObstacles();
+    if (this.state !== 'playing') return;
     this._resolveBossProjectiles();
+    if (this.state !== 'playing') return;
     this._checkLiquidationFloor();
 
     this.particles.update(dt, this.currentSpeed);
@@ -3239,6 +3248,7 @@ class CandleRunGame {
 
     for (let i = this.boss.projectiles.length - 1; i >= 0; i--) {
       const p = this.boss.projectiles[i];
+      if (!p || p.smashed) continue;
       const overlap =
         hb.x < p.x + p.w - 4 &&
         hb.x + hb.w > p.x + 4 &&
