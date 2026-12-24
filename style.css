@@ -3167,3 +3167,59 @@ body {
   width: 26px;
   background: #3df592;
 }
+
+
+/* De-duplicated Big Chunky Menu Utility Buttons (Sound, Settings, Help) */
+.menu-action-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.menu-big-btn {
+  width: 44px;
+  height: 40px;
+  font-size: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(180deg, #274a3e 0%, #162e26 100%);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3.5px 0 var(--ink), inset 0 1.5px 0 rgba(255, 236, 179, 0.22);
+  color: #ffffff;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s, filter 0.12s;
+}
+
+.menu-big-btn:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.menu-big-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 1.5px 0 var(--ink);
+}
+
+.menu-big-btn.muted {
+  background: linear-gradient(180deg, #3b1d24 0%, #241016 100%);
+  border-color: #ff4769;
+}
+
+.start-resources-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 4px 0 10px;
+}
+
+/* Larger in-game Sound & Pause buttons in top bar */
+#ticker-controls .icon-btn {
+  width: 36px;
+  height: 30px;
+  font-size: 16px;
+}

@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lilita+One&family=Nunito:wght@700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=33" />
+  <link rel="stylesheet" href="style.css?v=34" />
 </head>
 <body>
   <div id="app">
@@ -25,9 +25,7 @@
       <div class="ticker-track-wrapper">
         <div id="ticker-track" class="ticker-track"></div>
       </div>
-      <div class="ticker-controls">
-        <button id="btn-settings-top" class="icon-btn" title="Settings" aria-label="Settings">⚙️</button>
-        <button id="btn-help" class="icon-btn" title="How to Play" aria-label="How to Play">❓</button>
+      <div id="ticker-controls" class="ticker-controls hidden">
         <button id="btn-mute" class="icon-btn" title="Toggle Audio (M)" aria-label="Toggle Audio">🔊</button>
         <button id="btn-pause" class="icon-btn" title="Pause (P / Esc)" aria-label="Pause Game">⏸</button>
       </div>
@@ -134,14 +132,17 @@
               <h1 class="game-title"><span class="title-green">BULL</span> <span class="title-white">RUN</span></h1>
               <span class="title-sub-adventure">Wall Street Adventure</span>
             </div>
-            <div class="start-header-right">
-              <span id="assist-active-badge" class="assist-badge hidden">🛡️ ASSIST</span>
-              <div id="star-progress-pill" class="star-pill" title="Stars">★ 0/90</div>
-              <div id="medallion-progress-pill" class="med-pill" title="Stock Medallions">🏅 0/90</div>
-              <div id="vault-pill" class="vault-pill">🏦 $0</div>
-              <button id="btn-settings" class="tutorial-pill-btn" type="button" aria-label="Settings">⚙️</button>
-              <button id="btn-tutorial" class="tutorial-pill-btn" type="button" aria-label="How to Play">❓</button>
+            <div class="menu-action-btns">
+              <button id="btn-mute-menu" class="menu-big-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">🔊</button>
+              <button id="btn-settings" class="menu-big-btn" type="button" title="Settings" aria-label="Settings">⚙️</button>
+              <button id="btn-tutorial" class="menu-big-btn" type="button" title="How to Play" aria-label="How to Play">❓</button>
             </div>
+          </div>
+          <div class="start-resources-row">
+            <span id="assist-active-badge" class="assist-badge hidden">🛡️ ASSIST</span>
+            <div id="star-progress-pill" class="star-pill" title="Stars">★ 0/90</div>
+            <div id="medallion-progress-pill" class="med-pill" title="Stock Medallions">🏅 0/90</div>
+            <div id="vault-pill" class="vault-pill">🏦 $0</div>
           </div>
 
           <!-- Investor Career Carousel (10 Legends + Secret Ghost!) -->
@@ -519,6 +520,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=46"></script>
+  <script type="module" src="js/game.js?v=47"></script>
 </body>
 </html>

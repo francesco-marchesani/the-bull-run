@@ -62,13 +62,13 @@ const STORAGE_LOGIN_KEY = 'bull_run_login_days_v1';
 const STORAGE_COMIC_SEEN_KEY = 'bull_run_seen_comics_v1';
 const STORAGE_INTRO_TUT_KEY = 'bull_run_intro_tut_v1';
 
-// Balanced Store Upgrades: +4% per level -> MAX +20% at Level 5!
+// Balanced Store Upgrades: +4% per level -> MAX +20% at Level 5 (Meaningful long-term progression costs!)
 const SHOP_UPGRADES = [
-  { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+4%/lvl dividend value (max +20%)', baseCost: 150000, maxLvl: 5 },
-  { id: 'magnet', icon: '🧲', name: 'QE Magnet', desc: '+4%/lvl magnet range & time (max +20%)', baseCost: 120000, maxLvl: 5 },
-  { id: 'bull', icon: '🐂', name: 'Bull Rush', desc: '+4%/lvl surge duration (max +20%)', baseCost: 160000, maxLvl: 5 },
-  { id: 'dash', icon: '⚡', name: 'Dip Dash', desc: '+4%/lvl faster Dash recharge (max +20%)', baseCost: 140000, maxLvl: 5 },
-  { id: 'fever', icon: '🚀', name: 'Fever Surge', desc: '+4%/lvl faster Fever charge (max +20%)', baseCost: 180000, maxLvl: 5 },
+  { id: 'yield', icon: '💰', name: 'Dividend Yield', desc: '+4%/lvl dividend value (max +20%)', baseCost: 450000, maxLvl: 5 },
+  { id: 'magnet', icon: '🧲', name: 'QE Magnet', desc: '+4%/lvl magnet range & time (max +20%)', baseCost: 350000, maxLvl: 5 },
+  { id: 'bull', icon: '🐂', name: 'Bull Rush', desc: '+4%/lvl surge duration (max +20%)', baseCost: 500000, maxLvl: 5 },
+  { id: 'dash', icon: '⚡', name: 'Dash Smash', desc: '+4%/lvl Dash smash bonus (max +20%)', baseCost: 400000, maxLvl: 5 },
+  { id: 'fever', icon: '🚀', name: 'Fever Surge', desc: '+4%/lvl faster Fever charge (max +20%)', baseCost: 600000, maxLvl: 5 },
 ];
 
 // 30 Achievements including #30 PLATINUM TROPHY unlocked at 100%!
@@ -246,6 +246,8 @@ class CandleRunGame {
     this.elBtnNextLevel = document.getElementById('btn-next-level');
 
     this.elBtnMute = document.getElementById('btn-mute');
+    this.elBtnMuteMenu = document.getElementById('btn-mute-menu');
+    this.elTickerControls = document.getElementById('ticker-controls');
     this.elBtnPause = document.getElementById('btn-pause');
     this.elTickerBadge = document.getElementById('ticker-badge');
     this.elTouchControls = document.getElementById('touch-controls');
@@ -631,7 +633,7 @@ class CandleRunGame {
     for (const item of SHOP_UPGRADES) {
       const lvl = this.upgrades[item.id] || 0;
       const isMax = lvl >= item.maxLvl;
-      const cost = Math.round(item.baseCost * Math.pow(2.3, lvl));
+      const cost = Math.round(item.baseCost * Math.pow(2.5, lvl));
       const locName = this.t(`shop_${item.id}_n`);
       const locDesc = this.t(`shop_${item.id}_d`);
 
@@ -652,7 +654,7 @@ class CandleRunGame {
       btn.addEventListener('click', () => {
         const curLvl = this.upgrades[item.id] || 0;
         if (curLvl >= item.maxLvl) return;
-        const liveCost = Math.round(item.baseCost * Math.pow(2.3, curLvl));
+        const liveCost = Math.round(item.baseCost * Math.pow(2.5, curLvl));
         if (!this._spendVault(liveCost)) {
           this.sound.hurt();
           this._renderShop();
@@ -1172,6 +1174,10 @@ class CandleRunGame {
   }
 
   _syncTouchControls() {
+    if (this.elTickerControls) {
+      const inGame = this.state === 'playing' || this.state === 'paused' || this.state === 'celebrating';
+      this.elTickerControls.classList.toggle('hidden', !inGame);
+    }
     if (!this.elTouchControls) return;
     const showButtons = this.state === 'playing' && (this.controlMode === 'right' || this.controlMode === 'left');
     this.elTouchControls.classList.toggle('hidden', !showButtons);
@@ -1881,9 +1887,10 @@ class CandleRunGame {
       this.sound.uiClose();
       if (this.elSettings) this.elSettings.classList.add('hidden');
     };
-    document.getElementById('btn-settings').addEventListener('click', openSettings);
-    document.getElementById('btn-settings-top').addEventListener('click', openSettings);
-    document.getElementById('btn-settings-close').addEventListener('click', closeSettings);
+    const btnSettings = document.getElementById('btn-settings');
+    if (btnSettings) btnSettings.addEventListener('click', openSettings);
+    const btnSettingsClose = document.getElementById('btn-settings-close');
+    if (btnSettingsClose) btnSettingsClose.addEventListener('click', closeSettings);
     if (this.elSettings) {
       this.elSettings.addEventListener('click', (e) => {
         if (e.target === this.elSettings) closeSettings();
@@ -2012,9 +2019,10 @@ class CandleRunGame {
     }
 
     // Clean 2-Tab Help Modal controls
-    document.getElementById('btn-tutorial').addEventListener('click', () => { this.sound.uiOpen(); this.openTutorial(0); });
-    document.getElementById('btn-help').addEventListener('click', () => { this.sound.uiOpen(); this.openTutorial(0); });
-    document.getElementById('btn-tut-close').addEventListener('click', () => { this.sound.uiClose(); this.closeTutorial(); });
+    const btnTut = document.getElementById('btn-tutorial');
+    if (btnTut) btnTut.addEventListener('click', () => { this.sound.uiOpen(); this.openTutorial(0); });
+    const btnTutClose = document.getElementById('btn-tut-close');
+    if (btnTutClose) btnTutClose.addEventListener('click', () => { this.sound.uiClose(); this.closeTutorial(); });
     document.getElementById('tut-tabs').querySelectorAll('.tut-tab').forEach((btn) => {
       btn.addEventListener('click', () => { this.sound.uiTab(); this._setTutorialStep(Number(btn.dataset.step)); });
     });
@@ -2051,13 +2059,17 @@ class CandleRunGame {
       this.returnToMenu();
     });
 
-    this.elBtnMute.addEventListener('click', () => {
+    const handleMuteToggle = () => {
       this.sound.toggleMute();
+      haptics.light();
       if (!this.sound.muted && this.state === 'menu' && !this.sound.playingMusic) {
         this.sound.startMusic('bull', 'menu_lounge');
       }
       this._updateMuteIcon();
-    });
+      this._renderSettingsModal();
+    };
+    if (this.elBtnMute) this.elBtnMute.addEventListener('click', handleMuteToggle);
+    if (this.elBtnMuteMenu) this.elBtnMuteMenu.addEventListener('click', handleMuteToggle);
 
     this.elBtnPause.addEventListener('click', () => {
       if (this.state === 'playing' || this.state === 'paused') {
@@ -2236,7 +2248,12 @@ class CandleRunGame {
   }
 
   _updateMuteIcon() {
-    this.elBtnMute.textContent = this.sound.muted ? '🔇' : '🔊';
+    const icon = this.sound.muted ? '🔇' : '🔊';
+    if (this.elBtnMute) this.elBtnMute.textContent = icon;
+    if (this.elBtnMuteMenu) {
+      this.elBtnMuteMenu.textContent = icon;
+      this.elBtnMuteMenu.classList.toggle('muted', this.sound.muted);
+    }
   }
 
   _syncBestDisplays() {
