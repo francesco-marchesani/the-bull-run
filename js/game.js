@@ -1,13 +1,15 @@
-import { SoundEngine } from './audio.js?v=37';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=37';
-import { Broker } from './broker.js?v=37';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=37';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=37';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=37';
-import { LiveTickerFeed } from './liveTicker.js?v=37';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=37';
-import { ParticleSystem } from './particles.js?v=37';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=37';
+import { SoundEngine } from './audio.js?v=38';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=38';
+import { Broker } from './broker.js?v=38';
+import { haptics } from './haptics.js?v=38';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=38';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=38';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=38';
+import { LiveTickerFeed } from './liveTicker.js?v=38';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=38';
+import { ParticleSystem } from './particles.js?v=38';
+import { getRandomInvestorQuote } from './quotes.js?v=38';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=38';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -326,6 +328,16 @@ class CandleRunGame {
     this._resize();
     this._updateMuteIcon();
     this._syncBestDisplays();
+
+    // Automatically refresh portraits & lives icons the moment the 11 studio PNGs finish loading!
+    let spriteRefreshTimer = null;
+    onInvestorSpritesReady(() => {
+      if (spriteRefreshTimer) clearTimeout(spriteRefreshTimer);
+      spriteRefreshTimer = setTimeout(() => {
+        this._buildInvestorSelector();
+        this._updateLivesHud();
+      }, 40);
+    });
 
     // Scenic showcase behind menu
     this.market.reset(this.width, this.height);
@@ -699,6 +711,7 @@ class CandleRunGame {
     if (bannerMech) bannerMech.textContent = this.t(`ch${activeCh.id}_mech`);
     const musicTag = document.getElementById('chapter-music-tag');
     if (musicTag) musicTag.textContent = ERA_MUSIC_LABELS[activeCh.musicStyle] || '🎵 ARCADE';
+    this._renderChapterEraBanner(activeCh);
 
     if (lockBar) {
       if (chUnlocked) {
@@ -1135,6 +1148,92 @@ class CandleRunGame {
     this.elTouchControls.classList.toggle('left-handed', this.controlMode === 'left');
   }
 
+  _renderChapterEraBanner(ch) {
+    const c = document.getElementById('chapter-era-canvas');
+    if (!c || !ch) return;
+    const ctx = c.getContext('2d');
+    const w = c.width;
+    const h = c.height;
+    const th = ch.theme || {};
+
+    // Era sky gradient
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, th.skyTop || '#0b0e18');
+    g.addColorStop(0.55, th.skyMid || '#17253e');
+    g.addColorStop(1, th.skyBot || '#0c1322');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    // Subtle era skyline silhouettes on the right side
+    ctx.fillStyle = th.nearColor || 'rgba(15, 23, 42, 0.85)';
+    for (let x = 180; x < w; x += 28) {
+      const bh = 24 + ((x * 37 + ch.id * 41) % 44);
+      ctx.fillRect(x, h - bh, 22, bh);
+      // Warm era window dots
+      ctx.fillStyle = th.winWarm || '#ffd54f';
+      ctx.globalAlpha = 0.35;
+      for (let wy = h - bh + 6; wy < h - 6; wy += 9) {
+        ctx.fillRect(x + 4, wy, 4, 4);
+        ctx.fillRect(x + 12, wy, 4, 4);
+      }
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = th.nearColor || 'rgba(15, 23, 42, 0.85)';
+    }
+
+    // Era-specific iconic motif overlay!
+    ctx.save();
+    ctx.strokeStyle = ch.accent || '#00e676';
+    ctx.globalAlpha = 0.28;
+    ctx.lineWidth = 2;
+    if (ch.id === 1) {
+      // Art Deco sunburst fan rays + vintage ticker dots
+      for (let i = 0; i < 9; i++) {
+        const ang = -Math.PI + (i / 8) * Math.PI;
+        ctx.beginPath();
+        ctx.moveTo(w * 0.78, h);
+        ctx.lineTo(w * 0.78 + Math.cos(ang) * 140, h + Math.sin(ang) * 140);
+        ctx.stroke();
+      }
+    } else if (ch.id === 2) {
+      // 1980s CRT retro perspective horizon grid
+      for (let y = 14; y < h; y += 14) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+    } else if (ch.id === 3) {
+      // Dot-Com floating translucent glass bubbles
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc(240 + i * 54, 18 + (i % 2) * 32, 10 + (i % 3) * 5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+    } else if (ch.id === 4) {
+      // Meme / Crypto upward parabolic rocket curve
+      ctx.beginPath();
+      ctx.moveTo(210, h - 10);
+      ctx.quadraticCurveTo(380, h - 16, w - 20, 10);
+      ctx.stroke();
+    } else {
+      // Quantum AI neural constellation nodes
+      const pts = [[260, 52], [320, 22], [390, 48], [450, 18], [520, 42]];
+      ctx.beginPath();
+      pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+      ctx.stroke();
+      ctx.fillStyle = '#00e676';
+      pts.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 3.5, 0, Math.PI * 2); ctx.fill(); });
+    }
+    ctx.restore();
+
+    // Giant subtle historical years watermark on right
+    ctx.save();
+    ctx.fillStyle = ch.accent || '#ffffff';
+    ctx.globalAlpha = 0.14;
+    ctx.font = '900 36px "Bungee", sans-serif';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ch.years, w - 16, h * 0.56);
+    ctx.restore();
+  }
+
   _openChapterComic(chapterId, onDismiss = null) {
     const ch = getChapterById(chapterId);
     this._comicOnDismiss = onDismiss;
@@ -1559,10 +1658,19 @@ class CandleRunGame {
       });
     }
 
-    // Chapter Comic Story Replay Button & Modal Dismiss
+    // Chapter Banner & Comic Replay Button -> click banner or 📖 to replay Chapter Comic Story!
     const comicReplayBtn = document.getElementById('btn-chapter-comic');
     if (comicReplayBtn) {
-      comicReplayBtn.addEventListener('click', () => {
+      comicReplayBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        haptics.selection();
+        this._openChapterComic(this.selectedChapterId, null);
+      });
+    }
+    const chBanner = document.getElementById('chapter-banner');
+    if (chBanner) {
+      chBanner.addEventListener('click', () => {
+        haptics.selection();
         this._openChapterComic(this.selectedChapterId, null);
       });
     }
@@ -2151,8 +2259,15 @@ class CandleRunGame {
   }
 
   _vibrate(pattern) {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      try { navigator.vibrate(pattern); } catch (_) {}
+    // Route legacy vibration calls cleanly through the Native iOS/Android Haptics bridge!
+    if (Array.isArray(pattern)) {
+      haptics.success();
+    } else if (Number(pattern) >= 35) {
+      haptics.error();
+    } else if (Number(pattern) >= 15) {
+      haptics.medium();
+    } else {
+      haptics.light();
     }
   }
 
@@ -2161,7 +2276,7 @@ class CandleRunGame {
     const phaseMult = this.activeLevel ? 1.25 : phase.scoreMult;
     const diamondMult = this.activePowerups.diamond > 0 ? 1.85 : 1;
     const bullMult = this.activePowerups.bull > 0 ? 1.6 : 1;
-    const coffeeMult = this.activePowerups.coffee > 0 ? 1.35 : 1; // Focus Bonus!
+    const coffeeMult = this.activePowerups.coffee > 0 ? 1.5 : 1; // Upgraded Espresso Focus Bonus!
     const feverMult = this.feverTimer > 0 ? 2.0 : 1;
 
     const invId = this.broker.investor.id;
@@ -2509,8 +2624,8 @@ class CandleRunGame {
         this.broker.jumpsUsed = 1;
         this.broker.squashX = 0.78;
         this.broker.squashY = 1.28;
-        this.sound.doubleJump();
-        this._vibrate(18);
+        this.sound.squeezeLaunch();
+        haptics.medium();
         this.particles.shockwave(this.broker.x, bestSurfaceY, '#ffd54f', 58);
         this.particles.addFloatingText(this.broker.x, bestSurfaceY - 46, '▲ SHORT SQUEEZE! ▲', '#ffd54f', 1.1);
         return;
@@ -2706,8 +2821,8 @@ class CandleRunGame {
         const bonus = Math.round(800 * this._getTotalMultiplier() * burrySmashMult);
         this.score += bonus;
         this._addFever(14);
-        this.sound.doubleJump();
-        this._vibrate(20);
+        this.sound.stompBounce();
+        haptics.medium();
         this.particles.shockwave(o.x + o.w * 0.5, o.y + o.h * 0.5, '#00e676', 54);
         this.particles.burst(o.x + o.w * 0.5, o.y + o.h * 0.5, '#ff3d5a', 18, 280, 5);
         this.particles.addFloatingText(o.x, o.y - 18, `🐻 SHORT COVERED! +$${bonus}`, '#00e676', 1.2);
@@ -2724,7 +2839,14 @@ class CandleRunGame {
         const bonus = Math.round(450 * this._getTotalMultiplier() * burrySmashMult);
         this.score += bonus;
         this._addFever(14);
-        this.sound.smash();
+        if (o.type === 'glass_wall') {
+          this.sound.glassShatter();
+        } else if (o.type === 'spike' || o.type === 'drone') {
+          this.sound.metalSmash();
+        } else {
+          this.sound.smash();
+        }
+        haptics.heavy();
         this._triggerShake(10, 0.22);
         this.hitstopTimer = 0.032;
         const shatterCol = o.type === 'glass_wall' || o.type === 'spike' ? '#00e5ff' : '#ff3d5a';
@@ -2799,8 +2921,8 @@ class CandleRunGame {
         const bonus = Math.round(1000 * this._getTotalMultiplier());
         this.score += bonus;
         this._addFever(16);
-        this.sound.doubleJump();
-        this._vibrate(22);
+        this.sound.stompBounce();
+        haptics.medium();
         this.particles.shockwave(p.x + p.w * 0.5, p.y + p.h * 0.5, '#00e676', 56);
         this.particles.burst(p.x + p.w * 0.5, p.y + p.h * 0.5, '#e879f9', 18, 280, 5);
         this.particles.addFloatingText(p.x, p.y - 20, `🚀 SHORT STOMPED! +$${bonus.toLocaleString()}`, '#00e676', 1.25);
@@ -2810,7 +2932,14 @@ class CandleRunGame {
       p.smashed = true;
       if (superInvuln) {
         this.score += Math.round(500 * this._getTotalMultiplier());
-        this.sound.smash();
+        if (o.type === 'glass_wall') {
+          this.sound.glassShatter();
+        } else if (o.type === 'spike' || o.type === 'drone') {
+          this.sound.metalSmash();
+        } else {
+          this.sound.smash();
+        }
+        haptics.heavy();
         this.particles.burst(p.x, p.y, '#ff3d5a', 14, 240, 4.5);
         continue;
       }
@@ -3077,7 +3206,8 @@ class CandleRunGame {
     const totalLevelCoins = Math.max(1, this.market.levelTotalCoins || 40);
     const coinRatio = Math.min(1, this.dividendsCollected / totalLevelCoins);
     const coinPct = Math.round(coinRatio * 100);
-    const earnedStars = coinRatio >= 0.72 ? 3 : coinRatio >= 0.45 ? 2 : 1;
+    // Balanced 3-Star thresholds: 65% main-route coins for 3★, 38% for 2★ (fair even without Magnet!)
+    const earnedStars = coinRatio >= 0.65 ? 3 : coinRatio >= 0.38 ? 2 : 1;
     this.lastEarnedStars = earnedStars;
 
     if (canSave) {
@@ -3181,6 +3311,13 @@ class CandleRunGame {
     }
 
     this.elGameOverReason.textContent = reason;
+    // Display an authentic famous investor motivational quote on every liquidation!
+    const q = getRandomInvestorQuote(this.lang);
+    const qTextEl = document.getElementById('gameover-quote-text');
+    const qAuthEl = document.getElementById('gameover-quote-author');
+    if (qTextEl) qTextEl.textContent = `“${q.text}”`;
+    if (qAuthEl) qAuthEl.textContent = `— ${q.author}`;
+    haptics.error();
     this.elNewRecord.classList.toggle('hidden', !isNewRecord);
     this.elStatScore.textContent = this._formatMoney(finalScore);
     this.elStatBest.textContent = this._formatMoney(this.bestScore);

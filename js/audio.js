@@ -635,6 +635,45 @@ export class SoundEngine {
     });
   }
 
+  glassShatter() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    // High crystalline sparkle burst + crisp glass crash!
+    this._noise(0.16, 0.11, 3600, now);
+    [2100, 2950, 3850, 4700].forEach((f, i) => {
+      this._tone({ type: 'triangle', freq: f, endFreq: f * 0.72, duration: 0.09, gain: 0.055, now: now + i * 0.018 });
+    });
+  }
+
+  metalSmash() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._noise(0.18, 0.13, 600, now);
+    this._tone({ type: 'sawtooth', freq: 240, endFreq: 55, duration: 0.18, gain: 0.12, filterFreq: 950, now });
+    this._tone({ type: 'triangle', freq: 920, endFreq: 420, duration: 0.11, gain: 0.06, now: now + 0.02 });
+  }
+
+  stompBounce() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._tone({ type: 'sine', freq: 180, endFreq: 690, duration: 0.14, gain: 0.13, now });
+    this._tone({ type: 'triangle', freq: 480, endFreq: 980, duration: 0.11, gain: 0.07, now: now + 0.03 });
+  }
+
+  bubblePop() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._tone({ type: 'sine', freq: 980, endFreq: 240, duration: 0.09, gain: 0.1, now });
+    this._noise(0.06, 0.07, 2800, now + 0.02);
+  }
+
+  squeezeLaunch() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._tone({ type: 'triangle', freq: 240, endFreq: 1120, duration: 0.22, gain: 0.12, now });
+    this._tone({ type: 'sine', freq: 520, endFreq: 1480, duration: 0.18, gain: 0.07, now: now + 0.04 });
+  }
+
   smash() {
     this.init();
     this._noise(0.22, 0.14, 300);

@@ -10,8 +10,12 @@
   --violet: #b388ff;
   --text-main: #eef4ff;
   --text-muted: #8ca0bc;
-  --font-mono: 'JetBrains Mono', 'Fira Code', 'SF Mono', Menlo, Consolas, monospace;
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', Menlo, Consolas, monospace;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --surface-1: #0e1624;
+  --surface-2: #152136;
+  --surface-3: #1c2c47;
+  --card-border: rgba(148, 163, 184, 0.22);
 }
 
 * {
@@ -616,14 +620,15 @@ html, body {
 
 .terminal-modal {
   width: 100%;
-  max-width: 780px;
-  max-height: calc(100vh - 58px);
+  max-width: 760px;
+  max-height: calc(100vh - 54px);
   overflow-y: auto;
-  background: linear-gradient(165deg, rgba(16, 25, 42, 0.97), rgba(9, 14, 24, 0.98));
-  border: 1px solid rgba(0, 230, 118, 0.35);
-  border-radius: 14px;
-  padding: 18px 22px;
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.75);
+  background: linear-gradient(180deg, #131f33 0%, #0b1220 100%);
+  border: 2px solid rgba(148, 163, 184, 0.24);
+  border-top-color: rgba(255, 255, 255, 0.16);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   text-align: center;
 }
 
@@ -1779,24 +1784,25 @@ html, body {
 .modal-actions.vertical { flex-direction: column; }
 
 .btn-primary {
-  font-family: var(--font-mono);
-  font-size: 13px;
+  font-family: var(--font-sans);
+  font-size: 14px;
   font-weight: 800;
-  letter-spacing: 0.07em;
-  color: #06130c;
-  background: linear-gradient(135deg, #00e676, #00c853);
-  border: none;
-  border-radius: 8px;
-  padding: 12px 24px;
+  letter-spacing: 0.03em;
+  color: #05180d;
+  background: linear-gradient(180deg, #22f58a 0%, #00c853 100%);
+  border: 2px solid #062814;
+  border-radius: 12px;
+  padding: 13px 24px;
   cursor: pointer;
-  box-shadow: 0 6px 24px rgba(0, 230, 118, 0.35);
-  transition: transform 0.12s, filter 0.12s;
+  box-shadow: 0 4px 0 #056b32, 0 8px 22px rgba(0, 230, 118, 0.28);
+  transition: transform 0.1s, filter 0.12s, box-shadow 0.1s;
 }
 
-.btn-primary:hover { transform: translateY(-1px); filter: brightness(1.08); }
-.btn-primary:active { transform: translateY(1px); }
+.btn-primary:hover { transform: translateY(-1px); filter: brightness(1.06); }
+.btn-primary:active { transform: translateY(2px); box-shadow: 0 2px 0 #056b32; }
 .btn-primary:disabled {
-  background: rgba(255, 255, 255, 0.12);
+  background: #1f2b3f;
+  border-color: rgba(148, 163, 184, 0.2);
   color: var(--text-muted);
   box-shadow: none;
   cursor: not-allowed;
@@ -1804,20 +1810,22 @@ html, body {
 }
 
 .btn-secondary {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
   color: var(--text-main);
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  padding: 10px 18px;
+  background: linear-gradient(180deg, #1d2b44 0%, #141f33 100%);
+  border: 1.5px solid rgba(148, 163, 184, 0.26);
+  border-radius: 10px;
+  padding: 10px 16px;
   cursor: pointer;
   touch-action: manipulation;
-  transition: background 0.15s;
+  box-shadow: 0 3px 0 rgba(5, 9, 18, 0.75);
+  transition: background 0.15s, transform 0.1s;
 }
 
-.btn-secondary:hover { background: rgba(255, 255, 255, 0.14); }
+.btn-secondary:hover { background: linear-gradient(180deg, #253654 0%, #1a2740 100%); }
+.btn-secondary:active { transform: translateY(1px); }
 
 .start-best {
   margin-top: 7px;
@@ -1841,15 +1849,219 @@ html, body {
 }
 
 .title-sub-adventure {
-  font-family: 'Chakra Petch', var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 800;
-  letter-spacing: 0.2em;
+  letter-spacing: 0.16em;
   color: #e2e8f0;
   text-transform: uppercase;
-  padding-left: 2px;
   border-left: 3px solid #ffd54f;
   padding-left: 7px;
+}
+
+/* Split Clean Navigation: Play Modes (4) + Meta Bar (3) */
+.nav-split-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.play-mode-nav {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 0 !important;
+  background: rgba(7, 12, 22, 0.6);
+  padding: 4px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(148, 163, 184, 0.18);
+}
+
+.play-mode-nav .mode-tab {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  padding: 9px 4px;
+  border-radius: 9px;
+  border: 1.5px solid transparent;
+  background: transparent;
+  color: #94a3b8;
+  white-space: nowrap;
+}
+
+.play-mode-nav .mode-tab.active {
+  background: linear-gradient(180deg, #1b362b 0%, #10251d 100%);
+  border-color: var(--bull);
+  color: #ffffff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+.play-mode-nav .mode-tab.ghost-tab.active {
+  background: linear-gradient(180deg, #143242 0%, #0d212e 100%);
+  border-color: var(--cyan);
+}
+
+.meta-mode-nav {
+  display: grid !important;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 0 !important;
+}
+
+.meta-mode-nav .meta-tab {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 7px 6px;
+  border-radius: 9px;
+  border: 1.5px solid rgba(255, 213, 79, 0.22);
+  background: rgba(255, 213, 79, 0.05);
+  color: #cbd5e1;
+}
+
+.meta-mode-nav .meta-tab.active {
+  background: linear-gradient(180deg, #332914 0%, #241c0d 100%);
+  border-color: #ffd54f;
+  color: #fef08a;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+
+/* Historical Era Visual Banner in Campaign Menu */
+.chapter-banner.era-visual-banner {
+  position: relative;
+  overflow: hidden;
+  padding: 0;
+  min-height: 70px;
+  cursor: pointer;
+  border-radius: 12px;
+  border: 1.5px solid rgba(255, 255, 255, 0.14);
+  border-left: 4px solid var(--ch-accent, var(--bull));
+  background: #0b111d;
+  transition: transform 0.12s, border-color 0.15s;
+}
+
+.chapter-banner.era-visual-banner:hover {
+  transform: translateY(-1px);
+  border-color: var(--ch-accent, var(--bull));
+}
+
+.chapter-era-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  opacity: 0.92;
+}
+
+.chapter-banner-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  background: linear-gradient(90deg, rgba(7, 11, 20, 0.84) 0%, rgba(7, 11, 20, 0.48) 65%, rgba(7, 11, 20, 0.72) 100%);
+}
+
+.chapter-banner-title {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  color: #ffffff;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+
+.chapter-banner-mech {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: #bae6fd;
+  margin-top: 2px;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+
+/* Authentic Investor Motivational Quote on Game Over */
+.gameover-quote {
+  margin: 8px 0 14px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, rgba(255, 213, 79, 0.09), rgba(15, 23, 42, 0.7));
+  border: 1px solid rgba(255, 213, 79, 0.3);
+  border-left: 4px solid #ffd54f;
+  text-align: left;
+}
+
+.gameover-quote-text {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.42;
+  color: #f8fafc;
+  margin-bottom: 5px;
+}
+
+.gameover-quote-author {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffd54f;
+  text-align: right;
+  letter-spacing: 0.03em;
+}
+
+/* Portrait-Only Mobile Orientation Guard (ONLY on coarse-pointer phones held sideways!) */
+.portrait-lock-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #070b12;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.portrait-lock-card {
+  text-align: center;
+  background: #121c2e;
+  border: 2px solid #ffd54f;
+  border-radius: 16px;
+  padding: 22px 26px;
+  max-width: 320px;
+}
+
+.portrait-lock-icon {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.portrait-lock-title {
+  font-family: 'Bungee', var(--font-sans);
+  font-size: 16px;
+  color: #ffd54f;
+  margin-bottom: 6px;
+}
+
+.portrait-lock-sub {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: #e2e8f0;
+  line-height: 1.4;
+}
+
+@media (max-height: 500px) and (orientation: landscape) and (pointer: coarse) {
+  .portrait-lock-overlay {
+    display: flex;
+  }
 }
 
 .assist-badge {

@@ -1,7 +1,7 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=37';
-import { drawStockMedallion } from './stocks.js?v=37';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=38';
+import { drawStockMedallion } from './stocks.js?v=38';
 
 /**
  * Computes a fair, beatable Crash-Bandicoot-style Ghost Target Par Time for any level.
@@ -102,11 +102,11 @@ export const MARKET_PHASES = [
 ];
 
 export const POWERUP_TYPES = [
-  { id: 'bull', label: 'BULL RUSH', icon: '🐂', color: '#00e676', duration: 4.2 },
+  { id: 'bull', label: 'BULL RUSH', icon: '🐂', color: '#00e676', duration: 4.5 },
   { id: 'shield', label: 'STOP-LOSS', icon: '🛡️', color: '#00d4ff', duration: 999 },
-  { id: 'magnet', label: 'QE MAGNET', icon: '🧲', color: '#ffb300', duration: 6.5 },
+  { id: 'magnet', label: 'QE MAGNET', icon: '🧲', color: '#ffb300', duration: 7.0 },
   { id: 'diamond', label: 'DIAMOND HANDS', icon: '💎', color: '#b388ff', duration: 7.0 },
-  { id: 'coffee', label: 'ESPRESSO SHOT', icon: '☕', color: '#ff9100', duration: 5.5 },
+  { id: 'coffee', label: 'ESPRESSO SHOT', icon: '☕', color: '#ff9100', duration: 6.0 },
 ];
 
 const DEFAULT_THEME = {
@@ -346,8 +346,8 @@ export class MarketWorld {
       }
 
       const isBounce = isForkEntrance || (allowBounce && rand() < 0.11);
-      const isBubble = !isBounce && allowBubble && rand() < (levelConfig.chapterId === 3 ? 0.22 : 0.16);
-      const isMoving = !isBounce && !isBubble && allowMoving && rand() < 0.20;
+      const isBubble = !isBounce && allowBubble && rand() < (levelConfig.chapterId === 3 ? 0.15 : 0.12);
+      const isMoving = !isBounce && !isBubble && allowMoving && rand() < 0.19;
       prevWasBubble = isBubble;
 
       const candle = {
@@ -405,8 +405,8 @@ export class MarketWorld {
         };
         this.candles.push(upperCandle);
 
-        // Rich bonus loot on the riskier Sky Route + balanced hazard (small wall or well-spaced drone)
-        this._spawnCoinRow(upperCandle.x + 12, upperCandle.topY - 28, 3, 24);
+        // Rich bonus loot on the riskier Sky Route (excluded from main-path 3-star denominator!)
+        this._spawnCoinRow(upperCandle.x + 12, upperCandle.topY - 28, 3, 24, true);
         if (!upperIsBubble) {
           if (feat.drones && this.candleCount - this.lastDroneCandle >= 4 && rand() < 0.38) {
             this.lastDroneCandle = this.candleCount;
@@ -451,8 +451,8 @@ export class MarketWorld {
       this.nextPowerupIn--;
       if (!this.isGhostMode && this.nextPowerupIn <= 0) {
         this._spawnPowerup(upperCandle || candle, spawnedObstacle && !upperCandle);
-        // Rarer, more strategic power-ups!
-        this.nextPowerupIn = 18 + Math.floor(rand() * 7);
+        // Rarer, more strategic power-ups (~2–4 per level instead of 7–8!)
+        this.nextPowerupIn = 26 + Math.floor(rand() * 9);
       } else if (!spawnedObstacle && rand() < 0.74) {
         if (rand() < 0.14) {
           this.collectibles.push({
@@ -522,9 +522,10 @@ export class MarketWorld {
 
     this._spawnCoinRow(runwayCandle.x + 20, runwayY - 30, 3, 26);
     this.totalLevelPixels = Math.max(1, this.finishPalace.flagX - startX);
+    // Count only main-route coins for 3-Star target so Split-Path bonus coins truly reward risk!
     this.levelTotalCoins = Math.max(
       1,
-      this.collectibles.filter((c) => c.type !== 'stock').length
+      this.collectibles.filter((c) => c.type !== 'stock' && !c.isBonusRoute).length
     );
   }
 
@@ -782,13 +783,14 @@ export class MarketWorld {
     });
   }
 
-  _spawnCoinRow(startX, y, count, spacing) {
+  _spawnCoinRow(startX, y, count, spacing, isBonusRoute = false) {
     for (let i = 0; i < count; i++) {
       this.collectibles.push({
         x: startX + i * spacing,
         y,
         r: 10,
         type: 'dividend',
+        isBonusRoute,
         bobPhase: i * 0.5,
       });
     }
@@ -845,7 +847,10 @@ export class MarketWorld {
             particles.burst(c.x + c.w * 0.5, c.topY + 12, '#00e5ff', 14, 210, 4);
             particles.addFloatingText(c.x + c.w * 0.5, c.topY - 12, 'POP!', '#b388ff', 0.9);
           }
-          if (sound) sound.closeCall();
+          if (sound) {
+            if (typeof sound.bubblePop === 'function') sound.bubblePop();
+            else sound.closeCall();
+          }
         }
       } else if (c.collapsed) {
         c.fallVy += 1100 * dt;

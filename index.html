@@ -13,9 +13,9 @@
   <link rel="manifest" href="manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=30" />
+  <link rel="stylesheet" href="style.css?v=31" />
 </head>
 <body>
   <div id="app">
@@ -151,29 +151,36 @@
           </div>
           <div id="investor-grid" class="investor-carousel"></div>
 
-          <!-- 7-Tab Navigation (Ghost Mode sits cleanly between Campaign & Endless!) -->
-          <nav class="mode-tabs seven-nav" aria-label="Game Modes">
-            <button id="tab-campaign" class="mode-tab active" type="button">📜 CAMPAIGN</button>
-            <button id="tab-ghost" class="mode-tab ghost-tab" type="button">👻 GHOST</button>
-            <button id="tab-endless" class="mode-tab" type="button">♾️ ENDLESS</button>
-            <button id="tab-daily" class="mode-tab" type="button">📅 DAILY</button>
-            <button id="tab-shop" class="mode-tab" type="button">🏦 SHOP</button>
-            <button id="tab-vault" class="mode-tab" type="button">★ VAULT</button>
-            <button id="tab-leaderboard" class="mode-tab" type="button">🏆 RANKS</button>
-          </nav>
+          <!-- Split Navigation: Primary Play Modes (4) vs. Meta Progression (3) -->
+          <div class="nav-split-wrap">
+            <nav class="mode-tabs play-mode-nav" aria-label="Play Modes">
+              <button id="tab-campaign" class="mode-tab active" type="button">📜 CAMPAIGN</button>
+              <button id="tab-ghost" class="mode-tab ghost-tab" type="button">👻 GHOST</button>
+              <button id="tab-endless" class="mode-tab" type="button">♾️ ENDLESS</button>
+              <button id="tab-daily" class="mode-tab" type="button">📅 DAILY</button>
+            </nav>
+            <nav class="mode-tabs meta-mode-nav" aria-label="Shop, Vault & Ranks">
+              <button id="tab-shop" class="mode-tab meta-tab" type="button">🏦 SHOP</button>
+              <button id="tab-vault" class="mode-tab meta-tab" type="button">★ VAULT</button>
+              <button id="tab-leaderboard" class="mode-tab meta-tab" type="button">🏆 RANKS</button>
+            </nav>
+          </div>
 
-          <!-- CAMPAIGN: 5-Chapter Tabbar + 6 Large Cards -->
+          <!-- CAMPAIGN: 5-Chapter Tabbar + Historical Era Visual Banner + 6 Large Cards -->
           <div id="panel-campaign" class="mode-panel">
             <div id="chapter-tabs" class="chapter-tabs" role="tablist"></div>
 
-            <div id="chapter-banner" class="chapter-banner">
-              <div class="chapter-banner-left">
-                <div id="chapter-banner-title" class="chapter-banner-title">CH.1 · THE CLASSIC FLOOR (1929–1969)</div>
-                <div id="chapter-banner-mech" class="chapter-banner-mech">BASICS: Candles · JUMP ↑ Walls · SLIDE ↓ Margin Calls</div>
-              </div>
-              <div class="chapter-banner-right">
-                <button id="btn-chapter-comic" class="comic-replay-btn" type="button" title="Chapter Story">📖</button>
-                <span id="chapter-music-tag" class="music-chip">🎷 1920s JAZZ</span>
+            <div id="chapter-banner" class="chapter-banner era-visual-banner" title="Tap to view Chapter Comic Story">
+              <canvas id="chapter-era-canvas" class="chapter-era-canvas" width="560" height="76"></canvas>
+              <div class="chapter-banner-content">
+                <div class="chapter-banner-left">
+                  <div id="chapter-banner-title" class="chapter-banner-title">CH.1 · THE CLASSIC FLOOR (1929–1969)</div>
+                  <div id="chapter-banner-mech" class="chapter-banner-mech">BASICS: Candles · JUMP ↑ Walls · SLIDE ↓ Margin Calls</div>
+                </div>
+                <div class="chapter-banner-right">
+                  <button id="btn-chapter-comic" class="comic-replay-btn" type="button" title="Replay Chapter Comic">📖</button>
+                  <span id="chapter-music-tag" class="music-chip">🎷 1920s JAZZ</span>
+                </div>
               </div>
             </div>
 
@@ -439,6 +446,11 @@
           <h2 class="modal-heading danger-text" id="gameover-heading">ACCOUNT BLOWN UP</h2>
           <div id="new-record-badge" class="new-record hidden">★ NEW ALL-TIME HIGH! ★</div>
 
+          <blockquote id="gameover-quote" class="gameover-quote">
+            <p id="gameover-quote-text" class="gameover-quote-text"></p>
+            <footer id="gameover-quote-author" class="gameover-quote-author"></footer>
+          </blockquote>
+
           <div class="statement-grid">
             <div class="stat-box highlight">
               <span class="stat-label">FINAL PORTFOLIO</span>
@@ -475,9 +487,17 @@
           </div>
         </div>
       </section>
+      <!-- Portrait-Only Mobile Orientation Guard (Phones always stay vertical!) -->
+      <div id="portrait-lock-overlay" class="portrait-lock-overlay" aria-live="polite">
+        <div class="portrait-lock-card">
+          <div class="portrait-lock-icon">📱</div>
+          <div class="portrait-lock-title">PORTRAIT MODE ONLY</div>
+          <div class="portrait-lock-sub">Rotate your phone vertically to play BULL RUN!</div>
+        </div>
+      </div>
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=37"></script>
+  <script type="module" src="js/game.js?v=38"></script>
 </body>
 </html>

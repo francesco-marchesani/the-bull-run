@@ -1,23 +1,36 @@
 // Offline-First Service Worker for BULL RUN: Wall Street Adventure
 // Enables instant offline play on iOS/Android PWAs & Capacitor WebViews.
 
-const CACHE_NAME = 'bull-run-wall-street-v37';
+const CACHE_NAME = 'bull-run-wall-street-v38';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './style.css?v=30',
+  './style.css?v=31',
   './manifest.json',
-  './js/game.js?v=37',
-  './js/audio.js?v=37',
-  './js/boss.js?v=37',
-  './js/broker.js?v=37',
-  './js/i18n.js?v=37',
-  './js/investors.js?v=37',
-  './js/levels.js?v=37',
-  './js/liveTicker.js?v=37',
-  './js/market.js?v=37',
-  './js/particles.js?v=37',
-  './js/stocks.js?v=37',
+  './js/game.js?v=38',
+  './js/audio.js?v=38',
+  './js/boss.js?v=38',
+  './js/broker.js?v=38',
+  './js/haptics.js?v=38',
+  './js/i18n.js?v=38',
+  './js/investors.js?v=38',
+  './js/levels.js?v=38',
+  './js/liveTicker.js?v=38',
+  './js/market.js?v=38',
+  './js/particles.js?v=38',
+  './js/quotes.js?v=38',
+  './js/stocks.js?v=38',
+  './assets/investors/intern.png?v=38',
+  './assets/investors/retail.png?v=38',
+  './assets/investors/quant.png?v=38',
+  './assets/investors/wood.png?v=38',
+  './assets/investors/burry.png?v=38',
+  './assets/investors/mellody.png?v=38',
+  './assets/investors/charlie.png?v=38',
+  './assets/investors/nancy.png?v=38',
+  './assets/investors/dalio.png?v=38',
+  './assets/investors/buffett.png?v=38',
+  './assets/investors/ghost.png?v=38',
 ];
 
 self.addEventListener('install', (event) => {
