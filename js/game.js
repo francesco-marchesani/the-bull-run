@@ -1,4 +1,4 @@
-import { SoundEngine } from './audio.js?v=43';
+import { SoundEngine } from './audio.js?v=44';
 import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=43';
 import { Broker } from './broker.js?v=43';
 import { haptics } from './haptics.js?v=40';
@@ -790,6 +790,7 @@ class CandleRunGame {
         grid.querySelectorAll('.level-card').forEach((c) => {
           c.classList.toggle('selected', Number(c.dataset.id) === lvl.id);
         });
+        this.startGame();
       });
       grid.appendChild(btn);
     }
@@ -889,6 +890,7 @@ class CandleRunGame {
         grid.querySelectorAll('.level-card').forEach((c) => {
           c.classList.toggle('selected', Number(c.dataset.id) === lvl.id);
         });
+        this.startGame();
       });
       grid.appendChild(btn);
     }
@@ -1940,10 +1942,16 @@ class CandleRunGame {
       });
     }
 
-    // iOS Safari First-Touch AudioContext Unlock
-    const unlockOnce = () => this.sound.unlock();
+    // iOS Safari First-Touch AudioContext Unlock + Start Chill Wall Street Menu Lounge Music!
+    const unlockOnce = () => {
+      this.sound.unlock();
+      if (this.state === 'menu' && !this.sound.playingMusic && !this.sound.muted) {
+        this.sound.startMusic('bull', 'menu_lounge');
+      }
+    };
     window.addEventListener('touchstart', unlockOnce, { once: true, passive: true });
     window.addEventListener('pointerdown', unlockOnce, { once: true, passive: true });
+    window.addEventListener('keydown', unlockOnce, { once: true });
 
     // Stock Medallion Detail Modal Close
     const closeMed = () => {
@@ -2045,6 +2053,9 @@ class CandleRunGame {
 
     this.elBtnMute.addEventListener('click', () => {
       this.sound.toggleMute();
+      if (!this.sound.muted && this.state === 'menu' && !this.sound.playingMusic) {
+        this.sound.startMusic('bull', 'menu_lounge');
+      }
       this._updateMuteIcon();
     });
 
@@ -2301,6 +2312,9 @@ class CandleRunGame {
     this.activeLevel = null;
     this.ghostModeActive = false;
     this.sound.stopMusic();
+    if (!this.sound.muted) {
+      this.sound.startMusic('bull', 'menu_lounge');
+    }
     this._setDefaultTicker();
     this._buildInvestorSelector();
     this._buildLevelSelector();

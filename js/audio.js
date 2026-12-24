@@ -138,6 +138,32 @@ const ERA_TRACKS = {
     ],
   },
 
+  // MENU SELECTION SOUNDTRACK: Classy, Warm Wall Street Lounge (Rhodes + Upright Bass + Soft Brushed Groove!)
+  menu_lounge: {
+    stepMs: 175,
+    swing: 0.14,
+    instrument: 'dx7_epiano',
+    chordStyle: 'rhodes',
+    bassStyle: 'upright',
+    drumStyle: 'lounge',
+    lead: [
+      72, 0, 0,  76,  79, 0, 76, 0,   74, 0, 0,  77,  81, 0, 79, 0,
+      76, 0, 79, 0,   84, 0, 81, 79,  76, 0, 74, 0,   72, 0, 0,  0,
+      69, 0, 0,  72,  76, 0, 74, 0,   71, 0, 0,  74,  79, 0, 76, 0,
+      74, 0, 76, 79,  81, 0, 79, 76,  72, 0, 0,  0,   0,  0, 76, 0,
+    ],
+    bass: [
+      48, 0, 0,  0,   55, 0, 52, 0,   50, 0, 0,  0,   57, 0, 53, 0,
+      48, 0, 0,  0,   52, 0, 55, 0,   43, 0, 0,  0,   48, 0, 50, 0,
+      45, 0, 0,  0,   52, 0, 48, 0,   43, 0, 0,  0,   50, 0, 47, 0,
+      50, 0, 0,  53,  43, 0, 47, 0,   48, 0, 0,  0,   55, 0, 0,  0,
+    ],
+    chords: [
+      [60, 64, 67, 71], [62, 65, 69, 72], [60, 64, 67, 71], [55, 59, 62, 65],
+      [57, 60, 64, 67], [55, 59, 62, 67], [62, 65, 69, 72], [60, 64, 67, 71],
+    ],
+  },
+
   // ENDLESS & GHOST MODE: Signature Upbeat F-Major Wall Street Jazz-Funk Fusion (Rhodes + Warm Brass)!
   endless: {
     stepMs: 124,
@@ -432,7 +458,18 @@ export class SoundEngine {
   }
 
   _playDrums(style, idx, now) {
-    if (style === 'jazz') {
+    if (style === 'lounge') {
+      // Gentle warm Wall Street lobby beat (soft feather kick + silky brushed rim)
+      if (idx % 8 === 0) {
+        this._tone({ type: 'sine', freq: 98, endFreq: 48, duration: 0.09, gain: 0.052, now });
+      }
+      if (idx % 4 === 2) {
+        this._noise(0.032, 0.011, 5200, now);
+      }
+      if (idx % 8 === 4) {
+        this._noise(0.045, 0.014, 3200, now);
+      }
+    } else if (style === 'jazz') {
       if (idx % 4 === 0) {
         this._tone({ type: 'sine', freq: 108, endFreq: 48, duration: 0.09, gain: 0.072, now });
       }
