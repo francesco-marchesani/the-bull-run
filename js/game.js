@@ -2,11 +2,11 @@ import { SoundEngine } from './audio.js?v=48';
 import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=48';
 import { Broker } from './broker.js?v=46';
 import { haptics } from './haptics.js?v=46';
-import { createTranslator, detectDefaultLanguage, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=43';
+import { createTranslator, detectDefaultLanguage, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=49';
 import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=43';
 import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=43';
 import { LiveTickerFeed } from './liveTicker.js?v=43';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=45';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=49';
 import { ParticleSystem } from './particles.js?v=43';
 import { getRandomInvestorQuote } from './quotes.js?v=43';
 import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=43';
@@ -61,6 +61,7 @@ const STORAGE_CTRL_KEY = 'bull_run_controls_v1';
 const STORAGE_LOGIN_KEY = 'bull_run_login_days_v1';
 const STORAGE_COMIC_SEEN_KEY = 'bull_run_seen_comics_v1';
 const STORAGE_INTRO_TUT_KEY = 'bull_run_intro_tut_v1';
+const STORAGE_HAPTICS_KEY = 'bull_run_haptics_v1';
 
 // Balanced Store Upgrades: +4% per level -> MAX +20% at Level 5 (Meaningful long-term progression costs!)
 const SHOP_UPGRADES = [
@@ -136,6 +137,10 @@ class CandleRunGame {
     this.devMode = localStorage.getItem(STORAGE_ORACLE_SECRET_KEY) === '1';
     this.warrenTapCount = 0;
     this.invulnMode = localStorage.getItem(STORAGE_INVULN_KEY) === '1';
+    this.hapticsEnabled = localStorage.getItem(STORAGE_HAPTICS_KEY) !== '0';
+    haptics.enabled = this.hapticsEnabled;
+    this._resetArmed = false;
+    this._resetArmTimer = null;
     this.controlMode = localStorage.getItem(STORAGE_CTRL_KEY) || 'swipe'; // 'swipe' | 'right' | 'left'
     this.seenComics = new Set(JSON.parse(localStorage.getItem(STORAGE_COMIC_SEEN_KEY) || '[]'));
     this.elComicModal = document.getElementById('screen-comic');
@@ -753,6 +758,7 @@ class CandleRunGame {
     for (const lvl of chapterLevels) {
       const cleared = this.completedLevels.has(lvl.id);
       const stars = this.levelStars[lvl.id] || (cleared ? 1 : 0);
+      const perfected = cleared && stars >= 3;
       const starStr = stars > 0 ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : lvl.difficulty;
       const stockBadges = (lvl.collectibleStocks || [])
         .map((sym) => {
@@ -763,14 +769,15 @@ class CandleRunGame {
       const bestGhost = this.savedGhosts[lvl.id];
       const timeTag = bestGhost ? ` · ⏱${this._formatTime(bestGhost.time)}` : '';
       const bossTag = lvl.isBoss ? `<span class="boss-chip">👹 BOSS</span>` : '';
+      const clearedCheck = cleared ? `<span class="cleared-check">${perfected ? '👑' : '✓'}</span>` : '';
 
       const btn = document.createElement('button');
       btn.type = 'button';
-      btn.className = `level-card${lvl.id === this.selectedLevelId ? ' selected' : ''}${cleared ? ' cleared' : ''}${lvl.isBoss ? ' boss-card' : ''}${chUnlocked ? '' : ' locked-lvl'}`;
+      btn.className = `level-card${lvl.id === this.selectedLevelId ? ' selected' : ''}${cleared ? ' cleared' : ''}${perfected ? ' perfected' : ''}${lvl.isBoss ? ' boss-card' : ''}${chUnlocked ? '' : ' locked-lvl'}`;
       btn.dataset.id = String(lvl.id);
       btn.innerHTML = `
         <div class="level-top">
-          <span class="level-year" style="color:${lvl.accent}">${lvl.year}${bossTag}</span>
+          <span class="level-year" style="color:${lvl.accent}">${clearedCheck}${lvl.year}${bossTag}</span>
           <span class="level-badge">${chUnlocked ? starStr : '🔒'}</span>
         </div>
         <div class="level-name">${lvl.stage}. ${lvl.name}</div>
@@ -1122,6 +1129,16 @@ class CandleRunGame {
     }
     const audioBtn = document.getElementById('btn-settings-audio');
     if (audioBtn) audioBtn.textContent = this.sound.muted ? this.t('sound_off') : this.t('sound_on');
+    const hapticsBtn = document.getElementById('btn-settings-haptics');
+    if (hapticsBtn) {
+      hapticsBtn.textContent = this.hapticsEnabled ? this.t('haptics_on') : this.t('haptics_off');
+      hapticsBtn.classList.toggle('dev-on', this.hapticsEnabled);
+    }
+    const resetBtn = document.getElementById('btn-reset-progress');
+    if (resetBtn) {
+      resetBtn.textContent = this._resetArmed ? this.t('reset_confirm') : this.t('reset_btn');
+      resetBtn.classList.toggle('confirming', this._resetArmed);
+    }
     const invulnBtn = document.getElementById('btn-invuln-mode');
     if (invulnBtn) {
       invulnBtn.textContent = this.invulnMode ? this.t('invuln_on') : this.t('invuln_off');
@@ -1133,6 +1150,73 @@ class CandleRunGame {
         b.classList.toggle('active', b.dataset.ctrl === this.controlMode);
       });
     }
+  }
+
+  _resetAllProgress() {
+    const keysToWipe = [
+      STORAGE_BEST_KEY,
+      STORAGE_INVESTOR_KEY,
+      STORAGE_COMPLETED_KEY,
+      STORAGE_STARS_KEY,
+      STORAGE_LB_ENDLESS_KEY,
+      STORAGE_LB_LEVELS_KEY,
+      STORAGE_VAULT_KEY,
+      STORAGE_UPGRADES_KEY,
+      STORAGE_UNLOCKED_KEY,
+      STORAGE_DAILY_KEY,
+      STORAGE_ONBOARD_KEY,
+      STORAGE_ACH_KEY,
+      STORAGE_STOCKS_KEY,
+      STORAGE_GHOSTS_KEY,
+      STORAGE_GHOST_WINS_KEY,
+      STORAGE_ORACLE_SECRET_KEY,
+      STORAGE_INVULN_KEY,
+      STORAGE_LOGIN_KEY,
+      STORAGE_COMIC_SEEN_KEY,
+    ];
+    for (const k of keysToWipe) {
+      try { localStorage.removeItem(k); } catch (_) {}
+    }
+
+    this.devMode = false;
+    this.invulnMode = false;
+    this.warrenTapCount = 0;
+    this.bestScore = 0;
+    this.vault = 0;
+    this.selectedInvestorId = 'intern';
+    this.selectedChapterId = 1;
+    this.selectedLevelId = 1;
+    this.selectedMode = 'campaign';
+    this.selectedTab = 'campaign';
+    this.completedLevels = new Set();
+    this.levelStars = {};
+    this.lbEndless = [];
+    this.lbLevels = {};
+    this.upgrades = { yield: 0, magnet: 0, bull: 0, dash: 0, fever: 0 };
+    this.unlockedInvestors = new Set(['intern']);
+    this.unlockedAch = new Set();
+    this.collectedStocks = new Set();
+    this.savedGhosts = {};
+    this.ghostWins = new Set();
+    this.dailyRecord = {};
+    this.seenComics = new Set();
+    this.broker.setInvestor(getInvestorById('intern'));
+
+    this._buildInvestorSelector();
+    this._buildLevelSelector();
+    this._buildGhostSelector();
+    this._renderShop();
+    this._renderDailyCard();
+    this._renderGallery();
+    this._renderAchievements();
+    this._renderLeaderboard();
+    this._renderSettingsModal();
+    this._syncVaultDisplay();
+    this._syncStarPill();
+    this._syncBestDisplays();
+    this._syncModeUI();
+    if (this.elSettings) this.elSettings.classList.add('hidden');
+    this.sound.uiClose();
   }
 
   _registerServiceWorker() {
@@ -1673,6 +1757,10 @@ class CandleRunGame {
     setTxt('settings-disclaimer', 'store_disclaimer');
     setTxt('settings-audio-label', 'settings_audio');
     setTxt('settings-audio-sub', 'settings_audio_sub');
+    setTxt('settings-haptics-label', 'settings_haptics');
+    setTxt('settings-haptics-sub', 'settings_haptics_sub');
+    setTxt('settings-reset-label', 'settings_reset');
+    setTxt('settings-reset-sub', 'settings_reset_sub');
     setTxt('settings-invuln-label', 'settings_invuln');
     setTxt('settings-invuln-desc', 'settings_invuln_desc');
     setTxt('btn-settings-close', 'close');
@@ -1901,6 +1989,39 @@ class CandleRunGame {
       this._updateMuteIcon();
       this._renderSettingsModal();
     });
+    const btnSettingsHaptics = document.getElementById('btn-settings-haptics');
+    if (btnSettingsHaptics) {
+      btnSettingsHaptics.addEventListener('click', () => {
+        this.hapticsEnabled = !this.hapticsEnabled;
+        haptics.enabled = this.hapticsEnabled;
+        localStorage.setItem(STORAGE_HAPTICS_KEY, this.hapticsEnabled ? '1' : '0');
+        this.sound.uiToggle(this.hapticsEnabled);
+        if (this.hapticsEnabled) haptics.medium();
+        this._renderSettingsModal();
+      });
+    }
+    const btnResetProgress = document.getElementById('btn-reset-progress');
+    if (btnResetProgress) {
+      btnResetProgress.addEventListener('click', () => {
+        if (!this._resetArmed) {
+          this._resetArmed = true;
+          this.sound.uiLocked();
+          haptics.warning();
+          this._renderSettingsModal();
+          if (this._resetArmTimer) clearTimeout(this._resetArmTimer);
+          this._resetArmTimer = setTimeout(() => {
+            this._resetArmed = false;
+            this._renderSettingsModal();
+          }, 4500);
+          return;
+        }
+        // Confirmed second tap -> cleanly wipe all progression while preserving language & audio/haptics preferences!
+        if (this._resetArmTimer) clearTimeout(this._resetArmTimer);
+        this._resetArmed = false;
+        haptics.heavy();
+        this._resetAllProgress();
+      });
+    }
     document.getElementById('btn-invuln-mode').addEventListener('click', () => {
       this.invulnMode = !this.invulnMode;
       localStorage.setItem(STORAGE_INVULN_KEY, this.invulnMode ? '1' : '0');

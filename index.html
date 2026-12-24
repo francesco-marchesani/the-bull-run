@@ -14,8 +14,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Lilita+One&family=Nunito:wght@700;800;900&family=JetBrains+Mono:wght@700;800&display=swap" rel="stylesheet" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23070b12'/%3E%3Crect x='14' y='3' width='4' height='26' fill='%2300e676'/%3E%3Crect x='9' y='8' width='14' height='16' rx='2' fill='%2300e676' stroke='%23070b12' stroke-width='2'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="style.css?v=34" />
+  <link rel="apple-touch-icon" sizes="512x512" href="assets/icon.png" />
+  <link rel="icon" type="image/png" href="assets/icon.png" />
+  <link rel="stylesheet" href="style.css?v=35" />
 </head>
 <body>
   <div id="app">
@@ -273,11 +274,11 @@
 
           <!-- Sticky Bottom Play & Leverage Dock -->
           <div class="sticky-cta">
-            <div class="leverage-bar" id="leverage-bar" aria-label="Leverage Risk">
+            <div class="leverage-bar" id="leverage-bar" aria-label="Lives Risk">
               <span class="lev-label" id="lev-label-text">LEVERAGE</span>
-              <button type="button" class="lev-btn active" data-lev="1">1x <small>3♥ · 1.0x$</small></button>
-              <button type="button" class="lev-btn" data-lev="2">2x <small>2♥ · 1.2x$</small></button>
-              <button type="button" class="lev-btn danger" data-lev="5">5x <small>1♥ · 1.4x$</small></button>
+              <button type="button" class="lev-btn active" data-lev="1" aria-label="3 Hearts">♥♥♥</button>
+              <button type="button" class="lev-btn" data-lev="2" aria-label="2 Hearts">♥♥</button>
+              <button type="button" class="lev-btn danger" data-lev="5" aria-label="1 Heart">♥</button>
             </div>
             <div class="modal-actions">
               <button id="btn-start" class="btn-primary" type="button">PLAY 1929: BLACK TUESDAY ▶</button>
@@ -315,12 +316,28 @@
             <button id="btn-settings-audio" class="btn-secondary" type="button">🔊 SOUND: ON</button>
           </div>
 
+          <div class="settings-section settings-row-box">
+            <div>
+              <div class="section-label" id="settings-haptics-label" style="margin-bottom:2px">HAPTICS / TAPTIC</div>
+              <div class="settings-sub" id="settings-haptics-sub">Native vibration feedback on jumps, dashes, coins &amp; impacts</div>
+            </div>
+            <button id="btn-settings-haptics" class="btn-secondary" type="button">📳 HAPTICS: ON</button>
+          </div>
+
           <div class="settings-section settings-row-box assist-box">
             <div>
               <div class="section-label" id="settings-invuln-label" style="margin-bottom:2px;color:var(--cyan)">ACCESSIBILITY: INVULNERABLE</div>
               <div class="settings-sub" id="settings-invuln-desc">No damage &amp; auto-rescue from falls. Progression (★ / Medallions / Achievements) is disabled while active.</div>
             </div>
             <button id="btn-invuln-mode" class="btn-secondary" type="button">🛡️ INVULNERABLE: OFF</button>
+          </div>
+
+          <div class="settings-section settings-row-box reset-box">
+            <div>
+              <div class="section-label" id="settings-reset-label" style="margin-bottom:2px;color:#ff6e7f">RESET PROGRESS</div>
+              <div class="settings-sub" id="settings-reset-sub">Erase Vault, unlocked investors, stars, medallions &amp; records to start fresh</div>
+            </div>
+            <button id="btn-reset-progress" class="btn-secondary danger-btn" type="button">🗑️ RESET</button>
           </div>
 
           <div id="settings-disclaimer" class="settings-disclaimer">
@@ -520,6 +537,6 @@
     </main>
   </div>
 
-  <script type="module" src="js/game.js?v=48"></script>
+  <script type="module" src="js/game.js?v=49"></script>
 </body>
 </html>

@@ -140,7 +140,9 @@ if (typeof Image !== 'undefined') {
     const img = new Image();
     img.decoding = 'async';
     img.onload = _notifySpriteLoaded;
-    img.src = `assets/investors/${inv.id}.png?v=39`;
+    img.src =
+      (typeof window !== 'undefined' && window.__INLINE_SPRITES && window.__INLINE_SPRITES[inv.id]) ||
+      `assets/investors/${inv.id}.png?v=39`;
     SPRITE_CACHE.set(inv.id, img);
   }
 }

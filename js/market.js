@@ -295,6 +295,8 @@ export class MarketWorld {
     let prevWasBubble = false;
     let forkBannerPlacedA = false;
     let forkBannerPlacedB = false;
+    let nextSetPieceIn = 5 + Math.floor(rand() * 3);
+    let lastSetPieceType = '';
 
     while (cursor < targetEndX - 180) {
       this.candleCount++;
@@ -302,6 +304,32 @@ export class MarketWorld {
       const inForkZone =
         feat.splitPaths &&
         ((progress >= 0.30 && progress <= 0.43) || (progress >= 0.58 && progress <= 0.69));
+
+      // Handcrafted Platforming Set-Pieces (Nintendo-style rhythm combos & themed chart patterns!)
+      nextSetPieceIn--;
+      const nearStockMilestone =
+        nextStockIdx < stockList.length && Math.abs(progress - stockMilestones[nextStockIdx]) < 0.045;
+      if (
+        nextSetPieceIn <= 0 &&
+        !inForkZone &&
+        !nearStockMilestone &&
+        cursor < targetEndX - 860 &&
+        this.candleCount > 7
+      ) {
+        const result = this._buildAuthoredSetPiece(
+          cursor,
+          minSurfaceY,
+          maxSurfaceY,
+          feat,
+          levelConfig.chapterId,
+          lastSetPieceType
+        );
+        cursor = result.cursor;
+        lastSetPieceType = result.type;
+        prevWasBubble = false;
+        nextSetPieceIn = 6 + Math.floor(rand() * 4);
+        continue;
+      }
 
       let gap = 4;
       // In fork zones, keep the lower floor steadier (fewer gaps) while the upper sky route has tighter gaps & skill hazards!
@@ -532,6 +560,227 @@ export class MarketWorld {
     );
   }
 
+  /**
+   * Authored Nintendo-style platforming set-pieces gated by Chapter mechanics.
+   * Guarantees crisp rhythmic flow, generous leading-edge margins (>=28px), and zero unfair jumps!
+   */
+  _buildAuthoredSetPiece(startCursor, minSurfaceY, maxSurfaceY, feat, chapterNum, lastType) {
+    const rand = () => this.rng();
+    const pool = ['bull_staircase', 'crash_cascade', 'jump_slide_combo'];
+    if (feat.bearTraps) pool.push('dash_alley');
+    if (feat.bubbleCandles && feat.bouncePads) pool.push('bubble_squeeze');
+    if (feat.drones && this.candleCount - this.lastDroneCandle >= 4) pool.push('drone_stomp_chain');
+
+    const filtered = pool.length > 1 ? pool.filter((p) => p !== lastType) : pool;
+    const type = filtered[Math.floor(rand() * filtered.length)];
+    let cursor = startCursor;
+
+    const pushCandle = (gap, w, y, bullish, extra = {}) => {
+      const topY = Math.max(minSurfaceY, Math.min(maxSurfaceY, Math.round(y)));
+      const bodyH = Math.max(62, Math.abs(topY - this.lastSurfaceY) + 56 + rand() * 34);
+      const c = {
+        x: cursor + gap,
+        w,
+        topY,
+        baseTopY: topY,
+        bodyH,
+        wickTop: topY - 16,
+        wickBottom: topY + bodyH + 24,
+        wickTopOffset: 16,
+        wickBotOffset: 24,
+        bullish,
+        volume: 0.72,
+        ...extra,
+      };
+      this.candles.push(c);
+      this.candleCount++;
+      this.lastSurfaceY = topY;
+      cursor = c.x + c.w;
+      return c;
+    };
+
+    if (type === 'bull_staircase') {
+      // 3 ascending emerald candles with rhythmic coin arcs + Cyan ⚡ DASH barrier & Alpha Gem at summit!
+      const base = Math.min(maxSurfaceY - 12, Math.max(minSurfaceY + 86, this.lastSurfaceY));
+      const c1 = pushCandle(52, 132, base - 24, true);
+      this._spawnCoinRow(c1.x + 26, c1.topY - 30, 3, 28);
+      const c2 = pushCandle(58, 136, c1.topY - 28, true);
+      this._spawnGapArc(c1.x + c1.w, c1.topY, c2.x, c2.topY);
+      this._spawnCoinRow(c2.x + 28, c2.topY - 30, 3, 28);
+      const c3 = pushCandle(60, 176, c2.topY - 28, true);
+      this._spawnGapArc(c2.x + c2.w, c2.topY, c3.x, c3.topY);
+      const wallH = 50;
+      this.obstacles.push({
+        type: 'glass_wall',
+        x: c3.x + 68,
+        y: c3.topY - wallH,
+        w: 28,
+        h: wallH,
+        smashed: false,
+      });
+      this.collectibles.push({
+        x: c3.x + 132,
+        y: c3.topY - 46,
+        r: 13,
+        type: 'alpha',
+        bobPhase: 0.5,
+      });
+      return { cursor, type };
+    }
+
+    if (type === 'crash_cascade') {
+      // 3 descending crimson candles -> wide recovery candle with SLIDE ↓ beam & dividend treasure underneath!
+      const base = Math.max(minSurfaceY + 12, Math.min(maxSurfaceY - 96, this.lastSurfaceY));
+      const c1 = pushCandle(36, 126, base + 26, false);
+      this._spawnCoinRow(c1.x + 26, c1.topY - 30, 3, 26);
+      const c2 = pushCandle(56, 128, c1.topY + 30, false);
+      this._spawnGapArc(c1.x + c1.w, c1.topY, c2.x, c2.topY);
+      const c3 = pushCandle(58, 214, c2.topY + 30, false);
+      this._spawnGapArc(c2.x + c2.w, c2.topY, c3.x, c3.topY);
+      this.obstacles.push({
+        type: 'laser',
+        x: c3.x + 74,
+        y: c3.topY - 62,
+        w: 76,
+        h: 24,
+        smashed: false,
+      });
+      this._spawnCoinRow(c3.x + 76, c3.topY - 16, 4, 22);
+      return { cursor, type };
+    }
+
+    if (type === 'jump_slide_combo') {
+      // Wide authored arena candle: Jump Red Steel Wall -> crisp landing -> Slide under Margin Call beam!
+      const c = pushCandle(44, 290, this.lastSurfaceY - 10, true);
+      const wallH = 48;
+      this.obstacles.push({
+        type: 'wall',
+        x: c.x + 56,
+        y: c.topY - wallH,
+        w: 24,
+        h: wallH,
+        smashed: false,
+      });
+      this.collectibles.push({
+        x: c.x + 68,
+        y: c.topY - wallH - 36,
+        r: 10,
+        type: 'dividend',
+        bobPhase: 0,
+      });
+      this.obstacles.push({
+        type: 'laser',
+        x: c.x + 178,
+        y: c.topY - 62,
+        w: 74,
+        h: 24,
+        smashed: false,
+      });
+      this._spawnCoinRow(c.x + 184, c.topY - 16, 3, 24);
+      return { cursor, type };
+    }
+
+    if (type === 'dash_alley') {
+      // Rhythmic 0s-cooldown Dash Smash Alley: Glass Wall -> dividend sprint -> Bear Trap!
+      const c1 = pushCandle(42, 186, this.lastSurfaceY - 14, true);
+      this.obstacles.push({
+        type: 'glass_wall',
+        x: c1.x + 76,
+        y: c1.topY - 50,
+        w: 28,
+        h: 50,
+        smashed: false,
+      });
+      this._spawnCoinRow(c1.x + 118, c1.topY - 30, 2, 26);
+      const c2 = pushCandle(32, 186, c1.topY - 10, true);
+      this.obstacles.push({
+        type: 'spike',
+        x: c2.x + 78,
+        y: c2.topY - 22,
+        w: 30,
+        h: 22,
+        smashed: false,
+      });
+      this.collectibles.push({
+        x: c2.x + 140,
+        y: c2.topY - 46,
+        r: 13,
+        type: 'alpha',
+        bobPhase: 1.2,
+      });
+      return { cursor, type };
+    }
+
+    if (type === 'bubble_squeeze') {
+      // Ch.3+: Icy 0.10s Bubble hop -> solid Squeeze Bounce Pad -> skyward Alpha Gem arc -> safe landing!
+      const base = Math.max(minSurfaceY + 56, Math.min(maxSurfaceY - 18, this.lastSurfaceY));
+      const c1 = pushCandle(52, 166, base, true, {
+        bubble: true,
+        bubbleTriggered: false,
+        bubbleTimer: 0,
+        bubbleMax: 0.10,
+        collapsed: false,
+        fallVy: 0,
+      });
+      this._spawnCoinRow(c1.x + 32, c1.topY - 32, 3, 34);
+      const c2 = pushCandle(54, 140, base - 10, true, { bouncePad: true });
+      this._spawnCoinRow(c2.x + 48, c2.topY - 118, 3, 30);
+      this.collectibles.push({
+        x: c2.x + c2.w + 48,
+        y: Math.max(minSurfaceY - 28, c2.topY - 146),
+        r: 13,
+        type: 'alpha',
+        bobPhase: 0.8,
+      });
+      const c3 = pushCandle(112, 168, base - 16, true);
+      this._spawnCoinRow(c3.x + 34, c3.topY - 30, 3, 28);
+      return { cursor, type };
+    }
+
+    // drone_stomp_chain (Ch.4+): Dual hovering Bear Drones with safe lower rescue deck + high Alpha Gem reward!
+    this.lastDroneCandle = this.candleCount + 2;
+    const base = Math.max(minSurfaceY + 64, Math.min(maxSurfaceY - 24, this.lastSurfaceY));
+    const c1 = pushCandle(44, 146, base, true);
+    const c2 = pushCandle(26, 232, base + 22, false);
+    this.obstacles.push({
+      type: 'drone',
+      x: c2.x + 56,
+      y: base - 46,
+      baseY: base - 46,
+      w: 32,
+      h: 22,
+      phase: 0,
+      smashed: false,
+    });
+    this.obstacles.push({
+      type: 'drone',
+      x: c2.x + 158,
+      y: base - 64,
+      baseY: base - 64,
+      w: 32,
+      h: 22,
+      phase: 1.6,
+      smashed: false,
+    });
+    this.collectibles.push({
+      x: c2.x + 108,
+      y: base - 104,
+      r: 10,
+      type: 'dividend',
+      bobPhase: 0.3,
+    });
+    this.collectibles.push({
+      x: c2.x + 206,
+      y: base - 122,
+      r: 13,
+      type: 'alpha',
+      bobPhase: 1.1,
+    });
+    const c3 = pushCandle(46, 152, base - 8, true);
+    this._spawnCoinRow(c3.x + 32, c3.topY - 30, 3, 28);
+    return { cursor, type };
+  }
+
   _getUpProbability(phase, levelConfig, progress, bullRushActive) {
     if (bullRushActive) return 0.92;
     if (!levelConfig) return phase.upBias;
@@ -682,7 +931,9 @@ export class MarketWorld {
    */
   _spawnObstacleForCandle(candle, feat, chapterNum, inForkZone = false) {
     const rand = () => this.rng();
-    const cx = candle.x + candle.w * 0.56;
+    // Safe leading-edge margin (>= 28px from candle left edge) so landings never clip unfairly!
+    const safeMinX = candle.x + 28;
+    const cx = Math.max(safeMinX + 24, candle.x + candle.w * 0.56);
 
     const pool = ['wall', 'glass_wall'];
     if (candle.w >= 115) pool.push('laser');
@@ -696,16 +947,17 @@ export class MarketWorld {
 
     if (pick === 'glass_wall') {
       const wallH = 48 + Math.min(14, chapterNum * 2);
+      const gx = Math.max(safeMinX, cx - 14);
       this.obstacles.push({
         type: 'glass_wall',
-        x: cx - 14,
+        x: gx,
         y: candle.topY - wallH,
         w: 28,
         h: wallH,
         smashed: false,
       });
       this.collectibles.push({
-        x: cx,
+        x: gx + 14,
         y: candle.topY - wallH - 34,
         r: 10,
         type: 'dividend',
@@ -716,30 +968,32 @@ export class MarketWorld {
 
     if (pick === 'laser') {
       const beamW = Math.min(72, candle.w * 0.48);
+      const lx = Math.max(safeMinX, cx - beamW * 0.5);
       this.obstacles.push({
         type: 'laser',
-        x: cx - beamW * 0.5,
+        x: lx,
         y: candle.topY - 62,
         w: beamW,
         h: 24,
         smashed: false,
       });
-      this._spawnCoinRow(cx - 24, candle.topY - 16, 3, 24);
+      this._spawnCoinRow(lx + 8, candle.topY - 16, 3, 24);
       return true;
     }
 
     if (pick === 'wall') {
       const wallH = 46 + Math.min(18, chapterNum * 3);
+      const wx = Math.max(safeMinX, cx - 12);
       this.obstacles.push({
         type: 'wall',
-        x: cx - 12,
+        x: wx,
         y: candle.topY - wallH,
         w: 24,
         h: wallH,
         smashed: false,
       });
       this.collectibles.push({
-        x: cx,
+        x: wx + 12,
         y: candle.topY - wallH - 34,
         r: 10,
         type: 'dividend',
@@ -749,9 +1003,10 @@ export class MarketWorld {
     }
 
     if (pick === 'spike') {
+      const sx = Math.max(safeMinX, cx - 15);
       this.obstacles.push({
         type: 'spike',
-        x: cx - 15,
+        x: sx,
         y: candle.topY - 22,
         w: 30,
         h: 22,
