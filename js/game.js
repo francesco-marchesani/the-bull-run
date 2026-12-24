@@ -2,7 +2,7 @@ import { SoundEngine } from './audio.js?v=39';
 import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=39';
 import { Broker } from './broker.js?v=39';
 import { haptics } from './haptics.js?v=40';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=39';
+import { createTranslator, detectDefaultLanguage, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=41';
 import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=39';
 import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=39';
 import { LiveTickerFeed } from './liveTicker.js?v=39';
@@ -129,7 +129,8 @@ class CandleRunGame {
     this.boss = new GiantBearBoss();
 
     // Persistent selections & progression — starts as Intern!
-    this.lang = localStorage.getItem(STORAGE_LANG_KEY) || 'en';
+    this.lang = localStorage.getItem(STORAGE_LANG_KEY) || detectDefaultLanguage();
+    if (typeof document !== 'undefined') document.documentElement.lang = this.lang;
     this.t = createTranslator(this.lang);
     this.devMode = localStorage.getItem(STORAGE_ORACLE_SECRET_KEY) === '1';
     this.warrenTapCount = 0;
@@ -1073,6 +1074,7 @@ class CandleRunGame {
         btn.addEventListener('click', () => {
           this.lang = l.code;
           localStorage.setItem(STORAGE_LANG_KEY, this.lang);
+          document.documentElement.lang = this.lang;
           this.t = createTranslator(this.lang);
           this._renderSettingsModal();
           this._applyLanguage();

@@ -1,18 +1,18 @@
 // Offline-First Service Worker for BULL RUN: Wall Street Adventure
 // Enables instant offline play on iOS/Android PWAs & Capacitor WebViews.
 
-const CACHE_NAME = 'bull-run-wall-street-v39';
+const CACHE_NAME = 'bull-run-wall-street-v41';
 const CORE_ASSETS = [
   './',
   './index.html',
   './style.css?v=31',
   './manifest.json',
-  './js/game.js?v=39',
+  './js/game.js?v=41',
   './js/audio.js?v=39',
   './js/boss.js?v=39',
   './js/broker.js?v=39',
-  './js/haptics.js?v=39',
-  './js/i18n.js?v=39',
+  './js/haptics.js?v=40',
+  './js/i18n.js?v=41',
   './js/investors.js?v=39',
   './js/levels.js?v=39',
   './js/liveTicker.js?v=39',

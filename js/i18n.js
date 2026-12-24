@@ -787,6 +787,22 @@ const TIER_MAP = {
   ru: { EASY: 'ЛЕГКО', MEDIUM: 'СРЕДНЕ', HARD: 'СЛОЖНО', LEGEND: 'ЛЕГЕНДА', PLATINUM: 'ПЛАТИНА' },
 };
 
+export function detectDefaultLanguage() {
+  const supported = new Set(LANGUAGES.map((l) => l.code));
+  const rawList = [];
+  if (typeof navigator !== 'undefined') {
+    if (Array.isArray(navigator.languages)) rawList.push(...navigator.languages);
+    if (navigator.language) rawList.push(navigator.language);
+  }
+  for (const tag of rawList) {
+    if (!tag) continue;
+    let base = String(tag).toLowerCase().split(/[-_]/)[0];
+    if (base === 'in') base = 'id'; // Legacy Indonesian locale tag
+    if (supported.has(base)) return base;
+  }
+  return 'en';
+}
+
 export function createTranslator(langCode = 'en') {
   const dict = TRANSLATIONS[langCode] || EN;
   return function t(key, vars = null) {
