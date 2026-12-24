@@ -272,7 +272,8 @@ export class GiantBearBoss {
     this.enterProgress = Math.min(1, this.enterProgress + dt * 1.45);
     this.x += (this.targetX - this.x) * Math.min(1, dt * 4.5);
 
-    const desiredY = Math.max(130, Math.min(viewHeight * 0.68, broker.y - 92));
+    const isPortrait = viewHeight > 900;
+    const desiredY = Math.max(isPortrait ? viewHeight * 0.36 : 130, Math.min(viewHeight * 0.78, broker.y - 92));
     this.y += (desiredY - this.y) * Math.min(1, dt * 2.6);
 
     if (this.roarFlash > 0) this.roarFlash = Math.max(0, this.roarFlash - dt * 2.5);

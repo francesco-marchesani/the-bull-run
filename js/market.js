@@ -238,7 +238,7 @@ export class MarketWorld {
     }
 
     const rand = () => this.rng();
-    const startY = Math.round(viewHeight * (viewHeight > 900 ? 0.56 : 0.64));
+    const startY = Math.round(viewHeight * (viewHeight > 900 ? 0.68 : 0.64));
     let curY = startY;
 
     let cursorX = -60;
@@ -283,8 +283,8 @@ export class MarketWorld {
     const chapter = getLevelChapter(levelConfig);
     const feat = chapter.features;
     const isPortrait = viewHeight > 900;
-    const minSurfaceY = isPortrait ? Math.round(viewHeight * 0.37) : Math.max(185, viewHeight * 0.30);
-    const maxSurfaceY = isPortrait ? Math.round(viewHeight * 0.67) : Math.min(viewHeight - 110, viewHeight * 0.77);
+    const minSurfaceY = isPortrait ? Math.round(viewHeight * 0.52) : Math.max(185, viewHeight * 0.30);
+    const maxSurfaceY = isPortrait ? Math.round(viewHeight * 0.80) : Math.min(viewHeight - 110, viewHeight * 0.77);
 
     const targetEndX = startX + levelConfig.distanceGoal * 28;
     let cursor = this._getRightmostX();
@@ -317,7 +317,9 @@ export class MarketWorld {
       let goingUp = rand() < upProb;
 
       // During Split-Path Forks, keep lower floor comfortably lower so the Upper Sky Route has clear headroom!
-      const localMinY = inForkZone ? Math.max(minSurfaceY + 115, viewHeight * 0.54) : minSurfaceY;
+      const localMinY = inForkZone
+        ? Math.max(minSurfaceY + 115, viewHeight * (isPortrait ? 0.64 : 0.54))
+        : minSurfaceY;
       if (this.lastSurfaceY <= localMinY + 24) goingUp = false;
       else if (this.lastSurfaceY >= maxSurfaceY - 24) goingUp = true;
 
@@ -382,7 +384,7 @@ export class MarketWorld {
       // Low Route = steadier wider candles with reduced hazard rate!
       let upperCandle = null;
       if (inForkZone && !isForkEntrance) {
-        const upperY = Math.max(148, nextY - 126);
+        const upperY = Math.max(isPortrait ? Math.round(viewHeight * 0.40) : 148, nextY - 126);
         const upperW = Math.max(76, Math.round(candle.w * 0.72));
         const upperIsBubble = feat.bubbleCandles && this.candleCount % 3 === 0;
         upperCandle = {
@@ -476,7 +478,8 @@ export class MarketWorld {
         const host = upperCandle || candle;
         // High-altitude jump / dash / gap challenge placement so 100% completion feels rewarding!
         const trickX = gap > 50 ? candle.x - gap * 0.48 : host.x + host.w * 0.56;
-        const trickY = Math.max(96, host.topY - (upperCandle ? 96 : spawnedObstacle ? 132 : 122));
+        const minMedY = isPortrait ? Math.round(viewHeight * 0.35) : 96;
+        const trickY = Math.max(minMedY, host.topY - (upperCandle ? 96 : spawnedObstacle ? 132 : 122));
         this.collectibles.push({
           x: trickX,
           y: trickY,
@@ -564,8 +567,8 @@ export class MarketWorld {
 
     let cursor = this._getRightmostX();
     const isPortrait = viewHeight > 900;
-    const minSurfaceY = isPortrait ? Math.round(viewHeight * 0.37) : Math.max(185, viewHeight * 0.30);
-    const maxSurfaceY = isPortrait ? Math.round(viewHeight * 0.67) : Math.min(viewHeight - 110, viewHeight * 0.77);
+    const minSurfaceY = isPortrait ? Math.round(viewHeight * 0.52) : Math.max(185, viewHeight * 0.30);
+    const maxSurfaceY = isPortrait ? Math.round(viewHeight * 0.80) : Math.min(viewHeight - 110, viewHeight * 0.77);
 
     // Endless Mode gradually introduces mechanics across Trading Days!
     const endlessFeat = {

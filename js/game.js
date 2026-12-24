@@ -1,12 +1,12 @@
 import { SoundEngine } from './audio.js?v=44';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=43';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=45';
 import { Broker } from './broker.js?v=43';
 import { haptics } from './haptics.js?v=40';
 import { createTranslator, detectDefaultLanguage, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=43';
 import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=43';
 import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=43';
 import { LiveTickerFeed } from './liveTicker.js?v=43';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=43';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=45';
 import { ParticleSystem } from './particles.js?v=43';
 import { getRandomInvestorQuote } from './quotes.js?v=43';
 import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=43';
@@ -3294,12 +3294,13 @@ class CandleRunGame {
     this.particles.burst(this.broker.x, this.broker.y - 28, '#ff3d5a', 18, 250, 4.5);
 
     if (isFall) {
-      this.broker.y = this.height * 0.4;
+      const rescueY = this.height * (this.height > 900 ? 0.54 : 0.4);
+      this.broker.y = rescueY;
       this.broker.vy = -440;
       this.broker.jumpsUsed = 0;
       this.particles.addFloatingText(
         this.broker.x + 20,
-        this.height * 0.38,
+        rescueY - 16,
         `BAILOUT! -1 ♥ (${this.lives} LEFT)`,
         '#ff6e7f',
         1.2
@@ -3317,25 +3318,26 @@ class CandleRunGame {
 
   _checkLiquidationFloor() {
     if (this.broker.y > this.height - 6) {
+      const rescueY = this.height * (this.height > 900 ? 0.54 : 0.4);
       if (this.invulnMode) {
-        this.broker.y = this.height * 0.36;
+        this.broker.y = rescueY;
         this.broker.vy = -460;
         this.broker.jumpsUsed = 0;
         this.sound.shieldSave();
         this.particles.burst(this.broker.x, this.height - 20, '#00d4ff', 18, 240, 4);
-        this.particles.addFloatingText(this.broker.x + 18, this.height * 0.38, '🛡️ ASSIST RESCUE!', '#00d4ff', 1.15);
+        this.particles.addFloatingText(this.broker.x + 18, rescueY, '🛡️ ASSIST RESCUE!', '#00d4ff', 1.15);
       } else if (this.activePowerups.shield > 0 || this.activePowerups.bull > 0) {
         if (this.activePowerups.shield > 0 && this.activePowerups.bull <= 0) {
           this.activePowerups.shield = 0;
         }
         this.invulnTimer = 1.3;
-        this.broker.y = this.height * 0.4;
+        this.broker.y = rescueY;
         this.broker.vy = -440;
         this.broker.jumpsUsed = 0;
         this.sound.shieldSave();
         this._triggerShake(10, 0.25);
         this.particles.burst(this.broker.x, this.height - 20, '#00d4ff', 26, 320, 5);
-        this.particles.addFloatingText(this.broker.x + 20, this.height * 0.4, '🛡️ STOP-LOSS RESCUE!', '#00d4ff', 1.3);
+        this.particles.addFloatingText(this.broker.x + 20, rescueY, '🛡️ STOP-LOSS RESCUE!', '#00d4ff', 1.3);
       } else {
         this._takeDamage('LIQUIDATED · FELL BELOW SUPPORT FLOOR', true);
       }
