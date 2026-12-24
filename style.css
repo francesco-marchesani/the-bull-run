@@ -2542,3 +2542,546 @@ html, body {
   .level-progress-card { max-width: 220px; padding: 5px 8px; backdrop-filter: none; }
   .touch-btn { min-height: 50px; padding: 12px 14px; font-size: 12px; }
 }
+
+
+/* ============================================================================
+   SIGNATURE VISUAL IDENTITY: ART-DECO WALL STREET VAULT × COMIC ARCADE
+   Handcrafted ink-outlined 3D plaques, warm emerald/brass palette, Lilita One + Nunito!
+   Zero generic dark-SaaS wireframe boxes.
+   ============================================================================ */
+
+:root {
+  --ink: #050a08;
+  --vault-bg-top: #152b23;
+  --vault-bg-bot: #0b1814;
+  --plaque-top: #1d3930;
+  --plaque-bot: #122620;
+  --brass: #f5c542;
+  --brass-dark: #9c6b0e;
+  --font-display: 'Lilita One', 'Bungee', 'Arial Black', sans-serif;
+  --font-ui: 'Nunito', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+body {
+  font-family: var(--font-ui);
+  background: #08120e;
+}
+
+/* Ticker Bar — Brass-Trimmed Wall Street Marquee */
+#ticker-bar {
+  background: linear-gradient(180deg, #13251e 0%, #0a1511 100%);
+  border-bottom: 2.5px solid var(--ink);
+  box-shadow: 0 2px 0 rgba(245, 197, 66, 0.25);
+}
+
+.ticker-badge {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.05em;
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  border-radius: 6px;
+}
+
+.icon-btn {
+  background: linear-gradient(180deg, #213e34 0%, #142922 100%);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 2px 0 var(--ink), inset 0 1px 0 rgba(255, 236, 179, 0.16);
+}
+
+/* Main Modal & Menu Frame — Opulent Wall Street Vault with Subtle Art-Deco Pinstripes */
+.terminal-modal {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(245, 197, 66, 0.025) 0px,
+      rgba(245, 197, 66, 0.025) 2px,
+      transparent 2px,
+      transparent 14px
+    ),
+    linear-gradient(180deg, var(--vault-bg-top) 0%, var(--vault-bg-bot) 100%);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  box-shadow:
+    0 8px 0 var(--ink),
+    0 24px 60px rgba(0, 0, 0, 0.8),
+    inset 0 2px 0 rgba(245, 197, 66, 0.34),
+    inset 0 0 0 2px rgba(245, 197, 66, 0.14);
+}
+
+.modal-heading,
+.daily-title,
+.comic-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+  text-shadow: 0 2.5px 0 var(--ink);
+}
+
+.modal-tag {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  color: #161004;
+  background: linear-gradient(180deg, #ffe066 0%, #f5b922 100%);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 2.5px 0 var(--ink);
+  padding: 3px 11px;
+}
+
+.modal-tag.danger {
+  color: #fff;
+  background: linear-gradient(180deg, #ff5470 0%, #d91c3e 100%);
+  border-color: var(--ink);
+}
+
+.modal-tag.victory-tag {
+  color: #062111;
+  background: linear-gradient(180deg, #3df592 0%, #00c853 100%);
+  border-color: var(--ink);
+}
+
+.section-label {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.04em;
+  color: #fde68a;
+  text-shadow: 0 1.5px 0 var(--ink);
+}
+
+.section-hint {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #93b5a7;
+}
+
+.title-sub-adventure {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  color: #fef3c7;
+  text-shadow: 0 1.5px 0 var(--ink);
+  border-left: 3.5px solid var(--brass);
+  padding-left: 8px;
+}
+
+/* Chunky Arcade Header Resource Pills (Stars, Medallions, Vault, Settings, Help) */
+.star-pill,
+.med-pill,
+.vault-pill,
+.tutorial-pill-btn {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  border: 2.5px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.25);
+  padding: 4px 10px;
+}
+
+.star-pill {
+  background: linear-gradient(180deg, #2d4234 0%, #1a2c22 100%);
+  color: #ffe066;
+}
+
+.med-pill {
+  background: linear-gradient(180deg, #1b3d4a 0%, #102730 100%);
+  color: #7df9ff;
+}
+
+.vault-pill {
+  background: linear-gradient(180deg, #ffe066 0%, #f0ad16 100%);
+  color: #161004;
+  text-shadow: none;
+}
+
+.tutorial-pill-btn {
+  background: linear-gradient(180deg, #25463b 0%, #162e26 100%);
+  color: #ffffff;
+  padding: 4px 9px;
+}
+
+/* Collectible Trading-Card Investor Carousel */
+.investor-card {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 255, 255, 0.08) 0%, transparent 62%),
+    linear-gradient(180deg, #214036 0%, #132822 100%);
+  border: 2.5px solid var(--ink);
+  border-radius: 15px;
+  box-shadow:
+    0 5px 0 var(--ink),
+    inset 0 2px 0 rgba(255, 255, 255, 0.16);
+}
+
+.investor-card:hover {
+  background: linear-gradient(180deg, #284e42 0%, #18322a 100%);
+  transform: translateY(-2px);
+}
+
+.investor-card.selected {
+  background:
+    radial-gradient(circle at 50% 34%, rgba(255, 213, 79, 0.22) 0%, transparent 65%),
+    linear-gradient(180deg, #26513d 0%, #143326 100%);
+  border: 3px solid var(--brass);
+  box-shadow:
+    0 5px 0 var(--brass-dark),
+    0 8px 20px rgba(245, 197, 66, 0.28),
+    inset 0 2px 0 rgba(255, 244, 196, 0.4);
+}
+
+.investor-card.locked {
+  opacity: 0.88;
+  border-style: solid;
+  background: linear-gradient(180deg, #162520 0%, #0d1714 100%);
+}
+
+.investor-name {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.03em;
+  color: #ffffff;
+  text-shadow: 0 2px 0 var(--ink);
+}
+
+.investor-title {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.investor-perk {
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #b7d3c7;
+}
+
+.investor-unlock-tag {
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: #161004;
+  background: linear-gradient(180deg, #ffe066 0%, #f0ad16 100%);
+  border: 2px solid var(--ink);
+  border-radius: 7px;
+  box-shadow: 0 2px 0 var(--ink);
+  padding: 2px 8px;
+}
+
+/* Chunky 3D Arcade Play-Mode & Brass Meta-Navigation Keycaps */
+.play-mode-nav {
+  background: #0a1511;
+  border: 2.5px solid var(--ink);
+  border-radius: 14px;
+  padding: 5px;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55);
+}
+
+.play-mode-nav .mode-tab {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: #9ab8ac;
+  background: linear-gradient(180deg, #193028 0%, #10211b 100%);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--ink);
+  padding: 8px 4px;
+}
+
+.play-mode-nav .mode-tab.active {
+  background: linear-gradient(180deg, #32f28b 0%, #00c451 100%);
+  border: 2.5px solid var(--ink);
+  color: #051c0e;
+  text-shadow: none;
+  box-shadow: 0 3px 0 #045928, inset 0 2px 0 rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+.play-mode-nav .mode-tab.ghost-tab.active {
+  background: linear-gradient(180deg, #42e8ff 0%, #00b0d4 100%);
+  border-color: var(--ink);
+  color: #041924;
+  box-shadow: 0 3px 0 #045368, inset 0 2px 0 rgba(255, 255, 255, 0.45);
+}
+
+.meta-mode-nav .meta-tab {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  letter-spacing: 0.03em;
+  color: #f3dba0;
+  background: linear-gradient(180deg, #2d2515 0%, #1c160c 100%);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 3px 0 var(--ink), inset 0 1.5px 0 rgba(255, 224, 128, 0.18);
+  padding: 7px 6px;
+}
+
+.meta-mode-nav .meta-tab.active {
+  background: linear-gradient(180deg, #ffe066 0%, #e8a512 100%);
+  border: 2.5px solid var(--ink);
+  color: #161004;
+  box-shadow: 0 3px 0 var(--brass-dark), inset 0 2px 0 rgba(255, 255, 255, 0.48);
+}
+
+/* Chapter Tabs & Stage Ticket Cards */
+.chapter-tab {
+  background: linear-gradient(180deg, #1d382f 0%, #12251f 100%);
+  border: 2.5px solid var(--ink);
+  border-radius: 11px;
+  box-shadow: 0 3.5px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.12);
+}
+
+.chapter-tab.active {
+  background: linear-gradient(180deg, #274d40 0%, #173229 100%);
+  border: 2.5px solid var(--ch-accent, var(--brass));
+  box-shadow: 0 3.5px 0 var(--ink), 0 0 14px rgba(245, 197, 66, 0.22);
+}
+
+.chapter-tab-code {
+  font-family: var(--font-display);
+  font-size: 13px;
+  text-shadow: 0 1.5px 0 var(--ink);
+}
+
+.chapter-banner.era-visual-banner {
+  border: 2.5px solid var(--ink);
+  border-left: 5px solid var(--ch-accent, var(--brass));
+  border-radius: 14px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.chapter-banner-title {
+  font-family: var(--font-display);
+  font-size: 14.5px;
+  letter-spacing: 0.03em;
+}
+
+.chapter-banner-mech {
+  font-family: var(--font-ui);
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+}
+
+.music-chip,
+.comic-replay-btn {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  background: linear-gradient(180deg, #2c2414 0%, #1b150b 100%);
+  border: 2px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  color: #ffe066;
+}
+
+.level-card,
+.shop-card,
+.ach-card,
+.gallery-card,
+.daily-card,
+.lb-box,
+.settings-row-box,
+.stat-box,
+.tut-item {
+  background: linear-gradient(180deg, var(--plaque-top) 0%, var(--plaque-bot) 100%);
+  border: 2.5px solid var(--ink);
+  border-radius: 13px;
+  box-shadow: 0 4px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.12);
+}
+
+.level-card.selected {
+  background: linear-gradient(180deg, #214e3a 0%, #123324 100%);
+  border: 2.5px solid #2ef58b;
+  box-shadow: 0 4px 0 #054d24, 0 0 14px rgba(0, 230, 118, 0.25);
+}
+
+.level-card.boss-card {
+  background: linear-gradient(180deg, #3c1824 0%, #240d15 100%);
+  border-color: #ff4769;
+}
+
+.level-year,
+.level-name,
+.shop-name,
+.ach-name,
+.gallery-sym,
+.lb-heading,
+.tut-item h4 {
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  text-shadow: 0 1.5px 0 var(--ink);
+}
+
+.level-name { font-size: 13px; color: #ffffff; }
+.level-year { font-size: 13.5px; }
+.level-dist { font-family: var(--font-ui); font-weight: 800; color: #9ec0b2; }
+
+.shop-buy-btn {
+  font-family: var(--font-display);
+  font-size: 12px;
+  background: linear-gradient(180deg, #32f28b 0%, #00c451 100%);
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: 0 3px 0 #045928;
+  padding: 6px 4px;
+}
+
+/* Sticky Bottom Play Dock & Punchy 3D Arcade Buttons */
+.sticky-cta {
+  background: linear-gradient(180deg, rgba(11, 24, 20, 0.94) 0%, #091410 100%);
+  border-top: 2.5px solid var(--ink);
+  box-shadow: inset 0 1.5px 0 rgba(245, 197, 66, 0.22);
+}
+
+.lev-label {
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: #fde68a;
+}
+
+.lev-btn,
+.ctrl-btn,
+.lang-btn,
+.subtab-btn,
+.filter-pill,
+.tut-tab {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #1d382f 0%, #11241e 100%);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow: 0 2.5px 0 var(--ink);
+  color: #b7d3c7;
+}
+
+.lev-btn.active,
+.ctrl-btn.active,
+.lang-btn.active,
+.subtab-btn.active,
+.filter-pill.active,
+.tut-tab.active {
+  background: linear-gradient(180deg, #32f28b 0%, #00c451 100%);
+  border-color: var(--ink);
+  color: #051c0e;
+  box-shadow: 0 2.5px 0 #045928, inset 0 1.5px 0 rgba(255, 255, 255, 0.4);
+}
+
+.lev-btn.danger.active {
+  background: linear-gradient(180deg, #ff5470 0%, #d91c3e 100%);
+  border-color: var(--ink);
+  color: #ffffff;
+  box-shadow: 0 2.5px 0 #6e0b1e;
+}
+
+.btn-primary {
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  color: #051b0e;
+  background: linear-gradient(180deg, #3df592 0%, #00c853 100%);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 13px 24px;
+  box-shadow:
+    0 5px 0 #045e2b,
+    0 9px 22px rgba(0, 230, 118, 0.30),
+    inset 0 3px 0 rgba(255, 255, 255, 0.42);
+}
+
+.btn-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 #045e2b;
+}
+
+.btn-secondary {
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.03em;
+  color: #f8fafc;
+  background: linear-gradient(180deg, #25463b 0%, #162e26 100%);
+  border: 2.5px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 0 3.5px 0 var(--ink), inset 0 1.5px 0 rgba(255, 255, 255, 0.16);
+}
+
+/* Warm Cream Comic Quote Plaque on Game Over */
+.gameover-quote {
+  background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+  border: 2.5px solid var(--ink);
+  border-left: 5px solid var(--brass-dark);
+  border-radius: 12px;
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.gameover-quote-text {
+  font-family: var(--font-ui);
+  color: #1c1917;
+  font-weight: 800;
+}
+
+.gameover-quote-author {
+  font-family: var(--font-display);
+  color: #92400e;
+  font-size: 12.5px;
+}
+
+/* Ink-Outlined Comic Arcade In-Game HUD (Zero Slow GPU Blur!) */
+.hud-card,
+.lives-card,
+.level-progress-card,
+.phase-banner,
+.ach-toast {
+  background: linear-gradient(180deg, #162e26 0%, #0d1d18 100%) !important;
+  backdrop-filter: none !important;
+  border: 2.5px solid var(--ink) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 3.5px 0 var(--ink), inset 0 1.5px 0 rgba(255, 236, 179, 0.16) !important;
+}
+
+.lives-card {
+  border-radius: 999px !important;
+  border-color: var(--ink) !important;
+  box-shadow: 0 3.5px 0 var(--ink), 0 0 0 2px rgba(255, 61, 90, 0.55) !important;
+}
+
+.hud-label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  color: #fde68a;
+}
+
+.phase-name,
+.level-progress-title {
+  font-family: var(--font-display);
+  letter-spacing: 0.03em;
+}
+
+.hud-meta {
+  white-space: nowrap;
+  font-size: 10px;
+}
+
+.touch-btn {
+  font-family: var(--font-display);
+  font-size: 15px;
+  letter-spacing: 0.04em;
+  border: 3px solid var(--ink);
+  box-shadow: 0 4px 0 var(--ink), inset 0 2px 0 rgba(255, 255, 255, 0.25);
+}
+
+@media (max-width: 760px) {
+  .play-mode-nav .mode-tab,
+  .meta-mode-nav .meta-tab {
+    font-size: 11px;
+    padding: 7px 3px;
+  }
+  .btn-primary {
+    font-size: 15.5px;
+    padding: 12px 18px;
+  }
+}
