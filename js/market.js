@@ -1,19 +1,18 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=39';
-import { drawStockMedallion } from './stocks.js?v=39';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=43';
+import { drawStockMedallion } from './stocks.js?v=43';
 
 /**
  * Computes a fair, beatable Crash-Bandicoot-style Ghost Target Par Time for any level.
- * Player max dash-chain average is ~1.047x cruise speed; setting Ghost to 1.022x means:
- * - No dashing -> Ghost wins by ~1s
- * - Smart Air-Dash usage -> You beat the Ghost in an exciting neck-and-neck race!
+ * With 0s ground Dash cooldown, smart dash rhythm averages ~1.20x–1.28x cruise speed;
+ * setting Ghost to 1.14x makes every Ghost race exciting, fair, and rewarding!
  */
 export function computeGhostParTime(levelConfig) {
-  if (!levelConfig) return 48;
+  if (!levelConfig) return 44;
   const approxPixels = levelConfig.distanceGoal * 28 + 115;
   const cruiseSpeed = levelConfig.baseSpeed + 32;
-  const ghostSpeed = cruiseSpeed * 1.022;
+  const ghostSpeed = cruiseSpeed * 1.14;
   return +(approxPixels / Math.max(180, ghostSpeed)).toFixed(2);
 }
 
@@ -1519,20 +1518,20 @@ export class MarketWorld {
         ctx.arc(o.x + o.w - 4, o.y + o.h - 5, 1.8, 0, Math.PI * 2);
         ctx.fill();
 
-        // Crisp high-contrast JUMP ↑ pill
+        // Crisp high-contrast JUMP ↑ pill (larger & unmistakable on mobile!)
         const cx = o.x + o.w * 0.5;
         ctx.fillStyle = '#070c17';
         ctx.strokeStyle = '#fbbf24';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(cx - 21, o.y - 19, 42, 13, 4);
+        ctx.roundRect(cx - 26, o.y - 24, 52, 17, 5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#fde047';
-        ctx.font = '900 8px "JetBrains Mono", monospace';
+        ctx.font = '900 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('JUMP ↑', cx, o.y - 12);
+        ctx.fillText('JUMP ↑', cx, o.y - 15.5);
       } else if (o.type === 'glass_wall') {
         // DASH-BREAKABLE CRACKED ELECTRIC CYAN GLASS BARRIER (⚡ DASH TO SHATTER!)
         const pulse = 0.65 + 0.35 * Math.sin(time * 12);
@@ -1574,17 +1573,17 @@ export class MarketWorld {
         ctx.textBaseline = 'middle';
         ctx.fillText('⚡', cx, o.y + o.h * 0.52);
 
-        // Crisp glowing CYAN "⚡ DASH" pill
+        // Crisp glowing CYAN "⚡ DASH" pill (larger & unmistakable!)
         ctx.fillStyle = '#041926';
         ctx.strokeStyle = '#00e5ff';
-        ctx.lineWidth = 1.6;
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(cx - 24, o.y - 19, 48, 13, 4);
+        ctx.roundRect(cx - 28, o.y - 24, 56, 17, 5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#7df9ff';
-        ctx.font = '900 8px "JetBrains Mono", monospace';
-        ctx.fillText('⚡ DASH', cx, o.y - 12);
+        ctx.font = '900 10px "JetBrains Mono", monospace';
+        ctx.fillText('⚡ DASH', cx, o.y - 15.5);
       } else if (o.type === 'laser') {
         // UNBREAKABLE ARMORED CRIMSON MARGIN BEAM (MUST SLIDE ↓)
         ctx.fillStyle = '#1f060e';
@@ -1598,14 +1597,18 @@ export class MarketWorld {
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(o.x - 2, o.y + 2, 5, o.h - 4);
         ctx.fillRect(o.x + o.w - 3, o.y + 2, 5, o.h - 4);
-        // Pulsing red plasma beam underside
+        // Pulsing red plasma beam underside + clear SLIDE ↓ badge!
         ctx.fillStyle = '#ff1744';
         ctx.fillRect(o.x + 5, o.y + o.h - 6, o.w - 10, 4);
-        ctx.fillStyle = '#ffe4e8';
-        ctx.font = '900 9px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('SLIDE ↓', o.x + o.w * 0.5, o.y + 9);
+        ctx.fillText('SLIDE ↓', o.x + o.w * 0.5, o.y + 9.5);
+        // Subtle downward guide arrow under laser so player sees clearance lane immediately
+        ctx.fillStyle = 'rgba(255, 214, 221, 0.75)';
+        ctx.font = '900 11px sans-serif';
+        ctx.fillText('▼', o.x + o.w * 0.5, o.y + o.h + 9);
       } else if (o.type === 'spike') {
         // DASH-BREAKABLE ELECTRIFIED CYAN BEAR TRAP (⚡ DASH OR JUMP!)
         const cx = o.x + o.w * 0.5;
@@ -1634,19 +1637,19 @@ export class MarketWorld {
           ctx.fill();
           ctx.stroke();
         }
-        // Crisp CYAN "⚡ DASH" pill above trap
+        // Crisp CYAN "⚡ DASH" pill above trap (bigger & super legible!)
         ctx.fillStyle = '#041926';
         ctx.strokeStyle = '#00e5ff';
-        ctx.lineWidth = 1.4;
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.roundRect(cx - 22, o.y - 17, 44, 12, 4);
+        ctx.roundRect(cx - 27, o.y - 22, 54, 16, 5);
         ctx.fill();
         ctx.stroke();
         ctx.fillStyle = '#7df9ff';
-        ctx.font = '900 7.5px "JetBrains Mono", monospace';
+        ctx.font = '900 9.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText('⚡ DASH', cx, o.y - 11);
+        ctx.fillText('⚡ DASH', cx, o.y - 14);
       } else if (o.type === 'drone') {
         const cx = o.x + o.w * 0.5;
         const cy = o.y + o.h * 0.5;
@@ -1706,11 +1709,19 @@ export class MarketWorld {
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(o.x + 5, o.y + 8, 3, 2);
 
-        // Clear dual badge: ⚡ DASH / ↓ STOMP
+        // Clear dual badge pill: ⚡ DASH · ↓ STOMP
+        ctx.fillStyle = '#041926';
+        ctx.strokeStyle = '#00e5ff';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(cx - 42, o.y + o.h + 4, 84, 14, 4);
+        ctx.fill();
+        ctx.stroke();
         ctx.fillStyle = '#7df9ff';
-        ctx.font = '900 7.5px "JetBrains Mono", monospace';
+        ctx.font = '900 8.5px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('⚡DASH · ↓STOMP', cx, o.y + o.h + 10);
+        ctx.textBaseline = 'middle';
+        ctx.fillText('⚡DASH · ↓STOMP', cx, o.y + o.h + 11);
       }
       ctx.restore();
     }

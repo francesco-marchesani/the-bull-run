@@ -561,6 +561,45 @@ export class SoundEngine {
     src.start(t);
   }
 
+  uiSelect() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    // Warm marimba/brass pop when picking an investor character!
+    this._tone({ type: 'triangle', freq: 523.25, duration: 0.075, gain: 0.085, now });
+    this._tone({ type: 'sine', freq: 783.99, duration: 0.095, gain: 0.065, now: now + 0.035 });
+  }
+
+  uiTab() {
+    this.init();
+    this._tone({ type: 'triangle', freq: 640, endFreq: 760, duration: 0.055, gain: 0.06 });
+  }
+
+  uiToggle(on = true) {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    const f1 = on ? 460 : 620;
+    const f2 = on ? 720 : 420;
+    this._tone({ type: 'triangle', freq: f1, duration: 0.06, gain: 0.065, now });
+    this._tone({ type: 'sine', freq: f2, duration: 0.075, gain: 0.055, now: now + 0.04 });
+  }
+
+  uiOpen() {
+    this.init();
+    this._tone({ type: 'sine', freq: 380, endFreq: 680, duration: 0.085, gain: 0.065 });
+  }
+
+  uiClose() {
+    this.init();
+    this._tone({ type: 'sine', freq: 580, endFreq: 340, duration: 0.075, gain: 0.055 });
+  }
+
+  uiLocked() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._tone({ type: 'triangle', freq: 190, endFreq: 135, duration: 0.09, gain: 0.075, now });
+    this._tone({ type: 'triangle', freq: 155, endFreq: 115, duration: 0.09, gain: 0.06, now: now + 0.06 });
+  }
+
   countdownBeep(isGo = false) {
     this.init();
     if (isGo) {

@@ -1,6 +1,6 @@
 // Playable Wall Street Investor Protagonist (Cel-Shaded Art + Squash/Stretch Fluid Animations)
 
-import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=39';
+import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=43';
 
 export class Broker {
   constructor() {
@@ -35,7 +35,8 @@ export class Broker {
 
     this.dashTimer = 0;
     this.dashCooldown = 0;
-    this.dashMaxCooldown = 2.4;
+    this.dashMaxCooldown = 0;
+    this.airDashUsed = false;
 
     this.runCycle = 0;
     this.flipAngle = 0;
@@ -123,20 +124,21 @@ export class Broker {
   }
 
   triggerDash(sound, particles, diamondHandsActive) {
-    if (this.dashCooldown > 0 || this.dashTimer > 0) return false;
-    this.dashTimer = 0.28;
-    const isGhost = this.investor.id === 'ghost';
-    const isCathie = this.investor.id === 'wood';
-    const isQuant = this.investor.id === 'quant';
-    const baseCd = isGhost ? 2.16 : isCathie ? 2.21 : isQuant ? 2.28 : 2.4;
-    this.dashMaxCooldown = diamondHandsActive ? baseCd * 0.55 : baseCd;
-    this.dashCooldown = this.dashMaxCooldown;
+    // ZERO cooldown on ground! Re-usable immediately once current 0.26s dash ends.
+    // In mid-air: 1 Air-Dash per jump (recharges instantly on landing, stomp, or squeeze pad!).
+    if (this.dashTimer > 0) return false;
+    if (!this.grounded && this.airDashUsed) return false;
+
+    this.dashTimer = 0.26;
+    this.dashCooldown = 0;
+    this.dashMaxCooldown = 0;
+    if (!this.grounded) this.airDashUsed = true;
     this.vy = 0;
     this.sliding = false;
     sound.dash();
     particles.shockwave(this.x, this.y - 26, '#00d4ff', 54);
     particles.burst(this.x - 12, this.y - 28, '#00d4ff', 14, 240, 4.5);
-    particles.addFloatingText(this.x + 12, this.y - 66, 'BUY THE DIP!', '#00d4ff', 0.9);
+    particles.addFloatingText(this.x + 12, this.y - 66, '⚡ DASH!', '#00d4ff', 0.9);
     return true;
   }
 
@@ -154,16 +156,12 @@ export class Broker {
     this.squashX += (1 - this.squashX) * Math.min(1, dt * 14);
     this.squashY += (1 - this.squashY) * Math.min(1, dt * 14);
 
-    const invCdRate = this.investor.id === 'ghost' ? 1.1 : this.investor.id === 'wood' ? 1.08 : this.investor.id === 'quant' ? 1.05 : 1.0;
-    const cdRate = (activePowerups.diamond > 0 ? 1.8 : 1.0) * invCdRate;
-    if (this.dashCooldown > 0) {
-      this.dashCooldown = Math.max(0, this.dashCooldown - dt * cdRate);
-    }
+    this.dashCooldown = 0;
 
     if (this.dashTimer > 0) {
       this.dashTimer -= dt;
       this.vy = 0;
-      this.x = this.baseX + 34 * Math.sin((this.dashTimer / 0.28) * Math.PI);
+      this.x = this.baseX + 34 * Math.sin((this.dashTimer / 0.26) * Math.PI);
       if (Math.random() < 0.75) {
         particles.addAfterimage(
           this.x,
@@ -188,6 +186,7 @@ export class Broker {
     }
 
     if (this.grounded) {
+      this.airDashUsed = false;
       const prevStep = Math.floor(this.runCycle / Math.PI);
       this.runCycle += dt * (worldSpeed * 0.039);
       const nextStep = Math.floor(this.runCycle / Math.PI);

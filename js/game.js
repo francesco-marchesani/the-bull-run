@@ -1,15 +1,15 @@
-import { SoundEngine } from './audio.js?v=39';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=39';
-import { Broker } from './broker.js?v=39';
+import { SoundEngine } from './audio.js?v=43';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=43';
+import { Broker } from './broker.js?v=43';
 import { haptics } from './haptics.js?v=40';
-import { createTranslator, detectDefaultLanguage, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=41';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=39';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=39';
-import { LiveTickerFeed } from './liveTicker.js?v=39';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=39';
-import { ParticleSystem } from './particles.js?v=39';
-import { getRandomInvestorQuote } from './quotes.js?v=39';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=39';
+import { createTranslator, detectDefaultLanguage, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=43';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=43';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=43';
+import { LiveTickerFeed } from './liveTicker.js?v=43';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=43';
+import { ParticleSystem } from './particles.js?v=43';
+import { getRandomInvestorQuote } from './quotes.js?v=43';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=43';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -60,6 +60,7 @@ const STORAGE_INVULN_KEY = 'bull_run_invuln_v1';
 const STORAGE_CTRL_KEY = 'bull_run_controls_v1';
 const STORAGE_LOGIN_KEY = 'bull_run_login_days_v1';
 const STORAGE_COMIC_SEEN_KEY = 'bull_run_seen_comics_v1';
+const STORAGE_INTRO_TUT_KEY = 'bull_run_intro_tut_v1';
 
 // Balanced Store Upgrades: +4% per level -> MAX +20% at Level 5!
 const SHOP_UPGRADES = [
@@ -138,6 +139,8 @@ class CandleRunGame {
     this.controlMode = localStorage.getItem(STORAGE_CTRL_KEY) || 'swipe'; // 'swipe' | 'right' | 'left'
     this.seenComics = new Set(JSON.parse(localStorage.getItem(STORAGE_COMIC_SEEN_KEY) || '[]'));
     this.elComicModal = document.getElementById('screen-comic');
+    this.elOnboarding = document.getElementById('screen-onboarding');
+    this.onboardSlide = 0;
     this._comicOnDismiss = null;
     this.ghostCountdownTimer = 0;
     this.ghostCountdownStep = 0;
@@ -331,6 +334,11 @@ class CandleRunGame {
     this._updateMuteIcon();
     this._syncBestDisplays();
 
+    // Auto-show skippable 4-slide visual onboarding tutorial on very first visit!
+    if (localStorage.getItem(STORAGE_INTRO_TUT_KEY) !== '1') {
+      this._openOnboardingTutorial(0);
+    }
+
     // Automatically refresh portraits & lives icons the moment the 11 studio PNGs finish loading!
     let spriteRefreshTimer = null;
     onInvestorSpritesReady(() => {
@@ -463,7 +471,8 @@ class CandleRunGame {
 
         if (!this.devMode && isGhostUnlock && !unlocked) {
           // Cannot be purchased — direct user to Ghost Mode!
-          this.sound.hurt();
+          this.sound.uiLocked();
+          haptics.warning();
           this.selectedMode = 'ghost';
           this.selectedTab = 'ghost';
           this._buildGhostSelector();
@@ -478,15 +487,19 @@ class CandleRunGame {
             localStorage.setItem(STORAGE_INVESTOR_KEY, inv.id);
             this.broker.setInvestor(inv);
             this.sound.powerup();
+            haptics.success();
             this._buildInvestorSelector();
             this._renderShop();
             if (this.unlockedInvestors.size >= 5) this._unlockAchievement('fund_manager');
             if (inv.id === 'buffett') this._unlockAchievement('oracle_omaha');
           } else {
-            this.sound.hurt();
+            this.sound.uiLocked();
+            haptics.warning();
           }
           return;
         }
+        this.sound.uiSelect();
+        haptics.selection();
         this.selectedInvestorId = inv.id;
         localStorage.setItem(STORAGE_INVESTOR_KEY, inv.id);
         this.broker.setInvestor(inv);
@@ -689,6 +702,8 @@ class CandleRunGame {
         <span class="chapter-tab-sub">${unlocked ? `★ ${chStars}/18` : `${ch.unlockStars}★`}</span>
       `;
       tab.addEventListener('click', () => {
+        this.sound.uiTab();
+        haptics.selection();
         this.selectedChapterId = ch.id;
         this.selectedMode = 'campaign';
         this.selectedTab = 'campaign';
@@ -762,9 +777,12 @@ class CandleRunGame {
       `;
       btn.addEventListener('click', () => {
         if (!chUnlocked) {
-          this.sound.hurt();
+          this.sound.uiLocked();
+          haptics.warning();
           return;
         }
+        this.sound.uiTab();
+        haptics.selection();
         this.selectedLevelId = lvl.id;
         this.selectedMode = 'campaign';
         this.selectedTab = 'campaign';
@@ -805,6 +823,8 @@ class CandleRunGame {
         <span class="chapter-tab-sub">${unlocked ? `👻 ${chWins}/6` : `${ch.unlockStars}★`}</span>
       `;
       tab.addEventListener('click', () => {
+        this.sound.uiTab();
+        haptics.selection();
         this.selectedChapterId = ch.id;
         this.selectedMode = 'ghost';
         this.selectedTab = 'ghost';
@@ -856,9 +876,12 @@ class CandleRunGame {
       `;
       btn.addEventListener('click', () => {
         if (!chUnlocked) {
-          this.sound.hurt();
+          this.sound.uiLocked();
+          haptics.warning();
           return;
         }
+        this.sound.uiTab();
+        haptics.selection();
         this.selectedLevelId = lvl.id;
         this.selectedMode = 'ghost';
         this.selectedTab = 'ghost';
@@ -1072,6 +1095,8 @@ class CandleRunGame {
         btn.className = `lang-btn${this.lang === l.code ? ' active' : ''}`;
         btn.textContent = `${l.flag} ${l.name}`;
         btn.addEventListener('click', () => {
+          this.sound.uiToggle(true);
+          haptics.selection();
           this.lang = l.code;
           localStorage.setItem(STORAGE_LANG_KEY, this.lang);
           document.documentElement.lang = this.lang;
@@ -1235,6 +1260,223 @@ class CandleRunGame {
     ctx.textBaseline = 'middle';
     ctx.fillText(ch.years, w - 16, h * 0.56);
     ctx.restore();
+  }
+
+  _openOnboardingTutorial(slide = 0) {
+    this.onboardSlide = Math.max(0, Math.min(3, slide));
+    this._renderOnboardingSlide();
+    if (this.elOnboarding) this.elOnboarding.classList.remove('hidden');
+  }
+
+  _closeOnboardingTutorial() {
+    localStorage.setItem(STORAGE_INTRO_TUT_KEY, '1');
+    if (this.elOnboarding) this.elOnboarding.classList.add('hidden');
+    this.sound.uiClose();
+  }
+
+  _renderOnboardingSlide() {
+    const idx = this.onboardSlide;
+    const tagEl = document.getElementById('onboard-step-tag');
+    const titleEl = document.getElementById('onboard-title');
+    const descEl = document.getElementById('onboard-desc');
+    const dotsEl = document.getElementById('onboard-dots');
+    const skipBtn = document.getElementById('btn-onboard-skip');
+    const prevBtn = document.getElementById('btn-onboard-prev');
+    const nextBtn = document.getElementById('btn-onboard-next');
+
+    if (tagEl) tagEl.textContent = `GUIDE · ${idx + 1} / 4`;
+    if (titleEl) titleEl.textContent = this.t(`onb_s${idx + 1}_t`);
+    if (descEl) descEl.textContent = this.t(`onb_s${idx + 1}_d`);
+    if (skipBtn) skipBtn.textContent = this.t('onb_skip');
+    if (prevBtn) {
+      prevBtn.textContent = this.t('onb_back');
+      prevBtn.classList.toggle('hidden', idx === 0);
+    }
+    if (nextBtn) {
+      nextBtn.textContent = idx === 3 ? this.t('onb_play') : this.t('onb_next');
+    }
+    if (dotsEl) {
+      dotsEl.innerHTML = [0, 1, 2, 3]
+        .map((i) => `<span class="onboard-dot${i === idx ? ' active' : ''}"></span>`)
+        .join('');
+    }
+    this._drawOnboardingCanvas(idx);
+  }
+
+  _drawOnboardingCanvas(idx) {
+    const c = document.getElementById('onboard-canvas');
+    if (!c) return;
+    const ctx = c.getContext('2d');
+    const w = c.width;
+    const h = c.height;
+
+    const g = ctx.createLinearGradient(0, 0, 0, h);
+    g.addColorStop(0, '#0c1c17');
+    g.addColorStop(1, '#07110e');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+
+    ctx.strokeStyle = 'rgba(0, 230, 118, 0.08)';
+    ctx.lineWidth = 1;
+    for (let x = 28; x < w; x += 36) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 24; y < h; y += 30) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+    const drawCandle = (x, y, cw, bull, bubble = false, squeeze = false) => {
+      ctx.fillStyle = bubble ? 'rgba(0, 212, 255, 0.78)' : bull ? '#00e676' : '#ff3d5a';
+      ctx.strokeStyle = '#050a08';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(x, y, cw, h - y + 10, 5);
+      ctx.fill();
+      ctx.stroke();
+      if (squeeze) {
+        ctx.fillStyle = '#ffd54f';
+        ctx.beginPath();
+        ctx.roundRect(x + cw * 0.5 - 32, y - 7, 64, 10, 4);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#050a08';
+        ctx.font = '900 8px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('▲ SQUEEZE ▲', x + cw * 0.5, y + 1);
+      }
+      if (bubble) {
+        ctx.fillStyle = '#050a08';
+        ctx.font = '900 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('◌ BUBBLE 0.1s', x + cw * 0.5, y + 18);
+      }
+    };
+
+    const drawPill = (cx, y, txt, bg, border, fg) => {
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(cx - 32, y - 9, 64, 18, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.font = '900 10px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(txt, cx, y);
+    };
+
+    if (idx === 0) {
+      drawCandle(16, 114, 175, true);
+      drawCandle(245, 106, 160, true);
+      ctx.fillStyle = '#d50032';
+      ctx.strokeStyle = '#050a08';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(128, 60, 26, 54, 4);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(126, 60, 30, 6);
+      ctx.strokeRect(126, 60, 30, 6);
+      drawPill(141, 44, 'JUMP ↑', '#070c17', '#fbbf24', '#fde047');
+      ctx.strokeStyle = '#00e676';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 5]);
+      ctx.beginPath();
+      ctx.moveTo(64, 104);
+      ctx.quadraticCurveTo(141, 6, 218, 58);
+      ctx.quadraticCurveTo(254, 24, 290, 96);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      drawPill(218, 22, '2x JUMP!', '#072214', '#00e676', '#69f0ae');
+    } else if (idx === 1) {
+      drawCandle(18, 116, 384, false);
+      ctx.fillStyle = '#1f060e';
+      ctx.strokeStyle = '#ff2a4d';
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      ctx.roundRect(156, 54, 118, 28, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fillRect(154, 56, 5, 24);
+      ctx.fillRect(271, 56, 5, 24);
+      ctx.fillStyle = '#ff1744';
+      ctx.fillRect(162, 76, 106, 4);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = '900 11px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('SLIDE ↓', 215, 66);
+      ctx.strokeStyle = '#00e676';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(85, 102);
+      ctx.lineTo(325, 102);
+      ctx.lineTo(312, 94);
+      ctx.moveTo(325, 102);
+      ctx.lineTo(312, 110);
+      ctx.stroke();
+      drawPill(215, 28, 'SWIPE ↓', '#072214', '#00e676', '#69f0ae');
+    } else if (idx === 2) {
+      drawCandle(18, 116, 384, true);
+      ctx.fillStyle = 'rgba(0, 229, 255, 0.78)';
+      ctx.strokeStyle = '#e0f7ff';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(110, 62, 30, 54, 5);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.moveTo(116, 68); ctx.lineTo(128, 88); ctx.lineTo(118, 108);
+      ctx.stroke();
+      drawPill(125, 44, '⚡ DASH', '#041926', '#00e5ff', '#7df9ff');
+
+      ctx.fillStyle = '#00e5ff';
+      ctx.strokeStyle = '#050a08';
+      ctx.lineWidth = 2;
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath();
+        ctx.moveTo(212 + i * 12, 116);
+        ctx.lineTo(218 + i * 12, 92);
+        ctx.lineTo(224 + i * 12, 116);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      }
+      drawPill(230, 76, '⚡ DASH', '#041926', '#00e5ff', '#7df9ff');
+
+      ctx.fillStyle = '#1a1026';
+      ctx.strokeStyle = '#00e5ff';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.roundRect(318, 56, 38, 26, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#ff1744';
+      ctx.fillRect(322, 63, 14, 7);
+      drawPill(337, 36, '↓ STOMP', '#072214', '#00e676', '#69f0ae');
+      drawPill(337, 98, '⚡ DASH', '#041926', '#00e5ff', '#7df9ff');
+    } else {
+      drawCandle(18, 112, 112, true, true, false);
+      drawCandle(148, 112, 112, true, false, true);
+      drawCandle(278, 102, 124, true, false, false);
+      ctx.fillStyle = '#050a08';
+      ctx.font = '900 9px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('▲ LIVE ▲', 340, 122);
+      ctx.fillStyle = '#ffd54f';
+      ctx.strokeStyle = '#050a08';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(204, 44, 22, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#050a08';
+      ctx.font = '900 13px monospace';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('★ GE', 204, 45);
+    }
   }
 
   _openChapterComic(chapterId, onDismiss = null) {
@@ -1569,61 +1811,72 @@ class CandleRunGame {
     });
 
     document.getElementById('tab-campaign').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedMode = 'campaign';
       this.selectedTab = 'campaign';
       this._buildLevelSelector();
       this._syncModeUI();
     });
     document.getElementById('tab-ghost').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedMode = 'ghost';
       this.selectedTab = 'ghost';
       this._buildGhostSelector();
       this._syncModeUI();
     });
     document.getElementById('tab-daily').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedMode = 'daily';
       this.selectedTab = 'daily';
       this._renderDailyCard();
       this._syncModeUI();
     });
     document.getElementById('tab-endless').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedMode = 'endless';
       this.selectedTab = 'endless';
       this._syncModeUI();
     });
     document.getElementById('tab-shop').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedTab = 'shop';
       this._renderShop();
       this._syncModeUI();
     });
     document.getElementById('tab-vault').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedTab = 'vault';
       this._renderGallery();
       this._renderAchievements();
       this._syncModeUI();
     });
     document.getElementById('subtab-medallions').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedVaultSubtab = 'medallions';
       this._renderGallery();
       this._syncModeUI();
     });
     document.getElementById('subtab-badges').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedVaultSubtab = 'badges';
       this._renderAchievements();
       this._syncModeUI();
     });
     document.getElementById('tab-leaderboard').addEventListener('click', () => {
+      this.sound.uiTab(); haptics.selection();
       this.selectedTab = 'leaderboard';
       this._renderLeaderboard();
       this._syncModeUI();
     });
 
-    // Settings Modal & Dev Mode Toggle
+    // Settings Modal
     const openSettings = () => {
+      this.sound.uiOpen(); haptics.light();
       this._renderSettingsModal();
       if (this.elSettings) this.elSettings.classList.remove('hidden');
     };
     const closeSettings = () => {
+      this.sound.uiClose();
       if (this.elSettings) this.elSettings.classList.add('hidden');
     };
     document.getElementById('btn-settings').addEventListener('click', openSettings);
@@ -1709,6 +1962,8 @@ class CandleRunGame {
     // Leverage Risk/Reward Selector (1x Cash / 2x Margin / 5x Degen)
     document.getElementById('leverage-bar').querySelectorAll('.lev-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
+        this.sound.uiToggle(true);
+        haptics.selection();
         this.leverage = Number(btn.dataset.lev) || 1;
         document.getElementById('leverage-bar').querySelectorAll('.lev-btn').forEach((b) => {
           b.classList.toggle('active', Number(b.dataset.lev) === this.leverage);
@@ -1716,12 +1971,44 @@ class CandleRunGame {
       });
     });
 
+    // Skippable 4-Slide Visual Onboarding Tutorial Controls
+    const btnOnbSkip = document.getElementById('btn-onboard-skip');
+    const btnOnbPrev = document.getElementById('btn-onboard-prev');
+    const btnOnbNext = document.getElementById('btn-onboard-next');
+    const btnReplayIntro = document.getElementById('btn-tut-replay-intro');
+    if (btnOnbSkip) btnOnbSkip.addEventListener('click', () => this._closeOnboardingTutorial());
+    if (btnOnbPrev) {
+      btnOnbPrev.addEventListener('click', () => {
+        this.sound.uiTab(); haptics.selection();
+        this.onboardSlide = Math.max(0, this.onboardSlide - 1);
+        this._renderOnboardingSlide();
+      });
+    }
+    if (btnOnbNext) {
+      btnOnbNext.addEventListener('click', () => {
+        this.sound.uiTab(); haptics.selection();
+        if (this.onboardSlide < 3) {
+          this.onboardSlide++;
+          this._renderOnboardingSlide();
+        } else {
+          this._closeOnboardingTutorial();
+        }
+      });
+    }
+    if (btnReplayIntro) {
+      btnReplayIntro.addEventListener('click', () => {
+        this.closeTutorial();
+        this.sound.uiOpen();
+        this._openOnboardingTutorial(0);
+      });
+    }
+
     // Clean 2-Tab Help Modal controls
-    document.getElementById('btn-tutorial').addEventListener('click', () => this.openTutorial(0));
-    document.getElementById('btn-help').addEventListener('click', () => this.openTutorial(0));
-    document.getElementById('btn-tut-close').addEventListener('click', () => this.closeTutorial());
+    document.getElementById('btn-tutorial').addEventListener('click', () => { this.sound.uiOpen(); this.openTutorial(0); });
+    document.getElementById('btn-help').addEventListener('click', () => { this.sound.uiOpen(); this.openTutorial(0); });
+    document.getElementById('btn-tut-close').addEventListener('click', () => { this.sound.uiClose(); this.closeTutorial(); });
     document.getElementById('tut-tabs').querySelectorAll('.tut-tab').forEach((btn) => {
-      btn.addEventListener('click', () => this._setTutorialStep(Number(btn.dataset.step)));
+      btn.addEventListener('click', () => { this.sound.uiTab(); this._setTutorialStep(Number(btn.dataset.step)); });
     });
     this.elTutorial.addEventListener('click', (e) => {
       if (e.target === this.elTutorial) this.closeTutorial();
@@ -2635,6 +2922,7 @@ class CandleRunGame {
         this.broker.vy = -860;
         this.broker.grounded = false;
         this.broker.jumpsUsed = 1;
+        this.broker.airDashUsed = false;
         this.broker.squashX = 0.78;
         this.broker.squashY = 1.28;
         this.sound.squeezeLaunch();
@@ -2828,7 +3116,8 @@ class CandleRunGame {
         this._unlockAchievement('drone_stomper');
         if (this.wallsSmashed >= 3) this._unlockAchievement('wall_breaker');
         this.broker.vy = -650;
-        this.broker.jumpsUsed = 1; // Recharges Double Jump in mid-air!
+        this.broker.jumpsUsed = 1; // Recharges Double Jump & Air Dash in mid-air!
+        this.broker.airDashUsed = false;
         this.broker.squashX = 0.8;
         this.broker.squashY = 1.24;
         const bonus = Math.round(800 * this._getTotalMultiplier() * burrySmashMult);
@@ -2849,7 +3138,8 @@ class CandleRunGame {
         o.smashed = true;
         this.wallsSmashed++;
         if (this.wallsSmashed >= 3) this._unlockAchievement('wall_breaker');
-        const bonus = Math.round(450 * this._getTotalMultiplier() * burrySmashMult);
+        const dashUpgradeMult = 1 + (this.upgrades.dash || 0) * 0.04;
+        const bonus = Math.round(450 * this._getTotalMultiplier() * burrySmashMult * dashUpgradeMult);
         this.score += bonus;
         this._addFever(14);
         if (o.type === 'glass_wall') {
@@ -3403,10 +3693,11 @@ class CandleRunGame {
       }
     }
 
-    const dashReadyPct =
-      this.broker.dashCooldown <= 0
-        ? 100
-        : Math.round(Math.max(0, Math.min(100, (1 - this.broker.dashCooldown / this.broker.dashMaxCooldown) * 100)));
+    const dashReadyPct = this.broker.dashTimer > 0
+      ? Math.round((this.broker.dashTimer / 0.26) * 100)
+      : !this.broker.grounded && this.broker.airDashUsed
+      ? 25
+      : 100;
     if (cache.dash !== dashReadyPct) {
       cache.dash = dashReadyPct;
       this.elDashFill.style.width = `${dashReadyPct}%`;
