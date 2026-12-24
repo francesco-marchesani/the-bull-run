@@ -1,4 +1,4 @@
-// 11 Playable Wall Street Investors — Studio-Illustrated Cel-Shaded Sprites & Dynamic Gameplay Animation
+// 11 Playable Wall Street Investors — Studio-Illustrated Upper Body + Articulated Biomechanical Running Rig
 
 export const INVESTORS = [
   {
@@ -9,6 +9,7 @@ export const INVESTORS = [
     accent: '#38bdf8',
     cost: 0,
     faceCrop: { x: 0.25, y: 0.01, w: 0.56, h: 0.44 },
+    rig: { hip: 0.60, pant: '#334155', pantDark: '#1e293b', shoe: '#f8fafc', shoeTrim: '#2563eb' },
   },
   {
     id: 'retail',
@@ -18,6 +19,7 @@ export const INVESTORS = [
     accent: '#22c55e',
     cost: 60000,
     faceCrop: { x: 0.22, y: 0.01, w: 0.56, h: 0.44 },
+    rig: { hip: 0.61, pant: '#2c3645', pantDark: '#19202b', shoe: '#f8fafc', shoeTrim: '#16a34a' },
   },
   {
     id: 'quant',
@@ -27,6 +29,7 @@ export const INVESTORS = [
     accent: '#06b6d4',
     cost: 220000,
     faceCrop: { x: 0.26, y: 0.01, w: 0.54, h: 0.44 },
+    rig: { hip: 0.62, pant: '#27303f', pantDark: '#151b24', shoe: '#3b261d', shoeTrim: '#1e120d' },
   },
   {
     id: 'wood',
@@ -36,6 +39,7 @@ export const INVESTORS = [
     accent: '#b388ff',
     cost: 650000,
     faceCrop: { x: 0.22, y: 0.01, w: 0.54, h: 0.44 },
+    rig: { hip: 0.58, pant: '#1e2430', pantDark: '#0f131b', shoe: '#141821', shoeTrim: '#b388ff' },
   },
   {
     id: 'burry',
@@ -45,6 +49,7 @@ export const INVESTORS = [
     accent: '#ff3d5a',
     cost: 1600000,
     faceCrop: { x: 0.24, y: 0.01, w: 0.54, h: 0.44 },
+    rig: { hip: 0.59, pant: '#243042', pantDark: '#141b27', shoe: '#475569', shoeTrim: '#f8fafc' },
   },
   {
     id: 'mellody',
@@ -54,6 +59,7 @@ export const INVESTORS = [
     accent: '#f472b6',
     cost: 3200000,
     faceCrop: { x: 0.22, y: 0.01, w: 0.54, h: 0.44 },
+    rig: { hip: 0.58, pant: '#1e2430', pantDark: '#10141c', shoe: '#18181b', shoeTrim: '#ffd54f' },
   },
   {
     id: 'charlie',
@@ -63,6 +69,7 @@ export const INVESTORS = [
     accent: '#a78bfa',
     cost: 5800000,
     faceCrop: { x: 0.22, y: 0.01, w: 0.56, h: 0.45 },
+    rig: { hip: 0.63, pant: '#374151', pantDark: '#1f2937', shoe: '#111827', shoeTrim: '#475569' },
   },
   {
     id: 'nancy',
@@ -72,6 +79,7 @@ export const INVESTORS = [
     accent: '#34d399',
     cost: 10000000,
     faceCrop: { x: 0.20, y: 0.01, w: 0.54, h: 0.44 },
+    rig: { hip: 0.62, pant: '#eef2f6', pantDark: '#cbd5e1', shoe: '#f8fafc', shoeTrim: '#d97706' },
   },
   {
     id: 'dalio',
@@ -81,6 +89,7 @@ export const INVESTORS = [
     accent: '#00d4ff',
     cost: 25000000,
     faceCrop: { x: 0.18, y: 0.01, w: 0.56, h: 0.44 },
+    rig: { hip: 0.64, pant: '#1c263b', pantDark: '#0f1624', shoe: '#0f172a', shoeTrim: '#334155' },
   },
   {
     id: 'buffett',
@@ -90,6 +99,7 @@ export const INVESTORS = [
     accent: '#00e676',
     cost: 100000000,
     faceCrop: { x: 0.20, y: 0.01, w: 0.56, h: 0.45 },
+    rig: { hip: 0.64, pant: '#253957', pantDark: '#162338', shoe: '#111827', shoeTrim: '#475569' },
   },
   {
     id: 'ghost',
@@ -101,6 +111,7 @@ export const INVESTORS = [
     unlockType: 'ghost_trials',
     isGhost: true,
     faceCrop: { x: 0.24, y: 0.04, w: 0.54, h: 0.48 },
+    rig: { hip: 0.72, pant: '#1e293b', pantDark: '#0f172a', shoe: '#0f172a', shoeTrim: '#00e676' },
   },
 ];
 
@@ -108,7 +119,7 @@ export function getInvestorById(id) {
   return INVESTORS.find((inv) => inv.id === id) || INVESTORS[0];
 }
 
-// Preload all 11 studio-illustrated transparent RGBA sprites immediately!
+const INK = '#070c17';
 const SPRITE_CACHE = new Map();
 const READY_LISTENERS = [];
 
@@ -129,7 +140,7 @@ if (typeof Image !== 'undefined') {
     const img = new Image();
     img.decoding = 'async';
     img.onload = _notifySpriteLoaded;
-    img.src = `assets/investors/${inv.id}.png?v=38`;
+    img.src = `assets/investors/${inv.id}.png?v=39`;
     SPRITE_CACHE.set(inv.id, img);
   }
 }
@@ -140,9 +151,54 @@ function _getSprite(id) {
 }
 
 /**
- * Draws the studio-illustrated Wall Street Legend on the game canvas with lively
- * arcade squash/stretch, running bounce, forward dash lean, crouch slide & aura!
- * Anchor (0, 0) is bottom-center (feet). Height ~82px at scale=1.
+ * Draws a crisp 2-segment articulated cel-shaded leg (thigh + shin + styled shoe)
+ * so the studio-illustrated character runs with realistic athletic stride kinematics!
+ */
+function _drawArticulatedLeg(ctx, hipX, hipY, hipAng, kneeAng, ankleAng, pantColor, shoeColor, shoeTrim) {
+  ctx.save();
+  ctx.translate(hipX, hipY);
+  ctx.rotate(hipAng);
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+
+  // Upper thigh
+  ctx.fillStyle = pantColor;
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.roundRect(-4.6, -2, 9.2, 14.5, 4.2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Knee pivot -> lower shin
+  ctx.translate(0, 11.5);
+  ctx.rotate(kneeAng);
+  ctx.fillStyle = pantColor;
+  ctx.beginPath();
+  ctx.roundRect(-4.0, -1.5, 8.0, 14.0, 3.6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Ankle pivot -> dynamic sneaker / oxford shoe
+  ctx.translate(0, 11.5);
+  ctx.rotate(ankleAng);
+  ctx.fillStyle = shoeColor;
+  ctx.beginPath();
+  ctx.roundRect(-4.2, -1.5, 14.2, 7.2, 3.2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Crisp shoe sole / trim accent
+  ctx.fillStyle = shoeTrim;
+  ctx.fillRect(-3.0, 3.2, 11.6, 2.2);
+
+  ctx.restore();
+}
+
+/**
+ * Draws the studio-illustrated Wall Street Legend with REAL articulated running legs,
+ * dynamic upper-body heave/lean, jump knee-tuck, baseball slide, & dash lunge!
+ * Anchor (0, 0) is bottom-center (feet). Height ~84px at scale=1.
  */
 export function drawInvestorCelShaded(ctx, investor, opts = {}) {
   const {
@@ -164,101 +220,153 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
   }
 
   const sprite = _getSprite(investor.id);
+  const rig = investor.rig || { hip: 0.62, pant: '#27303f', pantDark: '#151b24', shoe: '#111827', shoeTrim: '#334155' };
+
   ctx.save();
   ctx.scale(scale, scale);
   ctx.globalAlpha = alpha;
 
-  // Soft ground contact shadow
+  // Dynamic ground contact shadow (scales smoothly with jump altitude / stride lift!)
   if (grounded && !floating) {
-    const shadowScale = sliding ? 1.25 : 1 - Math.abs(Math.sin(runCycle)) * 0.14;
+    const strideLift = sliding ? 0 : Math.abs(Math.sin(runCycle)) * 0.16;
     ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
     ctx.beginPath();
-    ctx.ellipse(0, -1, 21 * shadowScale, 5, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -1, (sliding ? 26 : 21) * (1 - strideLift), 4.8, 0, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Subtle Heroic Accent Aura during Dash / Celebration / Warren Oracle Sparkles!
+  // Subtle Heroic Accent Aura during Dash / Celebration / Warren Oracle!
   if (dashing || celebrating || investor.id === 'buffett' || investor.isGhost) {
     ctx.save();
-    ctx.globalAlpha = alpha * (dashing ? 0.34 : investor.id === 'buffett' ? 0.22 : 0.16);
+    ctx.globalAlpha = alpha * (dashing ? 0.32 : investor.id === 'buffett' ? 0.2 : 0.15);
     ctx.fillStyle = investor.accent || '#00e676';
     ctx.beginPath();
-    ctx.ellipse(0, sliding ? -20 : -42, dashing ? 34 : 26, sliding ? 20 : 38, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, sliding ? -18 : -44, dashing ? 34 : 25, sliding ? 18 : 38, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.restore();
   }
 
-  // Subtle floating spectral wisps for floating Ghost rival
-  if (investor.isGhost && floating) {
+  // Floating Ghost Rival (pure spectral air glide — hides legs cleanly!)
+  if (floating && sprite) {
     ctx.save();
-    ctx.fillStyle = 'rgba(125, 211, 252, 0.32)';
+    ctx.fillStyle = 'rgba(125, 211, 252, 0.30)';
     for (let wIdx = 1; wIdx <= 3; wIdx++) {
       const wy = -34 + Math.sin(time * 6 - wIdx * 0.9) * 6;
       ctx.beginPath();
       ctx.arc(-20 - wIdx * 11, wy, Math.max(2.5, 9 - wIdx * 2), 0, Math.PI * 2);
       ctx.fill();
     }
+    const drawSize = 86;
+    const sw = sprite.naturalWidth;
+    const sh = sprite.naturalHeight;
+    const cropH = Math.round(sh * 0.78);
+    ctx.translate(0, -14 + Math.sin(time * 4.2) * 5);
+    ctx.rotate(0.14 + Math.sin(time * 3.1) * 0.04);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sprite, 0, 0, sw, cropH, -drawSize * 0.5, -drawSize * 0.78, drawSize, drawSize * 0.78);
     ctx.restore();
+    ctx.restore();
+    return;
   }
 
-  if (sprite) {
+  // Victory Celebration Pose -> full joyous original studio pose hopping!
+  if (celebrating && sprite) {
     const drawSize = 86;
-
-    // Dash kinetic afterimage echo!
-    if (dashing && !floating) {
-      ctx.save();
-      ctx.globalAlpha = alpha * 0.28;
-      ctx.translate(-16, -2);
-      ctx.rotate(0.22);
-      ctx.scale(1.08, 0.92);
-      ctx.drawImage(sprite, -drawSize * 0.5, -drawSize + 3, drawSize, drawSize);
-      ctx.restore();
-    }
-
-    // Expressive Arcade Motion Physics on the Studio Sprite!
-    let bobY = 0;
-    let rot = 0;
-    let sx = 1;
-    let sy = 1;
-
-    if (floating) {
-      bobY = -8 + Math.sin(time * 4.2) * 5;
-      rot = 0.12 + Math.sin(time * 3.1) * 0.04;
-    } else if (sliding) {
-      bobY = 5;
-      rot = -0.68;
-      sx = 1.06;
-      sy = 0.72;
-    } else if (celebrating) {
-      bobY = -Math.abs(Math.sin(time * 11)) * 12;
-      rot = Math.sin(time * 11) * 0.09;
-      sx = 1.04;
-      sy = 1.04;
-    } else if (dashing) {
-      bobY = -3;
-      rot = 0.24;
-      sx = 1.12;
-      sy = 0.90;
-    } else if (!grounded) {
-      const rising = vy < 0;
-      rot = rising ? -0.10 : 0.12;
-      sx = rising ? 0.92 : 1.05;
-      sy = rising ? 1.10 : 0.95;
-    } else {
-      // Energetic arcade sprint bounce & forward lean!
-      const hop = Math.abs(Math.sin(runCycle));
-      bobY = -hop * 6.5;
-      rot = 0.07 + Math.sin(runCycle) * 0.085;
-      sx = 1 + (0.5 - hop) * 0.07;
-      sy = 1 - (0.5 - hop) * 0.07;
-    }
-
-    ctx.translate(0, bobY);
-    ctx.rotate(rot);
-    ctx.scale(sx, sy);
+    ctx.save();
+    ctx.translate(0, -Math.abs(Math.sin(time * 11)) * 14);
+    ctx.rotate(Math.sin(time * 11) * 0.08);
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(sprite, -drawSize * 0.5, -drawSize + 3, drawSize, drawSize);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  // === REALISTIC ARTICULATED RUNNING / JUMPING / SLIDING / DASHING RIG ===
+  const drawSize = 86;
+  const hipY = sliding ? -12 : -27;
+
+  // Compute realistic biomechanical leg angles
+  let backHip, backKnee, backAnkle, frontHip, frontKnee, frontAnkle;
+  let torsoBob = 0;
+  let torsoRot = 0;
+  let torsoX = 0;
+
+  if (sliding) {
+    // Low athletic baseball slide!
+    frontHip = -1.48; frontKnee = 0.14; frontAnkle = 0.25;
+    backHip = -0.65; backKnee = 1.45; backAnkle = -0.35;
+    torsoBob = 6;
+    torsoRot = -0.58;
+    torsoX = -10;
+  } else if (dashing) {
+    // High-speed aerodynamic sprint lunge!
+    frontHip = -0.88; frontKnee = 1.05; frontAnkle = 0.22;
+    backHip = 0.98; backKnee = 0.55; backAnkle = 0.42;
+    torsoBob = -3;
+    torsoRot = 0.26;
+    torsoX = 4;
+  } else if (!grounded) {
+    const rising = vy < 0;
+    // Dynamic airborne knee tuck on rise, landing reach on fall!
+    frontHip = rising ? -0.95 : -0.42;
+    frontKnee = rising ? 1.25 : 0.42;
+    frontAnkle = rising ? 0.25 : -0.15;
+    backHip = rising ? 0.62 : 0.34;
+    backKnee = rising ? 0.85 : 0.48;
+    backAnkle = 0.28;
+    torsoBob = rising ? -3 : 1;
+    torsoRot = rising ? -0.06 : 0.12;
+  } else {
+    // True athletic 2-phase running stride (wide swing, crisp heel kick, push-off lift!)
+    const s = Math.sin(runCycle);
+    const c = Math.cos(runCycle);
+    frontHip = -s * 0.86;
+    backHip = s * 0.86;
+    // Knee flexes on recovery swing, straightens on stance contact!
+    frontKnee = Math.max(0.08, (c + 0.35) * 0.95);
+    backKnee = Math.max(0.08, (-c + 0.35) * 0.95);
+    frontAnkle = -frontHip * 0.28;
+    backAnkle = -backHip * 0.28;
+    // Double-frequency vertical center-of-mass bob (peaks mid-flight between steps!)
+    torsoBob = -Math.abs(s) * 4.8 + 1.5;
+    torsoRot = 0.08 + c * 0.055;
+    torsoX = Math.sin(runCycle * 2) * 1.4;
+  }
+
+  // 1. Back Leg (behind upper body)
+  _drawArticulatedLeg(ctx, -3 + torsoX * 0.4, hipY + torsoBob * 0.5, backHip, backKnee, backAnkle, rig.pantDark, rig.shoe, rig.shoeTrim);
+
+  // 2. Front Leg (slightly offset forward, drawn cleanly under jacket hem)
+  _drawArticulatedLeg(ctx, 3 + torsoX * 0.4, hipY + torsoBob * 0.5, frontHip, frontKnee, frontAnkle, rig.pant, rig.shoe, rig.shoeTrim);
+
+  // 3. Studio-Illustrated Upper Body (Head, Face, Jacket/Hoodie, Arms & Iconic Prop!)
+  if (sprite) {
+    const sw = sprite.naturalWidth;
+    const sh = sprite.naturalHeight;
+    const upperFrac = rig.hip; // Natural jacket/hoodie/hem line seamlessly overlaps hip pivot!
+    const srcH = Math.round(sh * upperFrac);
+    const dstH = drawSize * upperFrac;
+
+    // Kinetic dash afterimage echo
+    if (dashing) {
+      ctx.save();
+      ctx.globalAlpha = alpha * 0.26;
+      ctx.translate(-15 + torsoX, hipY + torsoBob + 5);
+      ctx.rotate(torsoRot);
+      ctx.drawImage(sprite, 0, 0, sw, srcH, -drawSize * 0.5, -dstH + 4, drawSize, dstH);
+      ctx.restore();
+    }
+
+    ctx.save();
+    ctx.translate(torsoX, hipY + torsoBob + (investor.isGhost ? 14 : 6));
+    ctx.rotate(torsoRot);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(sprite, 0, 0, sw, srcH, -drawSize * 0.5, -dstH + 4, drawSize, dstH);
+    ctx.restore();
 
     // Floating gold sparkles on $100M Warren Buffett
     if (investor.id === 'buffett' && !sliding) {
@@ -271,10 +379,9 @@ export function drawInvestorCelShaded(ctx, investor, opts = {}) {
       }
     }
   } else {
-    // Ultra-brief loading placeholder silhouette (first ~30ms before PNGs resolve)
     ctx.fillStyle = investor.accent || '#00e676';
     ctx.beginPath();
-    ctx.roundRect(-14, -64, 28, 60, 12);
+    ctx.roundRect(-14, -64, 28, 42, 12);
     ctx.fill();
   }
 
@@ -316,7 +423,7 @@ export function drawGhostCharacter(ctx, opts = {}) {
 }
 
 /**
- * Renders a crisp high-res Hero Portrait for the Investor Select Carousel.
+ * Renders the full untouched studio Hero Portrait for the Investor Select Carousel.
  * Locked characters automatically render as a crisp pure-black silhouette with a bold "?".
  */
 export function renderInvestorPortrait(canvas, investor, locked = false) {
@@ -343,7 +450,6 @@ export function renderInvestorPortrait(canvas, investor, locked = false) {
       const octx = off.getContext('2d');
       octx.drawImage(sprite, dx, dy, drawW, drawH);
 
-      // Subtle slate rim around silhouette
       const rim = document.createElement('canvas');
       rim.width = w;
       rim.height = h;
@@ -353,7 +459,6 @@ export function renderInvestorPortrait(canvas, investor, locked = false) {
       rctx.fillStyle = '#475569';
       rctx.fillRect(0, 0, w, h);
 
-      // Pure obsidian inner silhouette
       octx.globalCompositeOperation = 'source-in';
       octx.fillStyle = '#070b12';
       octx.fillRect(0, 0, w, h);
@@ -371,7 +476,6 @@ export function renderInvestorPortrait(canvas, investor, locked = false) {
       ctx.fill();
     }
 
-    // Crisp "?" mystery emblem centered on locked silhouette
     ctx.save();
     ctx.fillStyle = '#e2e8f0';
     ctx.strokeStyle = '#050811';
@@ -385,7 +489,6 @@ export function renderInvestorPortrait(canvas, investor, locked = false) {
     return;
   }
 
-  // Vibrant Hero Spotlight Backdrop behind unlocked studio art!
   ctx.save();
   const spot = ctx.createRadialGradient(w * 0.5, h * 0.52, 4, w * 0.5, h * 0.52, w * 0.52);
   spot.addColorStop(0, `${investor.accent}42`);
@@ -403,10 +506,6 @@ export function renderInvestorPortrait(canvas, investor, locked = false) {
   }
 }
 
-/**
- * Renders the investor's studio-illustrated FACE inside a crisp circular badge
- * for the Top 3-Lives HUD & Shareable P&L Card!
- */
 export function renderInvestorFaceIcon(canvas, investor, alive = true) {
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
@@ -421,7 +520,6 @@ export function renderInvestorFaceIcon(canvas, investor, alive = true) {
     ctx.filter = 'grayscale(100%)';
   }
 
-  // Circular badge clip
   ctx.beginPath();
   ctx.arc(w * 0.5, h * 0.5, w * 0.47, 0, Math.PI * 2);
   ctx.fillStyle = alive ? `${investor.accent}24` : 'rgba(100,116,139,0.14)';

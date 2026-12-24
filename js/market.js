@@ -1,7 +1,7 @@
 // Candlestick Terrain Generator, 5 Era Worlds, Gradual Mechanics, 0.45s Bubble Candles, Split Paths & Wall Street Castle
 
-import { CHAPTERS, getLevelChapter } from './levels.js?v=38';
-import { drawStockMedallion } from './stocks.js?v=38';
+import { CHAPTERS, getLevelChapter } from './levels.js?v=39';
+import { drawStockMedallion } from './stocks.js?v=39';
 
 /**
  * Computes a fair, beatable Crash-Bandicoot-style Ghost Target Par Time for any level.
@@ -102,11 +102,11 @@ export const MARKET_PHASES = [
 ];
 
 export const POWERUP_TYPES = [
-  { id: 'bull', label: 'BULL RUSH', icon: '🐂', color: '#00e676', duration: 4.5 },
+  { id: 'bull', label: 'BULL RUSH', icon: '🐂', color: '#00e676', duration: 3.4 },
   { id: 'shield', label: 'STOP-LOSS', icon: '🛡️', color: '#00d4ff', duration: 999 },
-  { id: 'magnet', label: 'QE MAGNET', icon: '🧲', color: '#ffb300', duration: 7.0 },
-  { id: 'diamond', label: 'DIAMOND HANDS', icon: '💎', color: '#b388ff', duration: 7.0 },
-  { id: 'coffee', label: 'ESPRESSO SHOT', icon: '☕', color: '#ff9100', duration: 6.0 },
+  { id: 'magnet', label: 'QE MAGNET', icon: '🧲', color: '#ffb300', duration: 5.2 },
+  { id: 'diamond', label: 'DIAMOND HANDS', icon: '💎', color: '#b388ff', duration: 5.2 },
+  { id: 'coffee', label: 'ESPRESSO SHOT', icon: '☕', color: '#ff9100', duration: 4.5 },
 ];
 
 const DEFAULT_THEME = {
@@ -220,7 +220,7 @@ export class MarketWorld {
     this.scrollOffset = 0;
     this.candleCount = 0;
     this.safeCandlesLeft = 5;
-    this.nextPowerupIn = 15;
+    this.nextPowerupIn = 22;
     this.lastDroneCandle = -10;
     this.finishPalace = null;
     this.totalLevelPixels = 0;
@@ -239,7 +239,7 @@ export class MarketWorld {
     }
 
     const rand = () => this.rng();
-    const startY = Math.round(viewHeight * 0.64);
+    const startY = Math.round(viewHeight * (viewHeight > 900 ? 0.56 : 0.64));
     let curY = startY;
 
     let cursorX = -60;
@@ -283,8 +283,9 @@ export class MarketWorld {
     const rand = () => this.rng();
     const chapter = getLevelChapter(levelConfig);
     const feat = chapter.features;
-    const minSurfaceY = Math.max(185, viewHeight * 0.30);
-    const maxSurfaceY = Math.min(viewHeight - 110, viewHeight * 0.77);
+    const isPortrait = viewHeight > 900;
+    const minSurfaceY = isPortrait ? Math.round(viewHeight * 0.37) : Math.max(185, viewHeight * 0.30);
+    const maxSurfaceY = isPortrait ? Math.round(viewHeight * 0.67) : Math.min(viewHeight - 110, viewHeight * 0.77);
 
     const targetEndX = startX + levelConfig.distanceGoal * 28;
     let cursor = this._getRightmostX();
@@ -451,8 +452,8 @@ export class MarketWorld {
       this.nextPowerupIn--;
       if (!this.isGhostMode && this.nextPowerupIn <= 0) {
         this._spawnPowerup(upperCandle || candle, spawnedObstacle && !upperCandle);
-        // Rarer, more strategic power-ups (~2–4 per level instead of 7–8!)
-        this.nextPowerupIn = 26 + Math.floor(rand() * 9);
+        // Tight, balanced power-up frequency (~2–3 per level — skill first!)
+        this.nextPowerupIn = 34 + Math.floor(rand() * 12);
       } else if (!spawnedObstacle && rand() < 0.74) {
         if (rand() < 0.14) {
           this.collectibles.push({
@@ -563,8 +564,9 @@ export class MarketWorld {
     if (this.isDeterministicLevel) return;
 
     let cursor = this._getRightmostX();
-    const minSurfaceY = Math.max(185, viewHeight * 0.30);
-    const maxSurfaceY = Math.min(viewHeight - 110, viewHeight * 0.77);
+    const isPortrait = viewHeight > 900;
+    const minSurfaceY = isPortrait ? Math.round(viewHeight * 0.37) : Math.max(185, viewHeight * 0.30);
+    const maxSurfaceY = isPortrait ? Math.round(viewHeight * 0.67) : Math.min(viewHeight - 110, viewHeight * 0.77);
 
     // Endless Mode gradually introduces mechanics across Trading Days!
     const endlessFeat = {
@@ -648,8 +650,8 @@ export class MarketWorld {
       this.nextPowerupIn--;
       if (this.nextPowerupIn <= 0) {
         this._spawnPowerup(candle, spawnedObstacle);
-        // Rarer, more impactful power-ups in Endless too!
-        this.nextPowerupIn = 17 + Math.floor(Math.random() * 7);
+        // Rarer, balanced power-ups in Endless too!
+        this.nextPowerupIn = 28 + Math.floor(Math.random() * 10);
       } else if (!spawnedObstacle && Math.random() < 0.76) {
         if (Math.random() < (phase.id === 'earnings' ? 0.24 : 0.12)) {
           this.collectibles.push({

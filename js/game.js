@@ -1,15 +1,15 @@
-import { SoundEngine } from './audio.js?v=38';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=38';
-import { Broker } from './broker.js?v=38';
-import { haptics } from './haptics.js?v=38';
-import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=38';
-import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=38';
-import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=38';
-import { LiveTickerFeed } from './liveTicker.js?v=38';
-import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=38';
-import { ParticleSystem } from './particles.js?v=38';
-import { getRandomInvestorQuote } from './quotes.js?v=38';
-import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=38';
+import { SoundEngine } from './audio.js?v=39';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=39';
+import { Broker } from './broker.js?v=39';
+import { haptics } from './haptics.js?v=39';
+import { createTranslator, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=39';
+import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=39';
+import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=39';
+import { LiveTickerFeed } from './liveTicker.js?v=39';
+import { computeGhostParTime, MARKET_PHASES, MarketWorld, POWERUP_TYPES } from './market.js?v=39';
+import { ParticleSystem } from './particles.js?v=39';
+import { getRandomInvestorQuote } from './quotes.js?v=39';
+import { getStockDetails, renderStockMedallionCanvas, STOCK_LIST } from './stocks.js?v=39';
 
 // Clean 2-Tab Quick Guide: ONLY How to Play & Power-Ups!
 const TUTORIAL_PAGES = [
@@ -254,6 +254,7 @@ class CandleRunGame {
     this.state = 'menu'; // 'menu' | 'playing' | 'paused' | 'celebrating' | 'gameover' | 'victory'
     this.width = 1280;
     this.height = 720;
+    this.cameraZoom = 1;
     this.time = 0;
     this.lastFrameTime = 0;
     this.accumulator = 0;
@@ -1899,9 +1900,10 @@ class CandleRunGame {
         this.broker.requestJump(this.sound, this.particles);
         if (e.changedTouches && e.changedTouches.length) {
           const rect = this.canvas.getBoundingClientRect();
+          const z = this.cameraZoom || 1;
           this.particles.shockwave(
-            e.changedTouches[0].clientX - rect.left,
-            e.changedTouches[0].clientY - rect.top,
+            (e.changedTouches[0].clientX - rect.left) / z,
+            (e.changedTouches[0].clientY - rect.top) / z,
             'rgba(0, 230, 118, 0.65)',
             28
           );
@@ -1916,12 +1918,21 @@ class CandleRunGame {
   _resize() {
     const rect = this.canvas.parentElement.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.width = Math.max(320, Math.floor(rect.width));
-    this.height = Math.max(360, Math.floor(rect.height));
-    this.canvas.width = Math.floor(this.width * dpr);
-    this.canvas.height = Math.floor(this.height * dpr);
-    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    this.broker.baseX = Math.round(Math.min(260, Math.max(110, this.width * 0.22)));
+    const cssW = Math.max(320, Math.floor(rect.width));
+    const cssH = Math.max(360, Math.floor(rect.height));
+    this.canvas.width = Math.floor(cssW * dpr);
+    this.canvas.height = Math.floor(cssH * dpr);
+
+    // Adaptive Portrait Camera Zoom: on vertical phones (e.g. 390px wide), zoom out to ~0.62x
+    // so the player gets ~630 world-px horizontal visibility (~1.2s–1.8s reaction time!) & full Boss sightlines!
+    const portraitZoom = cssW < 620 ? Math.max(0.58, Math.min(1, cssW / 630)) : 1;
+    this.cameraZoom = portraitZoom;
+    this.width = Math.round(cssW / portraitZoom);
+    this.height = Math.round(cssH / portraitZoom);
+    this.ctx.setTransform(dpr * portraitZoom, 0, 0, dpr * portraitZoom, 0, 0);
+    this.broker.baseX = Math.round(
+      cssW < 620 ? Math.max(96, this.width * 0.17) : Math.min(260, Math.max(110, this.width * 0.22))
+    );
   }
 
   _updateMuteIcon() {
@@ -2124,7 +2135,7 @@ class CandleRunGame {
       this.elHudTimerRow.classList.toggle('hidden', !this.ghostModeActive);
     }
 
-    const startX = Math.round(Math.min(260, Math.max(110, this.width * 0.22)));
+    const startX = this.broker.baseX || Math.round(Math.min(260, Math.max(100, this.width * 0.19)));
     this.market.reset(this.width, this.height, this.activeLevel, startX, this.ghostModeActive);
 
     const firstCandle = this.market.findCandleUnder(startX) || this.market.candles[0];
@@ -2274,10 +2285,10 @@ class CandleRunGame {
   _getTotalMultiplier() {
     const phase = MARKET_PHASES[this.phaseIndex];
     const phaseMult = this.activeLevel ? 1.25 : phase.scoreMult;
-    const diamondMult = this.activePowerups.diamond > 0 ? 1.85 : 1;
-    const bullMult = this.activePowerups.bull > 0 ? 1.6 : 1;
-    const coffeeMult = this.activePowerups.coffee > 0 ? 1.5 : 1; // Upgraded Espresso Focus Bonus!
-    const feverMult = this.feverTimer > 0 ? 2.0 : 1;
+    const diamondMult = this.activePowerups.diamond > 0 ? 1.45 : 1;
+    const bullMult = this.activePowerups.bull > 0 ? 1.35 : 1;
+    const coffeeMult = this.activePowerups.coffee > 0 ? 1.25 : 1;
+    const feverMult = this.feverTimer > 0 ? 1.55 : 1;
 
     const invId = this.broker.investor.id;
     let invMult = 1.0;
@@ -2302,13 +2313,13 @@ class CandleRunGame {
     this.fever = Math.min(100, this.fever + amount * feverUpgradeMult * invFeverMult);
     if (this.fever >= 100) {
       this.fever = 100;
-      this.feverTimer = 4.5;
+      this.feverTimer = 3.5;
       this.sound.feverStart();
       this._vibrate([25, 30, 40]);
       this._triggerShake(9, 0.25);
       this.particles.shockwave(this.broker.x, this.broker.y - 28, '#ffd54f', 75);
       this.particles.dollarBurst(this.broker.x, this.broker.y - 36, 14, '#ffd54f');
-      this.particles.addFloatingText(this.width * 0.5, this.height * 0.28, '🚀 TO THE MOON FEVER! 2x', '#ffd54f', 1.4);
+      this.particles.addFloatingText(this.width * 0.5, this.height * 0.28, '🚀 TO THE MOON FEVER! 1.55x', '#ffd54f', 1.35);
       this._unlockAchievement('to_the_moon');
     }
   }
@@ -2413,7 +2424,7 @@ class CandleRunGame {
 
     if (this.feverTimer > 0) {
       this.feverTimer = Math.max(0, this.feverTimer - dt);
-      this.fever = (this.feverTimer / 4.5) * 100;
+      this.fever = (this.feverTimer / 3.5) * 100;
     }
 
     if (this.bannerTimer > 0) {
@@ -2481,9 +2492,9 @@ class CandleRunGame {
       targetSpeed = (this.baseSpeed + distRamp + dayBonus) * phase.speedMult;
     }
 
-    if (this.activePowerups.bull > 0 || this.feverTimer > 0) targetSpeed *= 1.18;
+    if (this.activePowerups.bull > 0 || this.feverTimer > 0) targetSpeed *= 1.15;
     if (this.broker.isDashing()) targetSpeed *= 1.45;
-    if (this.activePowerups.coffee > 0) targetSpeed *= 0.72;
+    if (this.activePowerups.coffee > 0) targetSpeed *= 0.78;
 
     this.currentSpeed += (targetSpeed - this.currentSpeed) * Math.min(1, dt * 6);
 
@@ -2661,8 +2672,8 @@ class CandleRunGame {
 
   _resolveCollectibles(dt) {
     const magnetOn = this.activePowerups.magnet > 0;
-    // Balanced Shop Upgrade: +4%/lvl magnet radius (max +20%)
-    const magnetRadius = 235 * (1 + (this.upgrades.magnet || 0) * 0.04);
+    // Balanced Shop Upgrade: +4%/lvl magnet radius (max +20%) on nerfed 185px base radius
+    const magnetRadius = 185 * (1 + (this.upgrades.magnet || 0) * 0.04);
     const bx = this.broker.x;
     const by = this.broker.y - (this.broker.sliding ? 15 : 30);
     const invId = this.broker.investor.id;
@@ -2751,11 +2762,11 @@ class CandleRunGame {
       const dist = Math.hypot(bx - p.x, by - p.y);
       if (dist < 42) {
         this.market.powerups.splice(i, 1);
-        // Duplicate Stop-Loss Shield converts into a Hedged Bonus + Fever charge (never wasted!)
+        // Duplicate Stop-Loss Shield converts into a modest Hedged Bonus + Fever charge
         if (p.id === 'shield' && this.activePowerups.shield > 0) {
-          const bonus = Math.round(1500 * this._getTotalMultiplier());
+          const bonus = Math.round(750 * this._getTotalMultiplier());
           this.score += bonus;
-          this._addFever(15);
+          this._addFever(10);
           this.sound.alphaGem();
           this.particles.burst(p.x, p.y, '#00d4ff', 18, 240, 4);
           this.particles.addFloatingText(p.x, p.y - 18, `🛡️ HEDGED! +$${bonus.toLocaleString()}`, '#00d4ff', 1.15);
@@ -2769,7 +2780,7 @@ class CandleRunGame {
         this.sound.powerup();
         this._vibrate([15, 20, 15]);
         this.particles.burst(p.x, p.y, p.color, 20, 260, 4.5);
-        const tag = p.id === 'coffee' ? `${p.icon} ESPRESSO FOCUS 1.35x!` : `${p.icon} ${p.label}!`;
+        const tag = p.id === 'coffee' ? `${p.icon} ESPRESSO FOCUS 1.25x!` : `${p.icon} ${p.label}!`;
         this.particles.addFloatingText(p.x, p.y - 18, tag, p.color, 1.2);
       }
     }

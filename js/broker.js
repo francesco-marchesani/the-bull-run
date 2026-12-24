@@ -1,6 +1,6 @@
 // Playable Wall Street Investor Protagonist (Cel-Shaded Art + Squash/Stretch Fluid Animations)
 
-import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=38';
+import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=39';
 
 export class Broker {
   constructor() {
@@ -188,7 +188,13 @@ export class Broker {
     }
 
     if (this.grounded) {
-      this.runCycle += dt * (worldSpeed * 0.032);
+      const prevStep = Math.floor(this.runCycle / Math.PI);
+      this.runCycle += dt * (worldSpeed * 0.039);
+      const nextStep = Math.floor(this.runCycle / Math.PI);
+      // Spawn subtle tactile footstep dust puffs on every real stride contact!
+      if (nextStep !== prevStep && !this.sliding && particles) {
+        particles.burst(this.x - 6, this.y - 2, 'rgba(226, 232, 240, 0.55)', 3, 62, 2.4);
+      }
       this.flipAngle = 0;
     } else if (this.flipAngle > 0) {
       this.flipAngle += dt * 13.5;
@@ -261,12 +267,8 @@ export class Broker {
       ctx.translate(0, 28);
     }
 
-    // Smooth bounce, squash/stretch, & forward sprint tilt
-    const bounce = this.grounded && !this.sliding ? Math.abs(Math.cos(this.runCycle)) * -3.8 : 0;
-    const tilt = this.sliding || this.celebrating ? 0 : this.dashTimer > 0 ? 0.24 : 0.1;
-    ctx.translate(0, bounce);
+    // Smooth squash/stretch (leg stride bob & torso lean handled inside the articulated rig!)
     ctx.scale(this.squashX, this.squashY);
-    ctx.rotate(tilt);
 
     drawInvestorCelShaded(ctx, this.investor, {
       runCycle: this.runCycle,
@@ -276,7 +278,7 @@ export class Broker {
       time,
       dashing: this.dashTimer > 0,
       celebrating: this.celebrating,
-      scale: 1.12,
+      scale: 1.06,
     });
 
     ctx.restore();
