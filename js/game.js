@@ -1,7 +1,7 @@
-import { SoundEngine } from './audio.js?v=44';
-import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=45';
-import { Broker } from './broker.js?v=43';
-import { haptics } from './haptics.js?v=40';
+import { SoundEngine } from './audio.js?v=46';
+import { BOSS_PRESETS, GiantBearBoss } from './boss.js?v=46';
+import { Broker } from './broker.js?v=46';
+import { haptics } from './haptics.js?v=46';
 import { createTranslator, detectDefaultLanguage, LANGUAGES, translateAchievement, translateStockShortFact, translateStockStory } from './i18n.js?v=43';
 import { drawGhostCharacter, drawInvestorCelShaded, getInvestorById, INVESTORS, onInvestorSpritesReady, renderInvestorFaceIcon, renderInvestorPortrait } from './investors.js?v=43';
 import { CHAPTERS, getChapterById, getChapterLevels, getDailyChallengeLevel, getLevelChapter, HISTORICAL_LEVELS } from './levels.js?v=43';
@@ -2618,7 +2618,7 @@ class CandleRunGame {
       this.fever = 100;
       this.feverTimer = 3.5;
       this.sound.feverStart();
-      this._vibrate([25, 30, 40]);
+      haptics.fever();
       this._triggerShake(9, 0.25);
       this.particles.shockwave(this.broker.x, this.broker.y - 28, '#ffd54f', 75);
       this.particles.dollarBurst(this.broker.x, this.broker.y - 36, 14, '#ffd54f');
@@ -2940,7 +2940,7 @@ class CandleRunGame {
         this.broker.squashX = 0.78;
         this.broker.squashY = 1.28;
         this.sound.squeezeLaunch();
-        haptics.medium();
+        haptics.stomp();
         this.particles.shockwave(this.broker.x, bestSurfaceY, '#ffd54f', 58);
         this.particles.addFloatingText(this.broker.x, bestSurfaceY - 46, '▲ SHORT SQUEEZE! ▲', '#ffd54f', 1.1);
         return;
@@ -3020,8 +3020,8 @@ class CandleRunGame {
           const payout = Math.round(2500 * this._getTotalMultiplier() * yieldMult);
           this.score += payout;
           this._addFever(16);
-          this.sound.alphaGem();
-          this._vibrate([20, 25, 30]);
+          this.sound.medallionPickup();
+          haptics.medallion();
           this.runStocks.add(c.symbol);
           if (this.activeLevel && !this.activeLevel.isDaily && this._canSaveProgression()) {
             this.collectedStocks.add(`${this.activeLevel.id}:${c.symbol}`);
@@ -3138,7 +3138,7 @@ class CandleRunGame {
         this.score += bonus;
         this._addFever(14);
         this.sound.stompBounce();
-        haptics.medium();
+        haptics.stomp();
         this.particles.shockwave(o.x + o.w * 0.5, o.y + o.h * 0.5, '#00e676', 54);
         this.particles.burst(o.x + o.w * 0.5, o.y + o.h * 0.5, '#ff3d5a', 18, 280, 5);
         this.particles.addFloatingText(o.x, o.y - 18, `🐻 SHORT COVERED! +$${bonus}`, '#00e676', 1.2);
@@ -3158,12 +3158,14 @@ class CandleRunGame {
         this._addFever(14);
         if (o.type === 'glass_wall') {
           this.sound.glassShatter();
+          haptics.shatter();
         } else if (o.type === 'spike' || o.type === 'drone') {
           this.sound.metalSmash();
+          haptics.shatter();
         } else {
           this.sound.smash();
+          haptics.heavy();
         }
-        haptics.heavy();
         this._triggerShake(10, 0.22);
         this.hitstopTimer = 0.032;
         const shatterCol = o.type === 'glass_wall' || o.type === 'spike' ? '#00e5ff' : '#ff3d5a';
@@ -3233,13 +3235,14 @@ class CandleRunGame {
         this.wallsSmashed++;
         this.broker.vy = -660;
         this.broker.jumpsUsed = 1;
+        this.broker.airDashUsed = false;
         this.broker.squashX = 0.8;
         this.broker.squashY = 1.25;
         const bonus = Math.round(1000 * this._getTotalMultiplier());
         this.score += bonus;
         this._addFever(16);
         this.sound.stompBounce();
-        haptics.medium();
+        haptics.stomp();
         this.particles.shockwave(p.x + p.w * 0.5, p.y + p.h * 0.5, '#00e676', 56);
         this.particles.burst(p.x + p.w * 0.5, p.y + p.h * 0.5, '#e879f9', 18, 280, 5);
         this.particles.addFloatingText(p.x, p.y - 20, `🚀 SHORT STOMPED! +$${bonus.toLocaleString()}`, '#00e676', 1.25);
@@ -3249,14 +3252,12 @@ class CandleRunGame {
       p.smashed = true;
       if (superInvuln) {
         this.score += Math.round(500 * this._getTotalMultiplier());
-        if (o.type === 'glass_wall') {
-          this.sound.glassShatter();
-        } else if (o.type === 'spike' || o.type === 'drone') {
-          this.sound.metalSmash();
-        } else {
+        if (p.type === 'crate') {
           this.sound.smash();
+        } else {
+          this.sound.metalSmash();
         }
-        haptics.heavy();
+        haptics.shatter();
         this.particles.burst(p.x, p.y, '#ff3d5a', 14, 240, 4.5);
         continue;
       }
@@ -3355,6 +3356,9 @@ class CandleRunGame {
     const bossReward = this.boss.defeat(this.particles, this.sound);
     if (bossReward > 0) {
       this.score += bossReward;
+      haptics.bossBoom();
+    } else {
+      haptics.victory();
     }
     this.celebrateTimer = bossReward > 0 ? 3.25 : 2.65;
 

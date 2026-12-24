@@ -666,88 +666,122 @@ export class SoundEngine {
 
   jump() {
     this.init();
-    this._tone({ type: 'triangle', freq: 260, endFreq: 540, duration: 0.13, gain: 0.12 });
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._tone({ type: 'triangle', freq: 240, endFreq: 560, duration: 0.13, gain: 0.125, now });
+    this._tone({ type: 'sine', freq: 480, endFreq: 840, duration: 0.08, gain: 0.045, now: now + 0.02 });
   }
 
   doubleJump() {
     this.init();
-    this._tone({ type: 'sine', freq: 420, endFreq: 860, duration: 0.14, gain: 0.11 });
-    this._tone({ type: 'triangle', freq: 620, endFreq: 1080, duration: 0.11, gain: 0.06 });
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._tone({ type: 'sine', freq: 440, endFreq: 920, duration: 0.14, gain: 0.115, now });
+    this._tone({ type: 'triangle', freq: 660, endFreq: 1320, duration: 0.12, gain: 0.07, now: now + 0.025 });
   }
 
   slide() {
     this.init();
-    this._noise(0.11, 0.06, 1800);
-    this._tone({ type: 'sine', freq: 240, endFreq: 110, duration: 0.11, gain: 0.07 });
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._noise(0.11, 0.065, 1900, now);
+    this._tone({ type: 'sine', freq: 250, endFreq: 105, duration: 0.11, gain: 0.075, now });
   }
 
   dash() {
     this.init();
-    this._noise(0.16, 0.08, 900);
-    this._tone({ type: 'sawtooth', freq: 280, endFreq: 920, duration: 0.16, gain: 0.08, filterFreq: 2400 });
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    this._noise(0.14, 0.085, 1100, now);
+    this._tone({ type: 'sawtooth', freq: 260, endFreq: 1040, duration: 0.15, gain: 0.085, filterFreq: 2800, now });
+    this._tone({ type: 'sine', freq: 140, endFreq: 68, duration: 0.09, gain: 0.08, now });
   }
 
   coin(combo = 1) {
     this.init();
-    const base = 760 + Math.min(combo, 12) * 48;
+    // Musical ascending C-major pentatonic scale -> collecting coin rows feels irresistibly juicy!
+    const penta = [523.25, 587.33, 659.25, 783.99, 880.0, 1046.5, 1174.66, 1318.51, 1567.98, 1760.0];
+    const base = penta[Math.min(penta.length - 1, Math.max(0, combo - 1))];
     const now = this.ctx ? this.ctx.currentTime : 0;
-    this._tone({ type: 'sine', freq: base, duration: 0.08, gain: 0.09, now });
-    this._tone({ type: 'sine', freq: base * 1.25, duration: 0.1, gain: 0.07, now: now + 0.045 });
+    this._tone({ type: 'sine', freq: base, duration: 0.09, gain: 0.095, now });
+    this._tone({ type: 'triangle', freq: base * 1.5, duration: 0.11, gain: 0.065, now: now + 0.036 });
+    this._tone({ type: 'sine', freq: base * 2.0, duration: 0.08, gain: 0.03, now: now + 0.06 });
+  }
+
+  medallionPickup() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    // Golden jackpot harp + bright bell chord!
+    [698.46, 880.0, 1046.5, 1318.51, 1396.91, 1760.0].forEach((f, idx) => {
+      this._tone({ type: 'triangle', freq: f, duration: 0.22, gain: 0.08, now: now + idx * 0.038 });
+      this._tone({ type: 'sine', freq: f * 2, duration: 0.14, gain: 0.028, now: now + idx * 0.038 + 0.01 });
+    });
+  }
+
+  bossExplode() {
+    this.init();
+    const now = this.ctx ? this.ctx.currentTime : 0;
+    // Massive cinematic sub-bass detonation + golden scatter!
+    this._noise(0.45, 0.16, 220, now);
+    this._tone({ type: 'sine', freq: 145, endFreq: 28, duration: 0.48, gain: 0.18, now });
+    this._tone({ type: 'sawtooth', freq: 210, endFreq: 42, duration: 0.36, gain: 0.12, filterFreq: 680, now });
+    [1046.5, 1318.5, 1568, 2093].forEach((f, i) => {
+      this._tone({ type: 'sine', freq: f, duration: 0.22, gain: 0.055, now: now + 0.16 + i * 0.055 });
+    });
   }
 
   alphaGem() {
     this.init();
     const now = this.ctx ? this.ctx.currentTime : 0;
-    [880, 1108, 1318, 1760].forEach((f, idx) => {
-      this._tone({ type: 'triangle', freq: f, duration: 0.14, gain: 0.08, now: now + idx * 0.04 });
+    [880, 1108.73, 1318.51, 1760].forEach((f, idx) => {
+      this._tone({ type: 'triangle', freq: f, duration: 0.15, gain: 0.085, now: now + idx * 0.036 });
     });
   }
 
   powerup() {
     this.init();
     const now = this.ctx ? this.ctx.currentTime : 0;
-    [523, 659, 784, 1046].forEach((f, idx) => {
-      this._tone({ type: 'triangle', freq: f, duration: 0.14, gain: 0.075, filterFreq: 2600, now: now + idx * 0.055 });
+    [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
+      this._tone({ type: 'triangle', freq: f, duration: 0.15, gain: 0.08, filterFreq: 3000, now: now + idx * 0.045 });
     });
   }
 
   glassShatter() {
     this.init();
     const now = this.ctx ? this.ctx.currentTime : 0;
-    // High crystalline sparkle burst + crisp glass crash!
-    this._noise(0.16, 0.11, 3600, now);
-    [2100, 2950, 3850, 4700].forEach((f, i) => {
-      this._tone({ type: 'triangle', freq: f, endFreq: f * 0.72, duration: 0.09, gain: 0.055, now: now + i * 0.018 });
+    // Punchy tactile impact thump + 6-shard crystalline glass cascade!
+    this._tone({ type: 'sine', freq: 165, endFreq: 52, duration: 0.11, gain: 0.13, now });
+    this._noise(0.18, 0.12, 3400, now);
+    [1980, 2640, 3250, 3920, 4560, 5280].forEach((f, i) => {
+      this._tone({ type: 'triangle', freq: f, endFreq: f * 0.74, duration: 0.095, gain: 0.052, now: now + i * 0.015 });
     });
   }
 
   metalSmash() {
     this.init();
     const now = this.ctx ? this.ctx.currentTime : 0;
-    this._noise(0.18, 0.13, 600, now);
-    this._tone({ type: 'sawtooth', freq: 240, endFreq: 55, duration: 0.18, gain: 0.12, filterFreq: 950, now });
-    this._tone({ type: 'triangle', freq: 920, endFreq: 420, duration: 0.11, gain: 0.06, now: now + 0.02 });
+    this._noise(0.19, 0.14, 520, now);
+    this._tone({ type: 'sine', freq: 155, endFreq: 42, duration: 0.14, gain: 0.14, now });
+    this._tone({ type: 'sawtooth', freq: 260, endFreq: 60, duration: 0.18, gain: 0.11, filterFreq: 1050, now });
+    this._tone({ type: 'triangle', freq: 1040, endFreq: 520, duration: 0.12, gain: 0.065, now: now + 0.018 });
   }
 
   stompBounce() {
     this.init();
     const now = this.ctx ? this.ctx.currentTime : 0;
-    this._tone({ type: 'sine', freq: 180, endFreq: 690, duration: 0.14, gain: 0.13, now });
-    this._tone({ type: 'triangle', freq: 480, endFreq: 980, duration: 0.11, gain: 0.07, now: now + 0.03 });
+    this._tone({ type: 'sine', freq: 170, endFreq: 740, duration: 0.15, gain: 0.14, now });
+    this._tone({ type: 'triangle', freq: 523.25, endFreq: 1174.66, duration: 0.13, gain: 0.08, now: now + 0.025 });
+    this._tone({ type: 'sine', freq: 1567.98, duration: 0.09, gain: 0.045, now: now + 0.065 });
   }
 
   bubblePop() {
     this.init();
     const now = this.ctx ? this.ctx.currentTime : 0;
-    this._tone({ type: 'sine', freq: 980, endFreq: 240, duration: 0.09, gain: 0.1, now });
-    this._noise(0.06, 0.07, 2800, now + 0.02);
+    this._tone({ type: 'sine', freq: 1040, endFreq: 220, duration: 0.09, gain: 0.11, now });
+    this._noise(0.065, 0.075, 2900, now + 0.018);
   }
 
   squeezeLaunch() {
     this.init();
     const now = this.ctx ? this.ctx.currentTime : 0;
-    this._tone({ type: 'triangle', freq: 240, endFreq: 1120, duration: 0.22, gain: 0.12, now });
-    this._tone({ type: 'sine', freq: 520, endFreq: 1480, duration: 0.18, gain: 0.07, now: now + 0.04 });
+    this._tone({ type: 'triangle', freq: 230, endFreq: 1220, duration: 0.24, gain: 0.13, now });
+    this._tone({ type: 'sine', freq: 520, endFreq: 1580, duration: 0.19, gain: 0.08, now: now + 0.035 });
   }
 
   smash() {

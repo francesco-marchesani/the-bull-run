@@ -164,7 +164,10 @@ export class GiantBearBoss {
     this.debris = [];
     this.flashRings = [];
     this.projectiles = [];
+    this.pendingFollowups = [];
+    this.freezeBeam = null;
     this.telegraphTimer = 0;
+    this.telegraphType = null;
     this.roarFlash = 1.0;
 
     // Initial stagger impact hit!
@@ -198,7 +201,10 @@ export class GiantBearBoss {
       if (this.explodeTimer >= 1.05) {
         this.explodeDetonated = true;
         const reward = this.preset.reward || 5000;
-        if (sound) sound.smash();
+        if (sound) {
+          if (typeof sound.bossExplode === 'function') sound.bossExplode();
+          else sound.smash();
+        }
         if (onShake) onShake(15, 0.42);
 
         this.flashRings.push({ x: this.x, y: this.y, r: 20, maxR: 175, life: 0.45, maxLife: 0.45, color: '#ffffff' });
@@ -410,28 +416,30 @@ export class GiantBearBoss {
       if (market && market.candles) {
         for (let i = 0; i < market.candles.length; i++) {
           const c = market.candles[i];
-          if (!c.broken && !c.bubble && !c.bouncePad && c.x > broker.x + 170 && c.x < broker.x + 560) {
+          if (!c.collapsed && !c.bubble && !c.bouncePad && !c.isVictoryRunway && c.x > broker.x + 170 && c.x < broker.x + 560) {
             targetCandle = c;
             break;
           }
         }
       }
       if (targetCandle) {
+        const cx = targetCandle.x + (targetCandle.w || 120) * 0.5;
         targetCandle.bubble = true;
         targetCandle.bubbleTriggered = false;
         targetCandle.bubbleMax = 0.10;
-        targetCandle.bubbleTimer = 0.10;
+        targetCandle.bubbleTimer = 0;
+        targetCandle.collapsed = false;
         this.freezeBeam = {
           x1: this.x - 42,
           y1: this.y - 10,
-          x2: targetCandle.x + targetCandle.width * 0.5,
+          x2: cx,
           y2: targetCandle.topY,
           life: 0.42,
           maxLife: 0.42,
         };
         if (particles) {
-          particles.shockwave(targetCandle.x + targetCandle.width * 0.5, targetCandle.topY, '#00e5ff', 58);
-          particles.burst(targetCandle.x + targetCandle.width * 0.5, targetCandle.topY, '#00e5ff', 14, 210, 4);
+          particles.shockwave(cx, targetCandle.topY, '#00e5ff', 58);
+          particles.burst(cx, targetCandle.topY, '#00e5ff', 14, 210, 4);
           particles.addFloatingText(targetCandle.x + 20, targetCandle.topY - 26, '🧊 CDO FREEZE!', '#00e5ff', 1.05);
         }
         sound.shieldSave();
@@ -880,11 +888,12 @@ export class GiantBearBoss {
     for (let i = 0; i < this.flashRings.length; i++) {
       const f = this.flashRings[i];
       const a = Math.max(0, f.life / f.maxLife);
+      const rad = Math.max(1, Number.isFinite(f.r) ? f.r : 1);
       ctx.save();
       ctx.globalAlpha = a * 0.85;
       ctx.fillStyle = f.color;
       ctx.beginPath();
-      ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+      ctx.arc(f.x, f.y, rad, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
     }

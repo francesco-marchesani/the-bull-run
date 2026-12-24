@@ -1,5 +1,6 @@
 // Playable Wall Street Investor Protagonist (Cel-Shaded Art + Squash/Stretch Fluid Animations)
 
+import { haptics } from './haptics.js?v=46';
 import { drawInvestorCelShaded, INVESTORS } from './investors.js?v=43';
 
 export class Broker {
@@ -83,6 +84,7 @@ export class Broker {
       this.squashX = 0.82;
       this.squashY = 1.22;
       sound.jump();
+      haptics.light();
       particles.burst(this.x, this.y, this.investor.accent, 7, 130, 3.5);
       return true;
     }
@@ -96,6 +98,7 @@ export class Broker {
       this.squashX = 0.85;
       this.squashY = 1.18;
       sound.doubleJump();
+      haptics.dashBurst();
       particles.shockwave(this.x, this.y, '#00d4ff', 44);
       particles.burst(this.x, this.y - 6, '#00d4ff', 10, 170, 3.5);
       return true;
@@ -136,6 +139,7 @@ export class Broker {
     this.vy = 0;
     this.sliding = false;
     sound.dash();
+    haptics.dashBurst();
     particles.shockwave(this.x, this.y - 26, '#00d4ff', 54);
     particles.burst(this.x - 12, this.y - 28, '#00d4ff', 14, 240, 4.5);
     particles.addFloatingText(this.x + 12, this.y - 66, '⚡ DASH!', '#00d4ff', 0.9);
